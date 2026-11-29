@@ -70,10 +70,10 @@ const MINI_LABEL = {
  *         rival:{name,look,ovr,side:"away"|"home"}|null, auto:bool }
  * 결과 Promise → { gf, ga, res, goals, assists, saves, moments:[{type,ok}], rating, mom, events:[] } */
 function playMatch(root, cfg) {
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     const me = cfg.me;
     // v5: 경기를 화면과 함께 실제로 진행해요 (액션 시뮬). 화면의 공은 시뮬에서 공을 가진 선수를 따라가요
-    const SM = cfg.live && typeof newSim === "function" ? newSim(cfg.live.H, cfg.live.A, { moments: true }) : null;
+    const SM = cfg.live && typeof newSim === "function" ? newSim(cfg.live.H, cfg.live.A, { moments: true }) : null;   // 실패하면 바깥(game.js)에서 결과만 보기로 이어가요
     if (SM) cfg.m = { H: SM.H, A: SM.A, evs: [], inc: SM.inc, sim: SM };
     let simWant = null;
     const mySide0 = cfg.mySide || "home";
@@ -965,7 +965,7 @@ function playMatch(root, cfg) {
       feed("🔔 Full time!");
       alive = false;
       resolve(cfg.m);
-    })();
+    })().catch((e) => { alive = false; reject(e); });
   });
 }
 

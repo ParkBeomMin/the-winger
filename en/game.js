@@ -680,19 +680,27 @@ async function matchFlow(o) {
   // v5 엔진: 모든 경기를 실제로 시뮬레이션해요. 결과만 보기는 내 승부처를 자동(같은 확률)으로 풀어요
   const v5 = typeof ENG5 !== "undefined" && ENG5.on;
   let m = v5 ? null : genMatch(H, A);
+  if (v5) { H.subs = H.subs || planSubs(H.xi, H.bench || [], H.meBench); A.subs = A.subs || planSubs(A.xi, A.bench || [], A.meBench); }   // 경기 보기 화면이 교체 계획을 먼저 써요
   if (v5 && choice !== "watch") m = runSim(H, A, { moments: true, auto: autoMoment });
+  let pmR = null;
   if (choice === "watch") {
     body.innerHTML = `<div id="match-root"></div>`;
     if (!SET.seenMini) { SET.seenMini = 1; saveSet(); await tip("t-mini", "When a <b>🔥 Key moment</b> comes during a match, the camera zooms in on your player.<br/><br/>⚽ Shot: aim away from the keeper → power in the green<br/>🏃 Dribble: go the opposite way the defense leans<br/>🎯 Pass: to an open teammate, before offside<br/>🛡️ Tackle: the moment the ball runs too far<br/><br/>Too much hassle? Turn on <b>🤖 Auto key moments</b>."); }
     const mySubs = o.mine.subs.find((s) => s.in.id === "me");
     const rvSide = rvOpp ? "away" : rvMate ? "home" : null;
-    const pmR = await playMatch($("match-root"), {
+    try { pmR = await playMatch($("match-root"), {
       home: { name: o.mine.name, kit: o.mine.kit, str: tStr(o.mine) }, away: { name: o.opp.name, kit: oppKit, str: tStr(o.opp) },
       m, live: v5 ? { H, A } : null, mySide: o.mySide, auto: !!SET.auto, diffShot: DIFF[S.diff || "normal"].shot,
       me: { name: S.name, look: S.look, pos: S.pos, stats: S.sharp ? Object.fromEntries(Object.entries(S.stats).map(([k, v]) => [k, v + (S.sharp[k] || 0)])) : S.stats, starter, subMin: mySubs ? mySubs.min : null },
       rival: rvSide ? { name: S.rival.name, pos: S.rival.pos, side: rvSide, number: S.rival.look.number } : null,
       onAutoChange: (v) => { SET.auto = v; saveSet(); },
     });
+    } catch (err) {
+      console.error(err); const b = errBrief(err);
+      if (typeof track === "function") track("js_error", { msg: "watch: " + b, ver: VERSION });
+      toast("⚠️ The match view hit a problem, so we played it as result-only<br/><small>" + esc(b) + "</small>", 6000);
+      if (v5) pmR = runSim(H, A, { moments: true, auto: autoMoment }); else resolveAuto(m);
+    }
   } else if (!v5) resolveAuto(m);
   if (v5 && choice === "watch") m = pmR;
   const res = finishMatch(m);
@@ -2059,8 +2067,10 @@ async function resume() {
 }
 
 /* ---------- 오류가 나도 멈춘 채로 두지 않아요 ---------- */
-window.addEventListener("unhandledrejection", (e) => { busy = false; console.error(e.reason); toast("⚠️ Something went wrong. Refresh the page to continue."); });
-window.addEventListener("error", (e) => { busy = false; console.error(e.error || e.message); });
+/* 오류 내용을 짧게 보여주고(캡처로 알려 주실 수 있게), 통계에도 남겨요 */
+const errBrief = (x) => { const s = String((x && (x.stack || x.message)) || x || ""); const m = s.split("\n"); const at = (m.find((l) => /\.js/.test(l)) || "").replace(/^.*\/([^/]+\.js)[^:]*:(\d+):(\d+).*$/, "$1:$2"); return (m[0] || "").slice(0, 80) + (at ? " @" + at : ""); };
+window.addEventListener("unhandledrejection", (e) => { busy = false; console.error(e.reason); const b = errBrief(e.reason); if (typeof track === "function") track("js_error", { msg: b, ver: VERSION }); toast("⚠️ Something went wrong. Refresh to continue where you left off.<br/><small>" + esc(b) + "</small>", 6000); });
+window.addEventListener("error", (e) => { busy = false; console.error(e.error || e.message); const b = errBrief(e.error || e.message); if (typeof track === "function") track("js_error", { msg: b, ver: VERSION }); });
 
 /* ---------- 시작 ---------- */
 preloadFaces();
