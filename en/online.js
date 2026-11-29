@@ -143,18 +143,107 @@ async function hofTop(n = 50) {
   if (!r.ok) throw new Error("hof " + r.status);
   return (await r.json()).filter((x) => x.document).map((x) => docObj(x.document));
 }
-async function openHofWorld() {
+/* ---------- 🏛️ 세계 명예의 전당: 전체 · 이번 주 (더보기) ----------
+ * 점수는 서버에서 높은 순으로 50명씩 가져와요(더보기). 2026-11-21 이전 기록은 난이도 배율을 따로 곱해야 해서
+ * 그 기록들은 처음에 한 번 따로 가져와 같이 줄 세워요 → 배율 적용 점수 순서가 정확해요. */
+const HOF_ADJ_SINCE = Date.parse("2026-11-21T15:45:00Z"), HOF_PAGE = 50;
+const hofQ = async (sq) => {
+  const r = await fbFetch(`${FB_BASE}:runQuery`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ structuredQuery: { from: [{ collectionId: "w2hof" }], ...sq } }) }, 9000);
+  if (!r.ok) throw new Error("hof " + r.status);
+  return (await r.json()).filter((x) => x.document).map((x) => { const o = docObj(x.document); o._ref = x.document.name; o.sc = hofAdj(o); return o; });
+};
+const tsv = (ms) => ({ timestampValue: new Date(ms).toISOString() });
+/* 주간: 한국 시간 월요일 0시 ~ 다음 월요일 0시 */
+function weekStart(ms = Date.now()) { const k = new Date(ms + 9 * 3600e3); const dow = (k.getUTCDay() + 6) % 7; return Date.UTC(k.getUTCFullYear(), k.getUTCMonth(), k.getUTCDate() - dow) - 9 * 3600e3; }
+const weekId = (ws) => new Date(ws + 9 * 3600e3).toISOString().slice(0, 10);
+async function hofWeek(ws) { return (await hofQ({ where: { compositeFilter: { op: "AND", filters: [{ fieldFilter: { field: { fieldPath: "t" }, op: "GREATER_THAN_OR_EQUAL", value: tsv(ws) } }, { fieldFilter: { field: { fieldPath: "t" }, op: "LESS_THAN", value: tsv(ws + 7 * 864e5) } }] } }, orderBy: [{ field: { fieldPath: "t" }, direction: "DESCENDING" }], limit: 400 })).sort((a, b) => b.sc - a.sc); }
+/* 주간 랭킹 보상: 다음에 새로 키우는 선수에게 */
+const LEGACY = "w2-legacy", WK_CLAIM = "w2-wk-claim";
+const WK_REWARD = [
+  { upto: 1, emoji: "🏆", name: () => T("주간 챔피언", "Weekly champion"), star: 1, money: 500, mast: 0 },
+  { upto: 3, emoji: "🥈", name: () => T("주간 TOP 3", "Weekly top 3"), star: 1, money: 300, mast: 0 },
+  { upto: 10, emoji: "🎖️", name: () => T("주간 TOP 10", "Weekly top 10"), star: 0, money: 200, mast: 12 },
+];
+const wkReward = (rank) => WK_REWARD.find((r) => rank <= r.upto);
+const wkRewardTxt = (r) => [r.star ? T("주력 능력치 재능 ★+1", "+1★ talent on your key stat") : "", r.mast ? T(`주력 능력치 숙련 +${r.mast}`, `+${r.mast} mastery on your key stat`) : "", T(`시작 자금 +${r.money}만`, `+${r.money}0k starting money`)].filter(Boolean).join(" · ");
+async function weeklyClaimCheck() {
+  try {
+    const sent = rdj(HOF_SENT) || []; if (!sent.length) return;
+    const prev = weekStart() - 7 * 864e5, wid = weekId(prev);
+    if (localStorage.getItem(WK_CLAIM) === wid) return;
+    const rows = await hofWeek(prev), mine = new Set(sent);
+    localStorage.setItem(WK_CLAIM, wid);
+    const i = rows.findIndex((e) => mine.has(e.id)); if (i < 0 || i >= 10) return;
+    const rw = wkReward(i + 1), L = rdj(LEGACY) || [];
+    L.push({ wk: wid, rank: i + 1, name: rows[i].name }); wrj(LEGACY, L);
+    if (typeof track === "function") track("weekly_rank_reward", { rank: i + 1 });
+    modal({ emoji: rw.emoji, title: T(`지난주 주간 랭킹 ${i + 1}위!`, `#${i + 1} in last week's ranking!`), html: `<p><b>${esc(rows[i].name)}</b>${T("의 기록으로 보상을 받았어요.", " earned you a reward.")}</p><p class="small">🎁 ${wkRewardTxt(rw)}<br/>${T("다음에 새 선수를 만들면 바로 적용돼요.", "Applied when you create your next player.")}</p>`, buttons: [{ label: T("좋아요", "Nice"), value: 1, cls: "btn-primary" }] });
+  } catch { /* 다음에 다시 */ }
+}
+/* 새 선수 시작 때: 쌓인 보상 중 가장 좋은 것 하나를 써요 */
+function applyLegacy() {
+  const L = rdj(LEGACY) || []; if (!L.length) return null;
+  L.sort((a, b) => a.rank - b.rank); const it = L.shift(); wrj(LEGACY, L);
+  const rw = wkReward(it.rank); if (!rw) return null;
+  const keys = Object.entries(POS[S.pos].w).sort((a, b) => b[1] - a[1]).map((x) => x[0]);
+  const k = keys.find((x) => S.talent[x] < 5) || keys[0];
+  if (rw.star && S.talent[k] < 5) S.talent[k]++;
+  if (rw.mast) { S.mast = S.mast || {}; S.mast[k] = (S.mast[k] || 0) + rw.mast; }
+  S.money += rw.money;
+  addLog(`🎁 ${rw.emoji} ${rw.name()} ${T("보상", "reward")}: ${wkRewardTxt(rw)} (${STAT_NAME[k]})`);
+  return { rw, k, it };
+}
+let HW = null;   // 세계 전체 목록 상태 (더보기)
+async function openHofWorld(mode = "all") {
   const box = $("hof-list");
-  box.innerHTML = `<p class="hint">Loading…</p>`;
-  let rows;
-  try { rows = (await hofTop(50)).map((e) => ({ ...e, sc: hofAdj(e) })).sort((a, b) => b.sc - a.sc); } catch { box.innerHTML = `<p class="hint">Connection failed. Please try again in a moment.</p>`; return; }
+  box.innerHTML = `<p class="hint">${T("불러오는 중…", "Loading…")}</p>`;
   const mine = new Set(rdj(HOF_SENT) || []);
   const N = (x) => Number.isFinite(+x) ? Math.round(+x) : 0;
-  box.innerHTML = rows.length ? rows.map((e, i) => `<div class="hof-row ${mine.has(e.id) ? "me" : ""}"><span>${i + 1}</span><div class="hav" data-w="${i}"></div><div><b>${esc(e.name)} ${hofTtl(e) ? `<i class="ttl">${esc(hofTtl(e))}</i> ` : ""}<small>${POS[e.pos] ? POS[e.pos].short : ""} · ${ORIGINS[e.origin] ? ORIGINS[e.origin].flag : ""} · Peak ${N(e.peak)}${DIFF[e.diff] && e.diff !== "normal" ? ` · ${DIFF[e.diff].name}&nbsp;×${DIFF[e.diff].mult}` : ""}</small></b><span>${esc(gradeOf(e.sc))}</span><small>⚽${N(e.g)} 🅰️${N(e.a)} 🏆${N(e.trophies)} 🏅${N(e.ballon)} · ${esc(e.club)}</small></div><em>${N(e.sc)}</em></div>`).join("")
-    : `<p class="hint">No players registered yet. Be the first legend!</p>`;
-  box.querySelectorAll("[data-w]").forEach((d) => { const row = d.closest(".hof-row"); if (row) row.onclick = () => openHofDetail(rows[+d.dataset.w], +d.dataset.w + 1); });
-  box.querySelectorAll("[data-w]").forEach((d) => { const e = rows[+d.dataset.w]; try { d.appendChild(avatarCanvas({ face: FACE_IDS.includes(e.face) ? e.face : FACE_IDS[0], skin: 0, hair: 0, hairColor: 0, number: 0 }, [/^#[0-9a-f]{3,8}$/i.test(e.kit0) ? e.kit0 : "#3b7fd6", "#ffffff"], 44)); } catch { d.textContent = "⚽"; } });
+  const row = (e, i) => `<div class="hof-row ${mine.has(e.id) ? "me" : ""}"><span>${i + 1}</span><div class="hav" data-w="${i}"></div><div><b>${esc(e.name)} ${hofTtl(e) ? `<i class="ttl">${esc(hofTtl(e))}</i> ` : ""}<small>${POS[e.pos] ? POS[e.pos].short : ""} · ${ORIGINS[e.origin] ? ORIGINS[e.origin].flag : ""} · ${T("최고", "peak")} ${N(e.peak)}${DIFF[e.diff] && e.diff !== "normal" ? ` · ${DIFF[e.diff].name}&nbsp;×${DIFF[e.diff].mult}` : ""}</small></b><span>${esc(gradeOf(e.sc))}</span><small>⚽${N(e.g)} 🅰️${N(e.a)} 🏆${N(e.trophies)} 🏅${N(e.ballon)} · ${esc(e.club)}</small></div><em>${N(e.sc)}</em></div>`;
+  const draw = (rows, head, more, foot) => {
+    box.innerHTML = head + (rows.length ? rows.map(row).join("") : `<p class="hint">${mode === "week" ? T("이번 주에 은퇴한 선수가 아직 없어요. 첫 주인공이 되어 보세요!", "No retirements this week yet. Be the first!") : T("아직 등록된 선수가 없어요. 첫 레전드가 되어 보세요!", "No players yet. Be the first legend!")}</p>`)
+      + (more ? `<button class="btn btn-ghost" id="hof-more">${T("더보기", "Show more")}</button>` : "") + (foot || "");
+    box.querySelectorAll("[data-w]").forEach((d) => { const r = d.closest(".hof-row"); if (r) r.onclick = () => hofDetailFetch(rows[+d.dataset.w], +d.dataset.w + 1); });
+    box.querySelectorAll("[data-w]").forEach((d) => { const e = rows[+d.dataset.w]; try { d.appendChild(avatarCanvas({ face: FACE_IDS.includes(e.face) ? e.face : FACE_IDS[0], skin: 0, hair: 0, hairColor: 0, number: 0 }, [/^#[0-9a-f]{3,8}$/i.test(e.kit0) ? e.kit0 : "#3b7fd6", "#ffffff"], 44)); } catch { d.textContent = "⚽"; } });
+  };
+  try {
+    if (mode === "week") {
+      const ws = weekStart(), rows = await hofWeek(ws), left = ws + 7 * 864e5 - Date.now();
+      let shown = HOF_PAGE;
+      const myI = rows.findIndex((e) => mine.has(e.id));
+      const head = `<div class="wk-info"><b>📅 ${T("이번 주 랭킹", "This week")}</b> <small>${left < 36e5 ? T(`마감까지 ${Math.max(1, Math.ceil(left / 6e4))}분`, `ends in ${Math.max(1, Math.ceil(left / 6e4))}m`) : T(`마감까지 ${Math.floor(left / 864e5)}일 ${Math.floor(left % 864e5 / 36e5)}시간`, `ends in ${Math.floor(left / 864e5)}d ${Math.floor(left % 864e5 / 36e5)}h`)}</small>
+        <div class="small">${WK_REWARD.map((r, i) => `${r.emoji} ${i ? `${WK_REWARD[i - 1].upto + 1}~${r.upto}${T("위", "")}` : T("1위", "#1")}: ${wkRewardTxt(r)}`).join("<br/>")}<br/>${T("보상은 다음 주에 앱을 열면 받고, 새로 키우는 선수에게 적용돼요.", "Claim when you open the app next week; applies to your next new player.")}</div>
+        ${myI >= 0 ? `<div class="wk-me">${T(`내 최고 순위: ${myI + 1}위`, `Your best: #${myI + 1}`)}</div>` : ""}</div>`;
+      const go = () => { draw(rows.slice(0, shown), head, rows.length > shown); const b = $("hof-more"); if (b) b.onclick = () => { shown += HOF_PAGE; go(); }; };
+      return go();
+    }
+    // 전체: 옛 기록(배율 따로)은 한 번에, 나머지는 점수 순으로 50명씩
+    if (!HW || Date.now() - HW.at > 5 * 60e3) {
+      const old = await hofQ({ where: { fieldFilter: { field: { fieldPath: "t" }, op: "LESS_THAN", value: tsv(HOF_ADJ_SINCE) } }, orderBy: [{ field: { fieldPath: "t" }, direction: "DESCENDING" }], limit: 300 });
+      HW = { at: Date.now(), byId: new Map(old.map((e) => [e.id, e])), cursor: null, end: false, shown: HOF_PAGE };
+    }
+    const fetchPage = async () => {
+      const sq = { orderBy: [{ field: { fieldPath: "score" }, direction: "DESCENDING" }, { field: { fieldPath: "__name__" }, direction: "DESCENDING" }], limit: HOF_PAGE };
+      if (HW.cursor) sq.startAt = { values: [{ integerValue: String(HW.cursor.score) }, { referenceValue: HW.cursor._ref }], before: false };
+      const page = await hofQ(sq);
+      for (const e of page) HW.byId.set(e.id, e);
+      if (page.length < HOF_PAGE) HW.end = true; else HW.cursor = page[page.length - 1];
+    };
+    const ready = () => { const cut = HW.end ? -1 : (HW.cursor ? Math.round(+HW.cursor.score) : Infinity); return [...HW.byId.values()].filter((e) => HW.end || e.sc >= cut).sort((a, b) => b.sc - a.sc); };
+    while (!HW.end && ready().length < HW.shown) await fetchPage();
+    const go = () => {
+      const all = ready(), rows = all.slice(0, HW.shown);
+      const myBest = [...HW.byId.values()].filter((e) => mine.has(e.id)).sort((a, b) => b.sc - a.sc)[0];
+      const myRank = myBest ? all.findIndex((e) => e.id === myBest.id) + 1 : 0;
+      const foot = myBest && (!myRank || myRank > HW.shown) ? `<p class="small wk-me">${T(`내 최고 기록 ${esc(myBest.name)} · ${N(myBest.sc)}점${myRank ? ` · 세계 ${myRank}위` : ""}`, `Your best ${esc(myBest.name)} · ${N(myBest.sc)}${myRank ? ` · #${myRank}` : ""}`)}</p>` : "";
+      draw(rows, "", all.length > HW.shown || !HW.end, foot);
+      const b = $("hof-more"); if (b) b.onclick = async () => { b.disabled = true; b.textContent = T("불러오는 중…", "Loading…"); HW.shown += HOF_PAGE; while (!HW.end && ready().length < HW.shown) await fetchPage(); go(); };
+    };
+    go();
+  } catch { box.innerHTML = `<p class="hint">${T("연결에 실패했어요. 잠시 뒤에 다시 해 주세요.", "Couldn't connect. Please try again later.")}</p>`; }
 }
+/* 자세히 보기: 목록엔 상세가 다 있어서 그대로 열어요 */
+function hofDetailFetch(e, rank) { openHofDetail(e, rank); }
 
 /* ---------- 📮 광고 문의 ----------
  * 이메일을 화면에 드러내지 않고, 문의는 Firestore(w2contact)에만 쌓여요. 읽기는 운영 페이지(관리자)만 돼요. */
@@ -187,6 +276,7 @@ async function openAdInquiry() {
 /* ---------- 시작 ---------- */
 function onlineStart() {
   feverRefresh(); noticeRefresh();
+  setTimeout(weeklyClaimCheck, 2500);   // 지난주 주간 랭킹 보상
   setInterval(() => { if (!document.hidden) { feverRefresh(); noticeRefresh(); } }, 10 * 60 * 1000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) feverTick(); });
 }

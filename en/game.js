@@ -238,7 +238,9 @@ function newGame() {
   W = null;
   addLog(`⚽ Joined ${ORIGINS[S.origin].name}! ${S.name}'s football journey begins.`);
   if (typeof track === "function") track("game_start", { pos: S.pos, origin: S.origin, diff: S.diff });
+  const lg0 = typeof applyLegacy === "function" ? applyLegacy() : null;   // 🎁 주간 랭킹 보상
   save();
+  if (lg0) toast(`🎁 ${lg0.rw.emoji} ${lg0.rw.name()} ${T("보상 적용", "reward applied")}: ${wkRewardTxt(lg0.rw)} (${STAT_NAME[lg0.k]})`, 5000);
   showRivalIntro();
 }
 
@@ -2033,9 +2035,9 @@ function openHofDetail(e, rank) {
   setTimeout(() => { const av = document.getElementById("hd-av"); if (av) { try { av.appendChild(e.look ? avatarCanvas(e.look, e.kit, 56) : avatarCanvas({ face: FACE_IDS.includes(e.face) ? e.face : FACE_IDS[0], skin: 0, hair: 0, hairColor: 0, number: 0 }, [/^#[0-9a-f]{3,8}$/i.test(e.kit0) ? e.kit0 : "#3b7fd6", "#ffffff"], 56)); } catch { av.textContent = "⚽"; } } }, 0);
 }
 function openHof(tab = "world") {
-  $("hof-tabs").innerHTML = `<button class="${tab === "world" ? "on" : ""}" data-ht="world">🌍 World ranking</button><button class="${tab === "mine" ? "on" : ""}" data-ht="mine">📱 My records</button>`;
+  $("hof-tabs").innerHTML = `<button class="${tab === "world" ? "on" : ""}" data-ht="world">${T("🌍 세계 랭킹", "🌍 World")}</button><button class="${tab === "week" ? "on" : ""}" data-ht="week">${T("📅 주간 랭킹", "📅 Weekly")}</button><button class="${tab === "mine" ? "on" : ""}" data-ht="mine">${T("📱 내 기록", "📱 Mine")}</button>`;
   document.querySelectorAll("[data-ht]").forEach((b) => b.onclick = () => openHof(b.dataset.ht));
-  if (tab === "world" && typeof openHofWorld === "function") { show("scr-hof"); return openHofWorld(); }
+  if ((tab === "world" || tab === "week") && typeof openHofWorld === "function") { show("scr-hof"); return openHofWorld(tab === "week" ? "week" : "all"); }
   const hof = JSON.parse(localStorage.getItem(HOF_KEY) || "[]").map((e) => ({ ...e, sc: hofAdj(e) })).sort((a, b) => b.sc - a.sc);
   $("hof-list").innerHTML = hof.length ? hof.map((e, i) => `<div class="hof-row"><span>${i + 1}</span><div class="hav" data-i="${i}"></div><div><b>${esc(e.name)} ${hofTtl(e) ? `<i class="ttl">${esc(hofTtl(e))}</i> ` : ""}<small>${POS[e.pos].short} · Peak ${Math.round(e.peak)}${DIFF[e.diff] && e.diff !== "normal" ? ` · ${DIFF[e.diff].name}&nbsp;×${DIFF[e.diff].mult}` : ""}</small></b><span>${gradeOf(e.sc)}</span><small>⚽${e.g} 🅰️${e.a} 🏆${e.trophies} 🏅${e.ballon} · vs ${esc(e.rival)} ${e.h2h.w}-${e.h2h.d}-${e.h2h.l}</small></div><em>${e.sc}</em></div>`).join("") : `<p class="hint">No retired players yet.</p>`;
   document.querySelectorAll("#hof-list .hav").forEach((d) => { const e = hof[+d.dataset.i]; d.appendChild(avatarCanvas(e.look, e.kit, 44)); const row = d.closest(".hof-row"); if (row) row.onclick = () => openHofDetail(e, +d.dataset.i + 1); });
