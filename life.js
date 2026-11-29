@@ -85,7 +85,7 @@ function shopBuy(it, key) {
 async function openShop(cat = "gear") {
   const row = (it) => {
     const lv = G(it.id);
-    if (it.id === "talentlab") return `<div class="shop-row tl"><span>${it.emoji}</span><div><b>${it.name} · ${fmtMoney(Math.round(it.cost()))}</b><small>${it.desc}</small><div class="tl-keys">${STATS.map((s) => { const nd = mastNeed(s.key); return `<button class="btn btn-ghost sm" data-buy="talentlab" data-k="${s.key}" ${S.money < it.cost() || (!nd && trOf(s.key) >= 3) ? "disabled" : ""}>${s.emoji}${s.name} ${nd ? `${(S.mast && S.mast[s.key]) || 0}/${nd}` : trOf(s.key) < 3 ? `🌌${Math.round(tgOf(s.key))}%` : T("완성", "Done")}</button>`; }).join("")}</div></div></div>`;
+    if (it.id === "talentlab") return `<div class="shop-row"><span>${it.emoji}</span><div><b>${it.name}</b><small>${T("고른 능력치 숙련 +6 · 각성·초월 변화를 미리 보고 살 수 있어요", "+6 mastery to a stat · preview awakening and breakthrough first")}</small></div><button class="btn btn-primary sm" data-tl="1">${T("열기", "Open")}</button></div>`;
     if (it.cat === "item") return `<div class="shop-row"><span>${it.emoji}</span><div><b>${it.name}</b><small>${it.desc}</small></div><button class="btn btn-primary sm" data-buy="${it.id}" ${S.money < it.cost() ? "disabled" : ""}>${fmtMoney(Math.round(it.cost()))}</button></div>`;
     const max = it.cat === "give" ? (it.repeat ? 99 : 1) : it.price.length;
     const done = !it.repeat && lv >= max;
@@ -101,11 +101,104 @@ async function openShop(cat = "gear") {
   const p = modal({ title: "🛍️ 상점", wide: true, html: `<div id="shop-in">${html()}</div>`, buttons: [{ label: "닫기", value: 1, cls: "btn-ghost" }] });
   const bind = () => {
     document.querySelectorAll("#shop-in [data-cat]").forEach((b) => b.onclick = () => { cat = b.dataset.cat; $("shop-in").innerHTML = html(); bind(); });
+    document.querySelectorAll("#shop-in [data-tl]").forEach((b) => b.onclick = () => { const c = document.querySelector("#modal [data-i]"); if (c) c.click(); openTalentLab(null, "shop"); });
     document.querySelectorAll("#shop-in [data-buy]").forEach((b) => b.onclick = () => { shopBuy(SHOP2.find((x) => x.id === b.dataset.buy), b.dataset.k); $("shop-in").innerHTML = html(); bind(); });
   };
   bind();
   await p; renderMain();
 }
+
+/* ---------- 🧬 재능 개발 프로그램 (전용 창) ----------
+ * 능력치를 고르면 이번 구매로 숙련·각성·초월 게이지가 어떻게 변하는지 미리 보여주고, 확인 버튼을 눌러야 결제돼요 */
+const tlItem = () => SHOP2.find((x) => x.id === "talentlab");
+const tlAmt = () => 6 * (1 + ((typeof F === "function" && F("mast")) || 0));   // 피버 중엔 숙련 보너스가 붙어요
+const TL_KEYS = { am: ["pas", "sho"], cm: ["pas", "sta"], dm: ["def", "pas"], tg: ["sho", "spd"], ss: ["sho", "dri"], if: ["sho", "dri"], tw: ["dri", "pas"], cb: ["def", "sta"], fb: ["spd", "def"], wb: ["spd", "sta"] };
+function tlMainKeys() {
+  const me = typeof W !== "undefined" && W && W.p && W.p.me, sr = me && typeof subOk === "function" && subOk(me) ? me.sr : null;
+  if (sr && TL_KEYS[sr]) return TL_KEYS[sr];
+  return Object.entries(POS[S.pos].w).sort((a, b) => b[1] - a[1]).slice(0, 2).map((x) => x[0]);
+}
+/* n번 샀을 때의 결과 (addMast와 같은 규칙) */
+function tlPreview(k, n) {
+  let tal = S.talent[k], m = (S.mast && S.mast[k]) || 0, tg = tgOf(k);
+  const tr = trOf(k), amt = tlAmt(), ev = [];
+  for (let i = 1; i <= n; i++) {
+    if (tal < 5) {
+      m += amt;
+      while (tal < 5 && m >= MAST_NEED[tal]) { m -= MAST_NEED[tal]; tal++; ev.push({ i, to: tal }); }
+      if (tal >= 5) { if (m && tr < 3) tg = Math.min(100, tg + m * trStep(tr) / 2); m = 0; }
+    } else if (tr < 3) tg = Math.min(100, tg + amt * trStep(tr) / 2);
+  }
+  return { tal, m, tg, ev, chance: tal >= 5 && tr < 3 ? (tg >= 100 ? 100 : Math.min(100, Math.round(TR_BASE[tr] + tal + tg * .1))) : 0 };
+}
+const tlOk = (k) => !(S.talent[k] >= 5 && (trOf(k) >= 3 || tgOf(k) >= 100));
+const tlToNext = (k) => S.talent[k] < 5 ? Math.max(1, Math.ceil((mastNeed(k) - ((S.mast && S.mast[k]) || 0)) / tlAmt())) : 99;
+function buyTalent(k, n) {
+  const it = tlItem(), c = Math.round(it.cost()), out = [];
+  let done = 0;
+  for (let i = 0; i < n; i++) { if (S.money < c) break; S.money -= c; done++; out.push(...addMast(k, 6)); }
+  if (S.awake) S.awake.length = 0;
+  if (done) addLog(`🛍️ ${it.name} ×${done} → ${STAT_NAME[k]} (${fmtMoney(c * done)})`);
+  save();
+  return { out, done };
+}
+function openTalentLab(pre, back) {
+  const it = tlItem(), main = tlMainKeys();
+  let sel = pre && tlOk(pre) ? pre : null, qty = 1;
+  const html = () => {
+    const c = Math.round(it.cost()), maxQ = Math.max(1, Math.min(5, Math.floor(S.money / c)));
+    if (qty > maxQ) qty = maxQ;
+    const near = STAT_KEYS.filter((k) => tlOk(k) && S.talent[k] < 5).sort((a, b) => tlToNext(a) - tlToNext(b))[0];
+    const fb = (typeof F === "function" && F("mast")) || 0, amt = Math.round(tlAmt() * 10) / 10;
+    const rows = STATS.map((s) => {
+      const k = s.key, pv = sel === k ? tlPreview(k, qty) : null, can = tlOk(k);
+      let bar, line;
+      if (S.talent[k] < 5) {
+        const need = mastNeed(k), have = (S.mast && S.mast[k]) || 0, w0 = have / need * 100;
+        const add = pv ? (pv.ev.length ? 100 - w0 : (pv.m - have) / need * 100) : 0;
+        bar = `<div class="tl-bar"><i style="width:${w0}%"></i>${pv ? `<b style="left:${w0}%;width:${Math.max(0, add)}%"></b>` : ""}</div>`;
+        line = pv ? (pv.ev.length ? pv.ev.map((e) => T(`⚡ ${e.i}번째에 ★${e.to - 1} → ★${e.to} 각성!`, `⚡ Purchase ${e.i}: ★${e.to - 1} → ★${e.to}!`)).join(" ") : T(`숙련 ${Math.round(have)} → ${Math.round(pv.m)} / ${need} · 각성까지 ${tlToNext(k) - qty}번 더`, `Mastery ${Math.round(have)} → ${Math.round(pv.m)} / ${need} · ${tlToNext(k) - qty} more to awaken`))
+          : T(`숙련 ${Math.round(have)} / ${need} · 각성까지 ${tlToNext(k)}번`, `Mastery ${Math.round(have)} / ${need} · ${tlToNext(k)} to awaken`);
+      } else if (trOf(k) < 3) {
+        const g = tgOf(k);
+        bar = `<div class="tl-bar tg"><i style="width:${g}%"></i>${pv ? `<b style="left:${g}%;width:${Math.max(0, pv.tg - g)}%"></b>` : ""}</div>`;
+        line = g >= 100 ? T("🌌 게이지 가득 · 다음 초월 도전은 확정 성공 (훈련으로 도전)", "🌌 Gauge full · next breakthrough try is certain (train it)")
+          : pv ? T(`🌌 초월 게이지 ${Math.round(g)}% → ${Math.round(pv.tg)}% · 초월 확률 ${transChance(k)}% → ${pv.chance}%`, `🌌 Gauge ${Math.round(g)}% → ${Math.round(pv.tg)}% · chance ${transChance(k)}% → ${pv.chance}%`)
+          : T(`🌌 초월 게이지 ${Math.round(g)}% · 초월 확률 ${transChance(k)}%`, `🌌 Gauge ${Math.round(g)}% · chance ${transChance(k)}%`);
+      } else { bar = `<div class="tl-bar done"><i style="width:100%"></i></div>`; line = T("✦✦✦ 완성", "✦✦✦ Complete"); }
+      const badge = `${k === near ? `<em class="tl-bd near">${T("⚡ 각성 임박", "⚡ Close")}</em>` : ""}${main.includes(k) ? `<em class="tl-bd main">${T("🎯 주력", "🎯 Key")}</em>` : ""}`;
+      return `<button class="tl-row ${sel === k ? "on" : ""}" data-k="${k}" ${can ? "" : "disabled"}><div class="tl-top"><span>${s.emoji} ${s.name} <b>${Math.round(S.stats[k])}</b></span><span class="tl-st">${talentStr(k)}</span>${badge}</div>${bar}<small>${line}</small></button>`;
+    }).join("");
+    return `<p class="small">${T("1회", "Each")} <b>${fmtMoney(c)}</b> · ${T("숙련", "mastery")} +${fb ? `<s>6</s> <b>${amt}</b> 🎉${T("피버", "Fever")}` : "6"} · 💰 ${T("보유", "You have")} <b>${fmtMoney(S.money)}</b><br/><span class="tl-note">${T("가격은 연봉 기준이라 연봉이 오르면 같이 올라요", "Price follows your salary")}</span></p>
+      <div class="tl-list">${rows}</div>
+      <div class="tl-qty"><span>${T("횟수", "Times")}</span>${[1, 2, 3, 4, 5].map((q) => `<button class="${q === qty ? "on" : ""}" data-q="${q}" ${q > maxQ ? "disabled" : ""}>×${q}</button>`).join("")}</div>
+      <button class="btn btn-primary tl-go" id="tl-go" ${sel && S.money >= c * qty ? "" : "disabled"}>${sel ? `🧬 ${T(`${STAT_NAME[sel]}에 쓰기`, `Use on ${STAT_NAME[sel]}`)} ×${qty} · ${fmtMoney(c * qty)}<small>${T("남는 돈", "Left")} ${fmtMoney(S.money - c * qty)}</small>` : T("능력치를 골라 주세요", "Pick a stat")}</button>`;
+  };
+  const p = modal({ emoji: "🧬", title: T("재능 개발 프로그램", "Talent development"), wide: true, html: `<div id="tl-in">${html()}</div>`, buttons: [{ label: T("닫기", "Close"), value: 1, cls: "btn-ghost" }] });
+  const bind = () => {
+    document.querySelectorAll("#tl-in [data-k]").forEach((b) => b.onclick = () => { sel = b.dataset.k; Sfx.tap(); $("tl-in").innerHTML = html(); bind(); });
+    document.querySelectorAll("#tl-in [data-q]").forEach((b) => b.onclick = () => { qty = +b.dataset.q; $("tl-in").innerHTML = html(); bind(); });
+    const go = $("tl-go");
+    if (go) go.onclick = async () => {
+      if (!sel) return;
+      const k = sel, r = buyTalent(k, qty);
+      if (!r.done) return toast(T("돈이 모자라요", "Not enough money"));
+      const aw = r.out.filter((x) => x.kind === "awake");
+      if (aw.length) {
+        if (Sfx.levelup) Sfx.levelup(); else Sfx.good();
+        await modal({ emoji: "🧬", title: T("재능 각성!", "Talent awakened!"), html: `<p class="tl-aw">${aw.map((x) => x.msg).join("<br/>")}</p><p class="small">${T("별이 오를수록 훈련 성장 폭이 커져요", "Higher stars mean bigger training gains")}</p>`, buttons: [{ label: T("좋아요", "Nice"), value: 1, cls: "btn-primary" }] });
+      } else {
+        Sfx.good();
+        toast(r.out.length ? r.out.map((x) => x.msg).join(" · ") : `🧬 ${STAT_NAME[k]} ${S.talent[k] < 5 ? T(`숙련 ${Math.round(S.mast[k] || 0)} / ${mastNeed(k)}`, `mastery ${Math.round(S.mast[k] || 0)} / ${mastNeed(k)}`) : T(`초월 게이지 ${Math.round(tgOf(k))}%`, `gauge ${Math.round(tgOf(k))}%`)}`, 3000);
+      }
+      if (typeof renderMain === "function" && S.phase) renderMain();
+      openTalentLab(tlOk(k) ? k : null, back);
+    };
+  };
+  bind();
+  p.then(() => { if (back === "shop") openShop("item"); else if (typeof renderMain === "function") renderMain(); });
+}
+
 
 /* ---------- 👔 감독 신뢰 ----------
  * 0~100. 선발 경쟁에 ±6 정도로 실려요. 감독이 바뀌거나 이적하면 다시 쌓아야 해요. */

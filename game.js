@@ -1897,6 +1897,8 @@ function openCareer() {
 function openMast(k) {
   const s = STATS.find((x) => x.key === k), have = (S.mast && S.mast[k]) || 0, need = mastNeed(k), star = S.talent[k], tr = trOf(k);
   const next = star < 5 ? `재능 ★${star + 1}` : TRANS_NAME[tr + 1];
+  const tlBtn = S.shopOpen && typeof openTalentLab === "function" && tlOk(k) ? [{ label: T("🧬 재능 개발 프로그램", "🧬 Talent development"), value: "tl", cls: "btn-ghost" }] : [];
+  const goTl = (v) => { if (v === "tl") openTalentLab(k); };
   if (star >= 5) return modal({ emoji: s.emoji, title: T(`${s.name} 초월`, `${s.name} breakthrough`),
     html: `<ul class="tip-list"><li>${T("지금 재능", "Talent")} <b>${talentStr(k)}</b>, ${T("능력치", "stat")} <b>${Math.round(S.stats[k])}</b> / ${T("최대", "max")} <b>${statCap(k)}</b></li>
       ${tr < 3 ? `<li>${T(`🌌 초월 게이지 <b>${Math.round(tgOf(k))}%</b> · 다음 도전 성공 확률 <b>${transChance(k)}%</b>`, `🌌 Gauge <b>${Math.round(tgOf(k))}%</b> · next try <b>${transChance(k)}%</b>`)}</li>
@@ -1905,13 +1907,13 @@ function openMast(k) {
       <li>${T(`🔥 <b>모험 도전</b>을 고르면 성공 확률이 2배(지금 ${boldCh(transChance(k))}%)지만, 실패하면 능력치가 1 떨어져서 훈련으로 다시 최대치를 채워야 해요. 게이지는 똑같이 차요. 도전 방식은 훈련 버튼 위에서 바꿔요.`, `🔥 A <b>bold try</b> doubles the odds (now ${boldCh(transChance(k))}%), but a fail drops the stat by 1, so you must train it back to max first. The gauge still fills. Switch modes above the training buttons.`)}</li>`
       : `<li>${T("🎯 초월 III 완성! 이제 이 능력치 훈련은 <b>감각 훈련</b>이에요. 다음 경기에서만 이 능력치가 +5로 계산돼요(피로 절반).", "🎯 Transcendence III complete! Training this stat is now <b>sharpness</b>: +5 to it for your next match only (half fatigue).")}</li>`}
       <li>${T("초월은 Ⅰ~Ⅲ까지, 단계마다 최대치가 2씩 올라 105까지 가고 나이 들어 떨어지는 폭도 줄어요. 라이벌과 세계의 모든 선수도 같은 확률 규칙이에요.", "Tiers I-III raise the max by 2 each (up to 105) and slow aging decline. Your rival and every player use the same odds.")}</li></ul>`,
-    buttons: [{ label: T("닫기", "Close"), value: 1, cls: "btn-primary" }] });
+    buttons: [...tlBtn, { label: T("닫기", "Close"), value: 1, cls: "btn-primary" }] }).then(goTl);
   modal({ emoji: s.emoji, title: `${s.name} 숙련도`,
     html: `<ul class="tip-list"><li>지금 재능 <b>${talentStr(k)}</b>, 능력치 <b>${Math.round(S.stats[k])}</b> / 최대 <b>${statCap(k)}</b></li>
       <li>숙련도 <b>${need ? `${have} / ${need}` : "완성"}</b>${need ? ` · 다 차면 <b>${next}</b>` : ""}</li>
       <li>이 능력치를 훈련할수록 숙련도가 쌓여요. 재능 ★5에 최대치(99)면 훈련이 🌌 초월 도전으로 바뀌어요. ★5 전에 최대치면 숙련이 2배로 쌓이는 각성 훈련이에요. MOM, 해외 연수, 재능 개발 프로그램으로도 올라요.</li>
       <li>재능 ★이 높을수록 훈련으로 오르는 폭이 커지고, 최대치에서 초월 성공 확률도 올라가요. 초월(Ⅰ~Ⅲ)은 단계마다 최대치를 2씩 올려 105까지 가요.</li></ul>`,
-    buttons: [{ label: "닫기", value: 1, cls: "btn-primary" }] });
+    buttons: [...tlBtn, { label: "닫기", value: 1, cls: "btn-primary" }] }).then(goTl);
 }
 function shortName(n) { return n.length > 7 ? n.slice(0, 7) + "…" : n; }
 function fixDupSeasons() {
