@@ -157,15 +157,33 @@ const tsv = (ms) => ({ timestampValue: new Date(ms).toISOString() });
 function weekStart(ms = Date.now()) { const k = new Date(ms + 9 * 3600e3); const dow = (k.getUTCDay() + 6) % 7; return Date.UTC(k.getUTCFullYear(), k.getUTCMonth(), k.getUTCDate() - dow) - 9 * 3600e3; }
 const weekId = (ws) => new Date(ws + 9 * 3600e3).toISOString().slice(0, 10);
 async function hofWeek(ws) { return (await hofQ({ where: { compositeFilter: { op: "AND", filters: [{ fieldFilter: { field: { fieldPath: "t" }, op: "GREATER_THAN_OR_EQUAL", value: tsv(ws) } }, { fieldFilter: { field: { fieldPath: "t" }, op: "LESS_THAN", value: tsv(ws + 7 * 864e5) } }] } }, orderBy: [{ field: { fieldPath: "t" }, direction: "DESCENDING" }], limit: 400 })).sort((a, b) => b.sc - a.sc); }
-/* 주간 랭킹 보상: 다음에 새로 키우는 선수에게 */
+/* 주간 랭킹 보상: 매주 테마가 바뀌어요 (주 번호로 정해서 모두에게 같은 보상) — 다음에 새로 키우는 선수에게 */
 const LEGACY = "w2-legacy", WK_CLAIM = "w2-wk-claim";
-const WK_REWARD = [
-  { upto: 1, emoji: "🏆", name: () => T("주간 챔피언", "Weekly champion"), star: 1, money: 500, mast: 0 },
-  { upto: 3, emoji: "🥈", name: () => T("주간 TOP 3", "Weekly top 3"), star: 1, money: 300, mast: 0 },
-  { upto: 10, emoji: "🎖️", name: () => T("주간 TOP 10", "Weekly top 10"), star: 0, money: 200, mast: 12 },
+const WK_TIER = [{ upto: 1, emoji: "🏆" }, { upto: 3, emoji: "🥈" }, { upto: 10, emoji: "🎖️" }];
+// 보상 조각: star(재능 ★+1, k=능력치 또는 "key"=주력), mast(숙련), money(시작 자금, 만), gear(장비 레벨), fame(시작 명성)
+const WK_THEMES = [
+  { id: "talent", emoji: "🧬", name: ["재능 주간", "Talent week"], t: [{ star: "key", money: 300 }, { star: "key" }, { mast: "key", n: 12 }] },
+  { id: "speed", emoji: "⚡", name: ["스피드 주간", "Speed week"], t: [{ star: "spd", gear: "insole", lv: 2 }, { star: "spd" }, { gear: "insole", lv: 1, mast: "spd", n: 8 }] },
+  { id: "rich", emoji: "💰", name: ["재벌 주간", "Rich week"], t: [{ money: 1500 }, { money: 800 }, { money: 400 }] },
+  { id: "gear", emoji: "🛍️", name: ["장비 주간", "Gear week"], t: [{ gear: "boots", lv: 2, gear2: "gps", lv2: 1 }, { gear: "boots", lv: 1, gear2: "gps", lv2: 1 }, { gear: "gps", lv: 1 }] },
+  { id: "star", emoji: "⭐", name: ["스타 주간", "Star week"], t: [{ fame: 100, money: 300 }, { fame: 60 }, { fame: 30 }] },
+  { id: "finisher", emoji: "🎯", name: ["결정력 주간", "Finisher week"], t: [{ star: "sho", mast: "sho", n: 8 }, { star: "sho" }, { mast: "sho", n: 12 }] },
+  { id: "engine", emoji: "🫀", name: ["강철 체력 주간", "Engine week"], t: [{ star: "sta", money: 300 }, { star: "sta" }, { mast: "sta", n: 12 }] },
+  { id: "wall", emoji: "🛡️", name: ["철벽 주간", "Wall week"], t: [{ star: "def", gear: "shin", lv: 1 }, { star: "def" }, { mast: "def", n: 12 }] },
 ];
-const wkReward = (rank) => WK_REWARD.find((r) => rank <= r.upto);
-const wkRewardTxt = (r) => [r.star ? T("주력 능력치 재능 ★+1", "+1★ talent on your key stat") : "", r.mast ? T(`주력 능력치 숙련 +${r.mast}`, `+${r.mast} mastery on your key stat`) : "", T(`시작 자금 +${r.money}만`, `+${r.money}0k starting money`)].filter(Boolean).join(" · ");
+const hash32 = (s) => { let h = 2166136261; for (const ch of s) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
+function weekTheme(ws) {
+  const pick = (w) => WK_THEMES[hash32("w2wk" + weekId(w)) % WK_THEMES.length];
+  const a = pick(ws), b = pick(ws - 7 * 864e5);
+  return a === b ? WK_THEMES[(WK_THEMES.indexOf(a) + 1) % WK_THEMES.length] : a;   // 지난주와 같은 테마는 피해요
+}
+const wkTier = (rank) => WK_TIER.findIndex((r) => rank <= r.upto);
+const statN = (k) => k === "key" ? T("주력 능력치", "key stat") : STAT_NAME[k];
+const gearN = (id) => { const g = SHOP2.find((x) => x.id === id); return g ? `${g.emoji}${g.name}` : id; };
+function wkRewardTxt(r) {
+  return [r.star ? T(`${statN(r.star)} 재능 ★+1`, `+1★ ${statN(r.star)}`) : "", r.mast ? T(`${statN(r.mast)} 숙련 +${r.n}`, `+${r.n} ${statN(r.mast)} mastery`) : "",
+    r.gear ? `${gearN(r.gear)} Lv.${r.lv}` : "", r.gear2 ? `${gearN(r.gear2)} Lv.${r.lv2}` : "", r.fame ? T(`시작 명성 +${r.fame}`, `+${r.fame} starting fame`) : "", r.money ? T(`시작 자금 +${r.money}만`, `+${r.money}0k starting money`) : ""].filter(Boolean).join(" · ");
+}
 async function weeklyClaimCheck() {
   try {
     const sent = rdj(HOF_SENT) || []; if (!sent.length) return;
@@ -174,24 +192,30 @@ async function weeklyClaimCheck() {
     const rows = await hofWeek(prev), mine = new Set(sent);
     localStorage.setItem(WK_CLAIM, wid);
     const i = rows.findIndex((e) => mine.has(e.id)); if (i < 0 || i >= 10) return;
-    const rw = wkReward(i + 1), L = rdj(LEGACY) || [];
-    L.push({ wk: wid, rank: i + 1, name: rows[i].name }); wrj(LEGACY, L);
-    if (typeof track === "function") track("weekly_rank_reward", { rank: i + 1 });
-    modal({ emoji: rw.emoji, title: T(`지난주 주간 랭킹 ${i + 1}위!`, `#${i + 1} in last week's ranking!`), html: `<p><b>${esc(rows[i].name)}</b>${T("의 기록으로 보상을 받았어요.", " earned you a reward.")}</p><p class="small">🎁 ${wkRewardTxt(rw)}<br/>${T("다음에 새 선수를 만들면 바로 적용돼요.", "Applied when you create your next player.")}</p>`, buttons: [{ label: T("좋아요", "Nice"), value: 1, cls: "btn-primary" }] });
+    const th = weekTheme(prev), tier = wkTier(i + 1), rw = th.t[tier], L = rdj(LEGACY) || [];
+    L.push({ wk: wid, rank: i + 1, name: rows[i].name, theme: th.id }); wrj(LEGACY, L);
+    if (typeof track === "function") track("weekly_rank_reward", { rank: i + 1, theme: th.id });
+    modal({ emoji: WK_TIER[tier].emoji, title: T(`지난주 주간 랭킹 ${i + 1}위!`, `#${i + 1} in last week's ranking!`), html: `<p>${th.emoji} <b>${T(th.name[0], th.name[1])}</b> · <b>${esc(rows[i].name)}</b>${T("의 기록으로 보상을 받았어요.", " earned you a reward.")}</p><p class="small">🎁 ${wkRewardTxt(rw)}<br/>${T("다음에 새 선수를 만들면 바로 적용돼요.", "Applied when you create your next player.")}</p>`, buttons: [{ label: T("좋아요", "Nice"), value: 1, cls: "btn-primary" }] });
   } catch { /* 다음에 다시 */ }
 }
-/* 새 선수 시작 때: 쌓인 보상 중 가장 좋은 것 하나를 써요 */
+/* 새 선수 시작 때: 쌓인 보상 중 가장 좋은 순위 것 하나를 써요 */
 function applyLegacy() {
   const L = rdj(LEGACY) || []; if (!L.length) return null;
   L.sort((a, b) => a.rank - b.rank); const it = L.shift(); wrj(LEGACY, L);
-  const rw = wkReward(it.rank); if (!rw) return null;
+  const th = WK_THEMES.find((x) => x.id === it.theme) || WK_THEMES[0], tier = wkTier(it.rank); if (tier < 0) return null;
+  const rw = th.t[tier];
   const keys = Object.entries(POS[S.pos].w).sort((a, b) => b[1] - a[1]).map((x) => x[0]);
-  const k = keys.find((x) => S.talent[x] < 5) || keys[0];
-  if (rw.star && S.talent[k] < 5) S.talent[k]++;
-  if (rw.mast) { S.mast = S.mast || {}; S.mast[k] = (S.mast[k] || 0) + rw.mast; }
-  S.money += rw.money;
-  addLog(`🎁 ${rw.emoji} ${rw.name()} ${T("보상", "reward")}: ${wkRewardTxt(rw)} (${STAT_NAME[k]})`);
-  return { rw, k, it };
+  const kOf = (k) => k === "key" ? (keys.find((x) => S.talent[x] < 5) || keys[0]) : k;
+  if (rw.star) { const k = kOf(rw.star); if (S.talent[k] < 5) S.talent[k]++; }
+  if (rw.mast) { const k = kOf(rw.mast); S.mast = S.mast || {}; S.mast[k] = (S.mast[k] || 0) + rw.n; }
+  S.gear = S.gear || {};
+  if (rw.gear) S.gear[rw.gear] = Math.max(S.gear[rw.gear] || 0, rw.lv);
+  if (rw.gear2) S.gear[rw.gear2] = Math.max(S.gear[rw.gear2] || 0, rw.lv2);
+  if (rw.fame) S.fame += rw.fame;
+  if (rw.money) { S.money += rw.money; if (S.money >= 150) S.shopOpen = true; }
+  const nm = `${WK_TIER[tier].emoji} ${th.emoji} ${T(th.name[0], th.name[1])}`;
+  addLog(`🎁 ${nm} ${T("보상", "reward")}: ${wkRewardTxt(rw)}`);
+  return { nm, txt: wkRewardTxt(rw) };
 }
 let HW = null;   // 세계 전체 목록 상태 (더보기)
 async function openHofWorld(mode = "all") {
@@ -208,11 +232,11 @@ async function openHofWorld(mode = "all") {
   };
   try {
     if (mode === "week") {
-      const ws = weekStart(), rows = await hofWeek(ws), left = ws + 7 * 864e5 - Date.now();
+      const ws = weekStart(), rows = await hofWeek(ws), left = ws + 7 * 864e5 - Date.now(), th = weekTheme(ws);
       let shown = HOF_PAGE;
       const myI = rows.findIndex((e) => mine.has(e.id));
       const head = `<div class="wk-info"><b>📅 ${T("이번 주 랭킹", "This week")}</b> <small>${left < 36e5 ? T(`마감까지 ${Math.max(1, Math.ceil(left / 6e4))}분`, `ends in ${Math.max(1, Math.ceil(left / 6e4))}m`) : T(`마감까지 ${Math.floor(left / 864e5)}일 ${Math.floor(left % 864e5 / 36e5)}시간`, `ends in ${Math.floor(left / 864e5)}d ${Math.floor(left % 864e5 / 36e5)}h`)}</small>
-        <div class="small">${WK_REWARD.map((r, i) => `${r.emoji} ${i ? `${WK_REWARD[i - 1].upto + 1}~${r.upto}${T("위", "")}` : T("1위", "#1")}: ${wkRewardTxt(r)}`).join("<br/>")}<br/>${T("보상은 다음 주에 앱을 열면 받고, 새로 키우는 선수에게 적용돼요.", "Claim when you open the app next week; applies to your next new player.")}</div>
+        <div class="small"><b>${th.emoji} ${T(`이번 주 테마: ${th.name[0]}`, `This week: ${th.name[1]}`)}</b><br/>${WK_TIER.map((r, i) => `${r.emoji} ${i ? `${WK_TIER[i - 1].upto + 1}~${r.upto}${T("위", "")}` : T("1위", "#1")}: ${wkRewardTxt(th.t[i])}`).join("<br/>")}<br/>${T("보상은 매주 테마가 바뀌어요.", "Rewards change every week.")} ${T("보상은 다음 주에 앱을 열면 받고, 새로 키우는 선수에게 적용돼요.", "Claim when you open the app next week; applies to your next new player.")}</div>
         ${myI >= 0 ? `<div class="wk-me">${T(`내 최고 순위: ${myI + 1}위`, `Your best: #${myI + 1}`)}</div>` : ""}</div>`;
       const go = () => { draw(rows.slice(0, shown), head, rows.length > shown); const b = $("hof-more"); if (b) b.onclick = () => { shown += HOF_PAGE; go(); }; };
       return go();
