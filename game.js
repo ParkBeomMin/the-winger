@@ -677,20 +677,24 @@ async function matchFlow(o) {
     const q = $("b-quick"); if (q) q.onclick = () => res("quick");
   });
   const H = o.mySide === "home" ? o.mine : o.opp, A = o.mySide === "home" ? o.opp : o.mine;
-  const m = genMatch(H, A);
+  // v5 엔진: 모든 경기를 실제로 시뮬레이션해요. 결과만 보기는 내 승부처를 자동(같은 확률)으로 풀어요
+  const v5 = typeof ENG5 !== "undefined" && ENG5.on;
+  let m = v5 ? null : genMatch(H, A);
+  if (v5 && choice !== "watch") m = runSim(H, A, { moments: true, auto: autoMoment });
   if (choice === "watch") {
     body.innerHTML = `<div id="match-root"></div>`;
     if (!SET.seenMini) { SET.seenMini = 1; saveSet(); await tip("t-mini", "경기 중 <b>🔥 승부처</b>가 오면 화면이 내 선수에게 확대돼요.<br/><br/>⚽ 슈팅: 키퍼 반대쪽 코스 → 파워 초록<br/>🏃 돌파: 수비가 쏠린 반대쪽으로<br/>🎯 패스: 오프사이드 전, 빈 동료에게<br/>🛡️ 태클: 공이 길게 빠진 순간<br/><br/>귀찮으면 <b>🤖 승부처 자동</b>을 켜두세요."); }
     const mySubs = o.mine.subs.find((s) => s.in.id === "me");
     const rvSide = rvOpp ? "away" : rvMate ? "home" : null;
-    await playMatch($("match-root"), {
+    const pmR = await playMatch($("match-root"), {
       home: { name: o.mine.name, kit: o.mine.kit, str: tStr(o.mine) }, away: { name: o.opp.name, kit: oppKit, str: tStr(o.opp) },
-      m, mySide: o.mySide, auto: !!SET.auto, diffShot: DIFF[S.diff || "normal"].shot,
+      m, live: v5 ? { H, A } : null, mySide: o.mySide, auto: !!SET.auto, diffShot: DIFF[S.diff || "normal"].shot,
       me: { name: S.name, look: S.look, pos: S.pos, stats: S.sharp ? Object.fromEntries(Object.entries(S.stats).map(([k, v]) => [k, v + (S.sharp[k] || 0)])) : S.stats, starter, subMin: mySubs ? mySubs.min : null },
       rival: rvSide ? { name: S.rival.name, pos: S.rival.pos, side: rvSide, number: S.rival.look.number } : null,
       onAutoChange: (v) => { SET.auto = v; saveSet(); },
     });
-  } else resolveAuto(m);
+  } else if (!v5) resolveAuto(m);
+  if (v5 && choice === "watch") m = pmR;
   const res = finishMatch(m);
   if (S.sharp && [...res.all.values()].some((x) => x.p.id === "me")) S.sharp = null;   // 🎯 감각 버프는 뛴 경기 한 번만
   const r = summarize(res, m, o.mySide, rvOpp);
