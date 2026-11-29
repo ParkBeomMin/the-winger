@@ -240,7 +240,7 @@ function newGame() {
   if (typeof track === "function") track("game_start", { pos: S.pos, origin: S.origin, diff: S.diff });
   const lg0 = typeof applyLegacy === "function" ? applyLegacy() : null;   // 🎁 주간 랭킹 보상
   save();
-  if (lg0) toast(`🎁 ${lg0.rw.emoji} ${lg0.rw.name()} ${T("보상 적용", "reward applied")}: ${wkRewardTxt(lg0.rw)} (${STAT_NAME[lg0.k]})`, 5000);
+  if (lg0) toast(`🎁 ${lg0.nm} ${T("보상 적용", "reward applied")}: ${lg0.txt}`, 5000);
   showRivalIntro();
 }
 
