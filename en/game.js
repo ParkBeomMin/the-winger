@@ -677,20 +677,24 @@ async function matchFlow(o) {
     const q = $("b-quick"); if (q) q.onclick = () => res("quick");
   });
   const H = o.mySide === "home" ? o.mine : o.opp, A = o.mySide === "home" ? o.opp : o.mine;
-  const m = genMatch(H, A);
+  // v5 엔진: 모든 경기를 실제로 시뮬레이션해요. 결과만 보기는 내 승부처를 자동(같은 확률)으로 풀어요
+  const v5 = typeof ENG5 !== "undefined" && ENG5.on;
+  let m = v5 ? null : genMatch(H, A);
+  if (v5 && choice !== "watch") m = runSim(H, A, { moments: true, auto: autoMoment });
   if (choice === "watch") {
     body.innerHTML = `<div id="match-root"></div>`;
     if (!SET.seenMini) { SET.seenMini = 1; saveSet(); await tip("t-mini", "When a <b>🔥 Key moment</b> comes during a match, the camera zooms in on your player.<br/><br/>⚽ Shot: aim away from the keeper → power in the green<br/>🏃 Dribble: go the opposite way the defense leans<br/>🎯 Pass: to an open teammate, before offside<br/>🛡️ Tackle: the moment the ball runs too far<br/><br/>Too much hassle? Turn on <b>🤖 Auto key moments</b>."); }
     const mySubs = o.mine.subs.find((s) => s.in.id === "me");
     const rvSide = rvOpp ? "away" : rvMate ? "home" : null;
-    await playMatch($("match-root"), {
+    const pmR = await playMatch($("match-root"), {
       home: { name: o.mine.name, kit: o.mine.kit, str: tStr(o.mine) }, away: { name: o.opp.name, kit: oppKit, str: tStr(o.opp) },
-      m, mySide: o.mySide, auto: !!SET.auto, diffShot: DIFF[S.diff || "normal"].shot,
+      m, live: v5 ? { H, A } : null, mySide: o.mySide, auto: !!SET.auto, diffShot: DIFF[S.diff || "normal"].shot,
       me: { name: S.name, look: S.look, pos: S.pos, stats: S.sharp ? Object.fromEntries(Object.entries(S.stats).map(([k, v]) => [k, v + (S.sharp[k] || 0)])) : S.stats, starter, subMin: mySubs ? mySubs.min : null },
       rival: rvSide ? { name: S.rival.name, pos: S.rival.pos, side: rvSide, number: S.rival.look.number } : null,
       onAutoChange: (v) => { SET.auto = v; saveSet(); },
     });
-  } else resolveAuto(m);
+  } else if (!v5) resolveAuto(m);
+  if (v5 && choice === "watch") m = pmR;
   const res = finishMatch(m);
   if (S.sharp && [...res.all.values()].some((x) => x.p.id === "me")) S.sharp = null;   // 🎯 감각 버프는 뛴 경기 한 번만
   const r = summarize(res, m, o.mySide, rvOpp);

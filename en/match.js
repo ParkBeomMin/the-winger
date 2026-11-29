@@ -72,6 +72,10 @@ const MINI_LABEL = {
 function playMatch(root, cfg) {
   return new Promise((resolve) => {
     const me = cfg.me;
+    // v5: 경기를 화면과 함께 실제로 진행해요 (액션 시뮬). 화면의 공은 시뮬에서 공을 가진 선수를 따라가요
+    const SM = cfg.live && typeof newSim === "function" ? newSim(cfg.live.H, cfg.live.A, { moments: true }) : null;
+    if (SM) cfg.m = { H: SM.H, A: SM.A, evs: [], inc: SM.inc, sim: SM };
+    let simWant = null;
     const mySide0 = cfg.mySide || "home";
     const myT0 = mySide0 === "home" ? cfg.m.H : cfg.m.A, opT0 = mySide0 === "home" ? cfg.m.A : cfg.m.H;
     const roster = { home: [...myT0.xi], away: [...opT0.xi] };          // 화면 슬롯 순서 = 포메이션 자리 순서
@@ -207,7 +211,7 @@ function playMatch(root, cfg) {
       const [, pd] = nearestM(other(from.side), from);
       let err = .05 + (dm(from, tgt) > 30 ? .08 : 0) + (o.h ? .06 : 0) + (pd < 3 ? .07 : 0) + Math.max(0, (70 - statOf(from, "pas")) / 400);
       if (director && director.side === other(from.side) && director.min - minute < 3) err += .1;   // 곧 상대 찬스
-      if (Math.random() < err) { tgt.x += rand(-8, 8) / PW; tgt.y += rand(-7, 7) / PH; kick(from, tgt, { h: o.h, mps: v, kind: "miss" }); return; }
+      if (!SM && Math.random() < err) { tgt.x += rand(-8, 8) / PW; tgt.y += rand(-7, 7) / PH; kick(from, tgt, { h: o.h, mps: v, kind: "miss" }); return; }
       kick(from, tgt, { h: o.h, recv: to, mps: v });
     }
     /* 띄운 공 착지: 근처에서 공중볼 다툼 (수비가 이기면 걷어내기) */
@@ -249,6 +253,16 @@ function playMatch(root, cfg) {
 
     /* ---- 공 가진 선수의 판단 ---- */
     function carrierDecide() {
+      if (SM && simWant) {
+        const w = simWant; simWant = null;
+        const tgt = spriteOf(w.p, w.side);
+        if (tgt && tgt !== carrier && active(tgt)) {
+          if (w.kind === "drib") { carrier.drib = { ang: 0, t: .6 }; decide = .6; return; }
+          if (tgt.side === carrier.side) passTo(carrier, tgt, { lead: 1.2, h: dm(carrier, tgt) > 32 ? .5 : 0 });
+          else { kick(carrier, { x: tgt.x, y: tgt.y }, { recv: tgt, mps: 14 }); tgt.lunge = .3; }
+          decide = rand(.4, .8); return;
+        }
+      }
       const c = carrier, s = c.side, d = DIR[s], opp = other(s), prog = progOf(s, c.x);
       const [, pdm] = nearestM(opp, c);
       const want = director && director.min - minute < 3 ? director.side : null;
@@ -434,7 +448,7 @@ function playMatch(root, cfg) {
       for (const p of all) { p.x = clamp(p.x + p.vx * sdt, .005, .995); p.y = clamp(p.y + p.vy * sdt, .01, .99); }
       // 압박 수비가 붙으면 태클 시도 (0.35초마다)
       tackleT -= sdt;
-      if (carrier && presser && !script && !restart && tackleT <= 0 && dm(presser, carrier) < 1.8) {
+      if (!SM && carrier && presser && !script && !restart && tackleT <= 0 && dm(presser, carrier) < 1.8) {
         tackleT = .35;
         const want = director && director.min - minute < 3 ? director.side : null;
         let p = .2 * Math.exp((statOf(presser, "def") - statOf(carrier, "dri")) / 30) * Math.exp((strOf(presser.side) - strOf(carrier.side)) / 30);
@@ -694,7 +708,11 @@ function playMatch(root, cfg) {
       const header = !!asP && Math.abs(asP.by - .5) > .25 && !ev.pen;   // 측면 도움이면 크로스 → 헤더
       rec = (ev.sh.id === "me" && out === "goal") ? [] : null;
       zoomTarget = 1.35; focus = { x: ball.x, y: ball.y };
-      const boxY = rand(.38, .62), shotPt = { x: absX(side, header ? rand(.89, .93) : rand(.83, .89)), y: boxY };
+      let boxY = rand(.38, .62), shotPt = { x: absX(side, header ? rand(.89, .93) : rand(.83, .89)), y: boxY };
+      if (ev.sx != null) {   // v5: 시뮬에서 실제로 슈팅한 자리
+        const vx = mySide === "home" ? ev.sx : 1 - ev.sx, vy = mySide === "home" ? ev.sy : 1 - ev.sy;
+        shotPt = { x: absX(side, clamp(progOf(side, vx), .66, .95)), y: clamp(vy, .08, .92) }; boxY = shotPt.y;
+      }
       // 공격수는 박스로, 수비는 박스 앞으로 내려와요
       for (const p of teams[side]) if (active(p) && p !== shP && p !== asP && p.i !== 0) TG.set(p, (p.role === "fw" || p.role === "wg") ? { x: absX(side, rand(.8, .9)), y: clamp(.5 + (p.by - .5) * .6, .3, .7) } : targetOf(p));
       for (const p of teams[opp]) if (active(p) && p.i !== 0 && p !== dfP) TG.set(p, { x: absX(side, p.role === "df" ? rand(.86, .92) : rand(.72, .8)), y: clamp(.5 + (p.by - .5) * .55, .25, .75) });
@@ -793,6 +811,7 @@ function playMatch(root, cfg) {
         zoomOn(ev.mom === "tackle" ? runner : myP());
         await sleepMs(skipping ? 0 : 600);
         const r = await mini(ev); ev.res = r; ev.out = r.out;
+        if (SM && ev._act) { SM.resolve(ev._act, r); ev._act = null; }
         st.moments.push({ type: ev.mom, ok: r.ok });
         if (r.why && !auto) feed(`💬 ${r.why}`, "me");
         if (r.foul) {
@@ -843,6 +862,82 @@ function playMatch(root, cfg) {
       Sfx.whistle();
       await sleepMs(400);
       paused = false;
+      if (SM) {
+        /* v5 실시간 진행: 시뮬을 한 액션씩 돌리면서, 시계가 그 시각에 오면 화면에 반영해요 */
+        const myT = mySide === "home" ? cfg.m.H : cfg.m.A, opT = mySide === "home" ? cfg.m.A : cfg.m.H;
+        const q = [...SM.inc.map((i) => ({ min: i.min, inc: i })),
+          ...myT.subs.filter((s) => !s.inj && s.in.id !== "me").map((s) => ({ min: s.min, sub: s, side: "home" })),
+          ...opT.subs.filter((s) => !s.inj).map((s) => ({ min: s.min, sub: s, side: "away", quiet: true }))].sort((a, b) => a.min - b.min);
+        let qi = 0, ht = false;
+        const flushQ = async (upto) => {
+          while (qi < q.length && q[qi].min <= upto) {
+            const it = q[qi++]; await waitMin(it.min); paused = true;
+            if (it.sub) { swapIn(it.side, it.sub.out, it.sub.in); if (!it.quiet) feed(`🔁 Sub: ${nm(it.sub.in)} IN · ${nm(it.sub.out)} OUT`); }
+            else await showInc(it.inc);
+            if (!skipping) await sleepMs(80); paused = false;
+          }
+        };
+        const holder = (a) => {   // 이 액션 뒤 공을 가진 선수
+          if (a.k === "pass" || a.k === "cross") return a.ok ? [a.s, a.q] : a.to ? [a.s === "home" ? "away" : "home", a.to] : null;
+          if (a.k === "drib") return a.ok ? [a.s, a.p, "drib"] : a.to ? [a.s === "home" ? "away" : "home", a.to] : null;
+          if (a.k === "tackle") return a.ok ? [a.s, a.p] : [a.s === "home" ? "away" : "home", a.q];
+          if (a.k === "carry") return [a.s, a.p, "drib"];
+          if (["kickoff", "goalkick", "throw", "fk"].includes(a.k)) return [a.s, a.p];
+          return null;
+        };
+        let guard = 0;
+        while (!SM.done && guard++ < 6000) {
+          const a = SM.step(); if (!a) break;
+          if (a.k === "half" || a.k === "end") continue;
+          const am = Math.min(89.9, a.t / 60);
+          await flushQ(am);
+          if (!ht && am >= 45) {
+            await waitMin(45.5); paused = true; ht = true;
+            Sfx.whistle(); feed(`⏸️ Half time ${gf} : ${ga}`); root.querySelector("#m-min").textContent = "HT";
+            if (!skipping) await flashText("HALF TIME", "", 1000);
+            flip = true; kickoff("away"); unzoom(); trail = [];
+            if (!skipping) await sleepMs(500);
+            Sfx.whistle(); feed("▶️ Second half! Teams switched ends"); paused = false;
+          }
+          if (a.k === "shot") {
+            director = { side: vis(a.s), min: am };
+            await waitMin(am); paused = true;
+            const ev = a.ev; if (a.pending) ev._act = a;
+            cfg.m.evs.push(ev);
+            await showEv(ev);
+            if (a.pending) { SM.resolve(a, ev.res || null); }   // 자동 승부처였으면 여기서 정리
+            director = null;
+            if (!skipping) await sleepMs(180); paused = false;
+            continue;
+          }
+          if (a.pending) {   // 내 수비 승부처: 상대 돌파를 막아라
+            await waitMin(am); paused = true;
+            const ev = a.ev, runner = spriteOf(ev.sh, vis(a.s));
+            feed(`🔥 Key moment! Stop ${nm(ev.sh)}'s run`, "me"); zoomOn(runner);
+            await sleepMs(skipping ? 0 : 500);
+            let r;
+            if (auto) r = { ok: Math.random() >= (a.ps ?? .5) };
+            else { overlay.hidden = false; const x = await MG.tackle(overlay, { def: me.stats.def, dri: eff(ev.sh, "dri"), name: ev.sh.n }); overlay.hidden = true; overlay.innerHTML = ""; r = { ok: x.ok, why: x.why }; }
+            ev.res = { ok: r.ok, out: r.ok ? "block" : "goal" }; ev.mom = "tackle";
+            SM.resolve(a, { ok: r.ok });
+            st.moments.push({ type: "tackle", ok: r.ok });
+            feed(r.ok ? `🛡️ <b>${esc(me.name)}</b> wins the tackle!` : `💨 ${nm(ev.sh)} got past you`, "me");
+            if (r.why && !auto) feed(`💬 ${r.why}`, "me");
+            unzoom();
+            const hb = holder(a); if (hb) { simWant = { side: vis(hb[0]), p: hb[1], kind: hb[2] }; }
+            paused = false; continue;
+          }
+          const h = holder(a); if (h) simWant = { side: vis(h[0]), p: h[1], kind: h[2] };
+          if (am > minute + .4) await waitMin(am);   // 시뮬이 화면보다 너무 앞서지 않게
+        }
+        await flushQ(91);
+        await waitMin(90);
+        paused = true; if (Sfx.fulltime) Sfx.fulltime(); else Sfx.whistle(true);
+        feed("🔔 Full time!");
+        alive = false;
+        resolve(simToMatch(SM));
+        return;
+      }
       const myT = mySide === "home" ? cfg.m.H : cfg.m.A;
       const items = [...cfg.m.evs.map((e) => ({ min: e.min, ev: e })), ...(cfg.m.inc || []).map((i) => ({ min: i.min, inc: i })),
         ...myT.subs.filter((s) => !s.inj && s.in.id !== "me").map((s) => ({ min: s.min, sub: s, side: "home" })),

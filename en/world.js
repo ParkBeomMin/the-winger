@@ -510,6 +510,7 @@ function autoMoment0(ev) {
 }
 /* 경기 마무리: 평점·MOM */
 function finishMatch(m) {
+  if (m.sim) return finishSim(m);
   const all = new Map();
   const add = (p, side, mins, start) => { if (!all.has(p)) all.set(p, { p, side, mins, start, g: 0, a: 0, sh: 0, sot: 0, xg: 0, kp: 0, blk: 0, sv: 0, fail: 0, okm: 0, okmG: 0, pa: 0, pc: 0, da: 0, dc: 0, ta: 0, tc: 0, ic: 0, cl: 0 }); };
   for (const [T, side] of [[m.H, "home"], [m.A, "away"]]) {
@@ -565,6 +566,18 @@ function finishMatch(m) {
     team[side] = { pos: Math.round(pos * 100), sh: xs.reduce((s, x) => s + x.sh, 0), sot: xs.reduce((s, x) => s + x.sot, 0), xg: Math.round(xs.reduce((s, x) => s + x.xg, 0) * 10) / 10,
       pa: xs.reduce((s, x) => s + x.pa, 0), pc: xs.reduce((s, x) => s + x.pc, 0), ta: xs.reduce((s, x) => s + x.ta, 0) };
   }
+  return rateMatch(all, hg, ag, goals, cards, team);
+}
+/* v5 엔진: 기록은 실제로 일어난 액션에서 그대로 */
+function finishSim(m) {
+  const sm = m.sim, all = sm.all;
+  const mine = [...all.values()].find((x) => x.p.id === "me");
+  if (mine) for (const ev of m.evs) if (ev.mom && ev.res) { if (!ev.res.ok) mine.fail++; else if (ev.mom === "tackle" || (ev.out === "goal" && (ev.sh === mine.p || ev.as === mine.p))) mine.okmG++; else mine.okm++; }
+  const cards = [];
+  for (const i of m.inc || []) { const x = all.get(i.p); if (!x) continue; if (i.kind === "yc") x.yc = 1; else if (i.kind === "yc2" || i.kind === "rc") x.rc = i.kind; else if (i.kind === "inj") x.inj = true; cards.push(i); }
+  return rateMatch(all, sm.hg, sm.ag, sm.goals, cards, sm.stats(), typeof RT_ADJ !== "undefined" ? RT_ADJ : null);
+}
+function rateMatch(all, hg, ag, goals, cards, team, adj) {
   const ratings = new Map();
   for (const x of all.values()) {
     const p = x.p, gf = x.side === "home" ? hg : ag, ga = x.side === "home" ? ag : hg;
@@ -574,6 +587,7 @@ function finishMatch(m) {
     if (p.r === "df" || p.r === "gk") r += ga === 0 ? .5 : -Math.max(0, ga - 1) * .18;
     r += (pOvr(p) - 70) / 60 + rand(-.35, .35) - (x.yc ? .2 : 0) - (x.rc ? 1.2 : 0);
     if (x.mins < 60) r = 6.2 + (r - 6.2) * Math.max(.3, x.mins / 60);
+    if (adj) r += adj[p.r + (subOk(p) ? ":" + p.sr : "")] ?? adj[p.r] ?? 0;
     if (p.id === "me" && typeof F === "function") r += F("rate");
     ratings.set(p, Math.round(clamp(r, 3.5, 10) * 10) / 10);
   }
@@ -621,7 +635,7 @@ function teamFor(club, opts = {}) {
   const bench = benchOf(ps, xi);
   return { name: club, kit: W.c[club].kit, xi, bench, form: co.f, style: co.s, coach: co.n, adv: opts.home ? 1.5 : 0, meBench: bench.some((p) => p.id === "me") };
 }
-function playAI(H, A) { const m = genMatch(H, A), r = finishMatch(m); r.m = m; return r; }
+function playAI(H, A) { const m = typeof ENG5 !== "undefined" && ENG5.on ? runSim(H, A) : genMatch(H, A), r = finishMatch(m); r.m = m; return r; }
 
 /* ---------- 리그 일정 / 순위 ---------- */
 function makeRounds(names) {

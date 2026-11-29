@@ -276,8 +276,8 @@ function callUp() {
 function aMatch(S, d) {
   const sq = nationSquads(11);
   if (!d || !sq.kr || !sq[d.opp]) return "The international match was canceled";
-  const A = natTeam(sq, "kr"), B = natTeam(sq, d.opp), m = genMatch(A, B);
-  resolveAuto(m);
+  const A = natTeam(sq, "kr"), B = natTeam(sq, d.opp), m = typeof ENG5 !== "undefined" && ENG5.on ? runSim(A, B, { moments: true, auto: autoMoment }) : genMatch(A, B);
+  if (!m.sim) resolveAuto(m);
   const res = finishMatch(m), x = [...res.all.values()].find((v) => v.p.id === "me");
   const out = [`🇰🇷 South Korea ${res.hg}:${res.ag} ${NATIONS[d.opp].flag} ${NATIONS[d.opp].name}`];
   if (x) {
