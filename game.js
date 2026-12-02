@@ -1263,11 +1263,11 @@ async function proRound(quick = false) {
       const today = [gl ? `⚽ ${gl}골` : "", as ? `🅰️ ${as}도움` : "", mom ? "⭐ MOM" : ""].filter(Boolean).join(" · ") || "공격 포인트 없음";
       lines.push(`<div class="rvn"><div class="rvn-h">⚔️ 라이벌 소식 <b>${esc(rvp.n)}</b></div>
         <div class="rvn-m"><i class="rvn-${res[0]}">${res[1]}</i><span class="${home ? "me" : ""}">${esc(last.h)}</span><b>${last.hg} : ${last.ag}</b><span class="${home ? "" : "me"}">${esc(last.a)}</span></div>
-        <div class="rvn-s">이번 경기 ${today}<br/>시즌 ⚽${rvp.s.g} 🅰️${rvp.s.a}${rvp.s.ap ? ` · 평점 ${pAvg(rvp).toFixed(2)}` : ""}</div></div>`);
+        <div class="rvn-s">이번 경기 ${today}<br/>시즌 ${seasonLine(rvp)}${rvp.s.ap ? ` · 평점 ${pAvg(rvp).toFixed(2)}` : ""}</div></div>`);
     }
   }
   const gRank = P.s.g ? topBy(P.league, "g", 60).findIndex((p) => p.id === "me") + 1 : 0;
-  lines.push(`📊 리그 ${myRank()}위 · 시즌 ⚽${P.s.g} 🅰️${P.s.a}${gRank ? ` · 득점 ${gRank}위` : ""}`);
+  lines.push(`📊 ${T("팀", "Team")} ${myRank()}${T("위", "th")} · ${T("시즌", "Season")} ${W && W.p.me ? seasonLine(W.p.me) : `⚽${P.s.g} 🅰️${P.s.a}`}${gRank ? ` · ${T("득점", "Goals")} ${gRank}${T("위", "th")}` : ""}`);
   const others = S.lgs[P.league].res.slice(-5).filter((x) => x.h !== P.club && x.a !== P.club);
   lines.push(`<details class="rr"><summary>📋 R${round + 1} 다른 경기</summary>${others.map((x) => `<div>${esc(x.h)} <b>${x.hg}:${x.ag}</b> ${esc(x.a)} <small>${x.g.map((g) => `${g[0]}' ${esc(g[2])}`).join(", ")}</small></div>`).join("")}</details>`);
   addLog(`${r.res === "W" ? "✅" : r.res === "D" ? "➖" : "❌"} R${round + 1} vs ${opp} ${r.gf}:${r.ga}${r.played ? ` · 평점 ${r.rating}` : " · 결장"}${starter || !r.played ? "" : " (교체)"}${r.goals ? ` · ⚽${r.goals}` : ""}${r.assists ? ` · 🅰️${r.assists}` : ""}${rvOpp ? " ⚔️" : ""}`);
@@ -1423,6 +1423,14 @@ function contribRank(p, k) {
   return { v, rank: v > 0 ? 1 + ps.filter((q) => C.v(q.s) > v).length : 0 };
 }
 const rankTxt = (n) => T(` · 리그 ${n}위`, ` · #${n} in league`);
+/* 시즌 기록 한 줄: 세부 역할의 핵심 기여 3개 (리그 순위 함께) + 골·도움 */
+function seasonLine(p) {
+  if (!p || !p.s || !p.s.ap || p.l == null) return T("시즌 기록 없음", "no season stats");
+  const keys = contribKeys(p), out = keys.map((k) => { const C = CONTRIB[k], r = contribRank(p, k); return `${C.e} ${C.n} ${C.f ? C.f(r.v) : r.v}${r.rank && r.rank <= 10 ? ` <small>(${r.rank}${T("위", "th")})</small>` : ""}`; });
+  if (p.s.g > 0 && !keys.includes("g") && !keys.includes("ga")) out.push(`⚽ ${p.s.g}`);
+  if (p.s.a > 0 && !keys.includes("ga")) out.push(`🅰️ ${p.s.a}`);
+  return out.join(" · ");
+}
 function contribHTML(p) {
   if (!p || !p.s || !p.s.ap || p.l == null) return "";
   return `<div class="mystats contrib">${contribKeys(p).map((k) => { const C = CONTRIB[k], r = contribRank(p, k); return `<span class="${r.rank && r.rank <= 3 ? "top" : ""}"><b>${C.e} ${C.f ? C.f(r.v) : r.v}</b><small>${C.n}${r.rank && r.rank <= 20 ? rankTxt(r.rank) : ""}</small></span>`; }).join("")}</div>`;
