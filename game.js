@@ -728,7 +728,7 @@ function summarize(res, m, mySide, rvOpp) {
     moments: m.evs.filter((e) => e.mom && e.res).map((e) => ({ type: e.mom, ok: e.res.ok })),
     rivalGoal: rvOpp && res.goals.some((g) => g.sh.id === "rv"), rvX: [...res.all.values()].find((x) => x.p.id === "rv"),
     goalsList: res.goals, mySide, cards: [],
-    my: meX ? { pa: meX.pa, pc: meX.pc, sh: meX.sh, sot: meX.sot, xg: meX.xg, kp: meX.kp + meX.a, da: meX.da, dc: meX.dc, ta: meX.ta, tc: meX.tc, ic: meX.ic, cl: meX.cl, bk: meX.blk, sv: meX.sv, r: meX.p.r, cs: ga === 0 } : null,
+    my: meX ? { pa: meX.pa, pc: meX.pc, sh: meX.sh, sot: meX.sot, xg: meX.xg, kp: meX.kp + meX.a, da: meX.da, dc: meX.dc, ta: meX.ta, tc: meX.tc, ic: meX.ic, cl: meX.cl, bk: meX.blk, sv: meX.sv, r: meX.p.r, sr: typeof subOk === "function" && subOk(meX.p) ? meX.p.sr : null, cs: ga === 0, g: meX.g, a: meX.a } : null,
     tm: res.team ? (mySide === "home" ? [res.team.home, res.team.away] : [res.team.away, res.team.home]) : null,
   };
 }
@@ -740,6 +740,30 @@ function teamStatsHTML(tm) {
   const cmp = (x, y) => x > y ? 1 : x < y ? -1 : 0;
   return `<div class="tstats">${row("점유율", a.pos + "%", b.pos + "%", cmp(a.pos, b.pos))}${row("슈팅 (유효)", `${a.sh} (${a.sot})`, `${b.sh} (${b.sot})`, cmp(a.sh, b.sh))}${row("기대득점 xG", a.xg.toFixed(1), b.xg.toFixed(1), cmp(a.xg, b.xg))}${row("패스 (성공률)", `${a.pa} (${pct(a)}%)`, `${b.pa} (${pct(b)}%)`, cmp(pct(a), pct(b)))}${row("태클", a.ta, b.ta, cmp(a.ta, b.ta))}</div>`;
 }
+/* 경기 기록 칸 순서: 세부 역할마다 중요한 것부터 */
+const MATCH_LAY = {
+  tg: ["shot", "xg", "kp", "dri", "pass", "tack"], ss: ["kp", "shot", "dri", "pass", "xg", "tack"], fw: ["shot", "xg", "kp", "dri", "pass", "tack"],
+  if: ["shot", "dri", "kp", "xg", "pass", "tack"], tw: ["kp", "dri", "pass", "shot", "tack", "xg"], wg: ["dri", "kp", "shot", "pass", "xg", "tack"],
+  am: ["kp", "shot", "dri", "pass", "xg", "tack"], cm: ["pass", "kp", "tack", "ic", "dri", "shot"], dm: ["tack", "ic", "pass", "cl", "bk", "kp"], mf: ["pass", "kp", "tack", "ic", "shot", "dri"],
+  cb: ["tack", "ic", "cl", "bk", "pass", "cs"], fb: ["tack", "ic", "kp", "dri", "pass", "cs"], wb: ["kp", "dri", "tack", "ic", "pass", "cs"], df: ["tack", "ic", "cl", "bk", "pass", "cs"],
+  gk: ["sv", "cs", "cl", "pass", "ic", "kp"],
+};
+/* 경기 결과 한 줄: 포지션(세부 역할)에 맞는 핵심 기록 3개 + 골·도움 */
+const MATCH_KEY = { tg: ["g", "sh", "a"], ss: ["g", "a", "kp"], fw: ["g", "sh", "a"], if: ["g", "a", "dc"], tw: ["a", "kp", "dc"], wg: ["g", "a", "dc"], am: ["g", "a", "kp"], cm: ["kp", "pp", "tc"], dm: ["tc", "ic", "pp"], mf: ["kp", "pp", "tc"], cb: ["tc", "cl", "ic"], fb: ["tc", "kp", "dc"], wb: ["kp", "dc", "tc"], df: ["tc", "cl", "ic"], gk: ["sv", "cs"] };
+function matchKeyLine(s) {
+  if (!s) return "";
+  const pp = s.pa ? Math.round(s.pc / s.pa * 100) : 0;
+  const F = {
+    g: () => `⚽ ${s.g || 0}${T("골", "G")}`, a: () => `🅰️ ${s.a || 0}${T("도움", "A")}`, kp: () => `🎩 ${T("키패스", "KP")} ${s.kp || 0}`,
+    sh: () => `🎯 ${T("슈팅", "Shots")} ${s.sh || 0}(${s.sot || 0})`, dc: () => `💨 ${T("드리블", "Dribbles")} ${s.dc || 0}/${s.da || 0}`,
+    tc: () => `🦵 ${T("태클", "Tackles")} ${s.tc || 0}/${s.ta || 0}`, ic: () => `✋ ${T("가로채기", "Int")} ${s.ic || 0}`, cl: () => `🧹 ${T("걷어내기", "Clr")} ${s.cl || 0}`,
+    pp: () => `🧭 ${T("패스", "Pass")} ${pp}%`, sv: () => `🧤 ${T("선방", "Saves")} ${s.sv || 0}`, cs: () => s.cs ? T("🧱 무실점", "🧱 Clean sheet") : "",
+  };
+  const keys = [...(MATCH_KEY[s.sr] || MATCH_KEY[s.r] || MATCH_KEY.fw)];
+  if ((s.g || 0) > 0 && !keys.includes("g")) keys.push("g");
+  if ((s.a || 0) > 0 && !keys.includes("a")) keys.push("a");
+  return keys.map((k) => F[k]()).filter(Boolean).join(" · ");
+}
 function myStatsHTML(s) {
   if (!s) return "";
   const c = (v, l) => `<span><b>${v}</b><small>${l}</small></span>`, pp = s.pa ? Math.round(s.pc / s.pa * 100) : 0;
@@ -748,7 +772,7 @@ function myStatsHTML(s) {
     dri: c(`${s.dc}/${s.da}`, "드리블"), tack: c(`${s.tc}/${s.ta}`, "태클"), ic: c(s.ic || 0, "가로채기"), cl: c(s.cl || 0, "걷어내기"), bk: c(s.bk || 0, "슈팅 차단"),
     sv: c(s.sv || 0, "선방"), cs: c(s.cs ? "✅" : "-", "무실점"),
   };
-  const lay = { df: ["tack", "ic", "cl", "bk", "pass", "cs"], gk: ["sv", "cs", "cl", "pass", "ic", "kp"], mf: ["pass", "kp", "tack", "ic", "shot", "dri"] }[s.r] || ["pass", "shot", "xg", "kp", "dri", "tack"];
+  const lay = MATCH_LAY[s.sr] || MATCH_LAY[s.r] || MATCH_LAY.fw;
   return `<div class="mystats">${lay.map((k) => cells[k]).join("")}</div>`;
 }
 
@@ -769,7 +793,7 @@ async function showResult(r, lines, btnLabel = "계속") {
   box.innerHTML = `
     <div class="r-score">${r.gf} : ${r.ga} <span>${r.res === "W" ? "승리 🎉" : r.res === "D" ? "무승부 🤝" : "패배 💧"}</span></div>
     ${r.played ? `<div class="r-rating ${cls}">평점 <b>${r.rating.toFixed(1)}</b>${r.mom ? ` <em>⭐ MOM</em>` : ""}</div>
-    <div class="r-stats">${r.mins}분 · ⚽ ${r.goals} · 🅰️ ${r.assists} · 🛡️ ${r.saves} · 승부처 ${r.moments.filter((m) => m.ok).length}/${r.moments.length}</div>` : `<div class="r-stats">출전하지 못했어요</div>`}
+    <div class="r-stats">${r.mins}${T("분", "min")}${r.my ? ` · <b>${esc(typeof roleName === "function" ? roleName({ r: r.my.r, sr: r.my.sr, p: null }) : ROLE_KO[r.my.r])}</b>` : ""} · ${T("승부처", "Moments")} ${r.moments.filter((m) => m.ok).length}/${r.moments.length}</div>${r.my ? `<div class="r-key">${matchKeyLine(r.my)}</div>` : ""}` : `<div class="r-stats">출전하지 못했어요</div>`}
     ${myStatsHTML(r.my)}
     ${teamStatsHTML(r.tm)}
     ${r.goalsList.length ? `<div class="r-goals">${r.goalsList.map((g) => { const us = !r.mySide || g.side === r.mySide; return `<div class="gl ${us ? "us" : "them"}"><em>${g.min}'</em><span><i>⚽ ${g.sh.id === "me" ? "<b>" + esc(g.sh.n) + "</b>" : esc(g.sh.n)}</i>${g.as ? `<small>도움 ${g.as.id === "me" ? "<b>" + esc(g.as.n) + "</b>" : esc(g.as.n)}</small>` : ""}</span></div>`; }).join("")}</div>` : ""}
