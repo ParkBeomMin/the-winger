@@ -22,7 +22,7 @@ for (const f of TRANSLATE) {
   }
   // 언어 의존 함수와 저장 키
   const R = (a, b) => { if (!src.includes(a)) { missing.push(`${f}: special not found: ${a.slice(0, 60)}`); return; } src = src.split(a).join(b); };
-  if (f === "data.js") R(src.match(/const VERSION = "[^"]*";/)[0], `const VERSION = "v${(src.match(/const VERSION = "v([\d.]+)/) || [, "?"])[1]} beta";`);
+  // VERSION은 data.js가 index.html의 ?v= 값에서 자동으로 읽어요 (v2.7.8부터)
   if (f === "game.js") {
     R(`const SAVE_KEY = "w2-save-v1", HOF_KEY = "w2-hof-v1", TIP_KEY = "w2-tips";`, `const SAVE_KEY = "w2en-save-v1", HOF_KEY = "w2en-hof-v1", TIP_KEY = "w2en-tips";`);
     src = src.replace(/function fmtMoney\(m\) \{[^\n]*\}/, `function fmtMoney(m) { return m >= 100 ? "₩" + (m / 100).toFixed(m >= 1000 ? 0 : 1) + "M" : "₩" + Math.round(m * 10) + "K"; }`);
