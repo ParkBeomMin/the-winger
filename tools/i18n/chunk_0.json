@@ -1,0 +1,812 @@
+[
+ {
+  "id": "0",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"v1.4.1 베타\""
+ },
+ {
+  "id": "1",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"슛\""
+ },
+ {
+  "id": "2",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"결정력·마무리\""
+ },
+ {
+  "id": "3",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"패스\""
+ },
+ {
+  "id": "4",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"시야·연계\""
+ },
+ {
+  "id": "5",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"드리블\""
+ },
+ {
+  "id": "6",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"돌파·개인기\""
+ },
+ {
+  "id": "7",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"수비\""
+ },
+ {
+  "id": "8",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"태클·위치선정\""
+ },
+ {
+  "id": "9",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"체력\""
+ },
+ {
+  "id": "10",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"지구력·회복\""
+ },
+ {
+  "id": "11",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"스피드\""
+ },
+ {
+  "id": "12",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"가속·순간 속도\""
+ },
+ {
+  "id": "13",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"공격수\""
+ },
+ {
+  "id": "14",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"골로 말하는 최전방\""
+ },
+ {
+  "id": "15",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"윙어\""
+ },
+ {
+  "id": "16",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"측면을 허무는 돌파\""
+ },
+ {
+  "id": "17",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"미드필더\""
+ },
+ {
+  "id": "18",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"경기를 지휘하는 중원\""
+ },
+ {
+  "id": "19",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"수비수\""
+ },
+ {
+  "id": "20",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"골문을 지키는 방패\""
+ },
+ {
+  "id": "21",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"K리그 유스\""
+ },
+ {
+  "id": "22",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"안정적인 성장\""
+ },
+ {
+  "id": "23",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"한강 유스\""
+ },
+ {
+  "id": "24",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"체력과 성실함. 부상이 적고 무난하게 자라요\""
+ },
+ {
+  "id": "25",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"브라질 유스\""
+ },
+ {
+  "id": "26",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"삼바 개인기\""
+ },
+ {
+  "id": "27",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"히우 유스\""
+ },
+ {
+  "id": "28",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"드리블이 쑥쑥. 화려해서 명성이 잘 붙어요\""
+ },
+ {
+  "id": "29",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"잉글랜드 아카데미\""
+ },
+ {
+  "id": "30",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"피지컬과 속도\""
+ },
+ {
+  "id": "31",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"노스포트 아카데미\""
+ },
+ {
+  "id": "32",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"빠르고 강하게. 대신 몸싸움이 거칠어요\""
+ },
+ {
+  "id": "33",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"스페인 유스\""
+ },
+ {
+  "id": "34",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"패스 축구\""
+ },
+ {
+  "id": "35",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"마레아 유스\""
+ },
+ {
+  "id": "36",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"패스와 시야. 미드필더에게 최고의 학교\""
+ },
+ {
+  "id": "37",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"K리그1\""
+ },
+ {
+  "id": "38",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"서울 레드스톰\""
+ },
+ {
+  "id": "39",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"한강 유나이티드\""
+ },
+ {
+  "id": "40",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"부산 해풍FC\""
+ },
+ {
+  "id": "41",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"인천 마린스\""
+ },
+ {
+  "id": "42",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"대구 스카이\""
+ },
+ {
+  "id": "43",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"울산 고래FC\""
+ },
+ {
+  "id": "44",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"광주 썬더\""
+ },
+ {
+  "id": "45",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"전주 그린\""
+ },
+ {
+  "id": "46",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"제주 오름FC\""
+ },
+ {
+  "id": "47",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"강원 산맥FC\""
+ },
+ {
+  "id": "48",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"J리그\""
+ },
+ {
+  "id": "49",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"요코하마 블루윈드\""
+ },
+ {
+  "id": "50",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"가와사키 프론티어즈\""
+ },
+ {
+  "id": "51",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"오사카 체리FC\""
+ },
+ {
+  "id": "52",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"나고야 그램퍼스톤\""
+ },
+ {
+  "id": "53",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"가시마 앤트러스\""
+ },
+ {
+  "id": "54",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"우라와 레드다이아\""
+ },
+ {
+  "id": "55",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"삿포로 스노우\""
+ },
+ {
+  "id": "56",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"후쿠오카 웨이브\""
+ },
+ {
+  "id": "57",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"센다이 골드\""
+ },
+ {
+  "id": "58",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"교토 퍼플상가\""
+ },
+ {
+  "id": "59",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"네덜란드 리그\""
+ },
+ {
+  "id": "60",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"에인드 FC\""
+ },
+ {
+  "id": "61",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"하를럼 스타\""
+ },
+ {
+  "id": "62",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"즈볼 유나이티드\""
+ },
+ {
+  "id": "63",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"레이던 SV\""
+ },
+ {
+  "id": "64",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"브레다 킹스\""
+ },
+ {
+  "id": "65",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"틸뷔르 FC\""
+ },
+ {
+  "id": "66",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"아른험 로버스\""
+ },
+ {
+  "id": "67",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"마스트리 VV\""
+ },
+ {
+  "id": "68",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"위트레 SC\""
+ },
+ {
+  "id": "69",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"델프 09\""
+ },
+ {
+  "id": "70",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"포르투갈 리그\""
+ },
+ {
+  "id": "71",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"리스보아 이글스\""
+ },
+ {
+  "id": "72",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"포르투 드래건스\""
+ },
+ {
+  "id": "73",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"브라가 워리어스\""
+ },
+ {
+  "id": "74",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"리스보아 라이언스\""
+ },
+ {
+  "id": "75",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"기마랑 FC\""
+ },
+ {
+  "id": "76",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"코임브라 아카데미카\""
+ },
+ {
+  "id": "77",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"파루 오션\""
+ },
+ {
+  "id": "78",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"마데이라 SC\""
+ },
+ {
+  "id": "79",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"아베이루 FC\""
+ },
+ {
+  "id": "80",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"세투발 비토리아\""
+ },
+ {
+  "id": "81",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"스페인 리가\""
+ },
+ {
+  "id": "82",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"마드리드 로얄\""
+ },
+ {
+  "id": "83",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"바르셀로 블라우\""
+ },
+ {
+  "id": "84",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"마드리드 아틀레틱\""
+ },
+ {
+  "id": "85",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"세비야 에스트레야\""
+ },
+ {
+  "id": "86",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"발렌시아 오렌지\""
+ },
+ {
+  "id": "87",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"빌바오 레오네스\""
+ },
+ {
+  "id": "88",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"비야 옐로우\""
+ },
+ {
+  "id": "89",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"소시에다 블루\""
+ },
+ {
+  "id": "90",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"베티카 베르데\""
+ },
+ {
+  "id": "91",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"셀타 스카이\""
+ },
+ {
+  "id": "92",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"프리미어 디비전\""
+ },
+ {
+  "id": "93",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"킹스브리지 유나이티드\""
+ },
+ {
+  "id": "94",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"노스포트 시티\""
+ },
+ {
+  "id": "95",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"밀번 로버스\""
+ },
+ {
+  "id": "96",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"하버시티 FC\""
+ },
+ {
+  "id": "97",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"스톤게이트\""
+ },
+ {
+  "id": "98",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"레드밀 FC\""
+ },
+ {
+  "id": "99",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"애쉬필드\""
+ },
+ {
+  "id": "100",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"브라이트워터\""
+ },
+ {
+  "id": "101",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"웨스트홀름\""
+ },
+ {
+  "id": "102",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"크라운파크\""
+ },
+ {
+  "id": "103",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"챔피언스 컵\""
+ },
+ {
+  "id": "104",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"아시아 챔피언스 컵\""
+ },
+ {
+  "id": "105",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"8강\""
+ },
+ {
+  "id": "106",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"4강\""
+ },
+ {
+  "id": "107",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"결승\""
+ },
+ {
+  "id": "108",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"대한민국\""
+ },
+ {
+  "id": "109",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"일본\""
+ },
+ {
+  "id": "110",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"브라질\""
+ },
+ {
+  "id": "111",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"아르헨티나\""
+ },
+ {
+  "id": "112",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"스페인\""
+ },
+ {
+  "id": "113",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"포르투갈\""
+ },
+ {
+  "id": "114",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"잉글랜드\""
+ },
+ {
+  "id": "115",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"프랑스\""
+ },
+ {
+  "id": "116",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"독일\""
+ },
+ {
+  "id": "117",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"네덜란드\""
+ },
+ {
+  "id": "118",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"이탈리아\""
+ },
+ {
+  "id": "119",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"하루토\""
+ },
+ {
+  "id": "120",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"소타\""
+ },
+ {
+  "id": "121",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"유토\""
+ },
+ {
+  "id": "122",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"렌\""
+ },
+ {
+  "id": "123",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"다이키\""
+ },
+ {
+  "id": "124",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"가이토\""
+ },
+ {
+  "id": "125",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"히로\""
+ },
+ {
+  "id": "126",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"료\""
+ },
+ {
+  "id": "127",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"신지\""
+ },
+ {
+  "id": "128",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"겐토\""
+ },
+ {
+  "id": "129",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"아오이\""
+ },
+ {
+  "id": "130",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"타쿠미\""
+ },
+ {
+  "id": "131",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"유마\""
+ },
+ {
+  "id": "132",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"고타\""
+ },
+ {
+  "id": "133",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"사토\""
+ },
+ {
+  "id": "134",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"스즈키\""
+ }
+]

@@ -1,0 +1,16 @@
+# 의존성, 빌드 부산물
+node_modules/
+.DS_Store
+*.log
+# 서명 키, 비밀값 (절대 커밋하지 않음)
+*.jks
+*.keystore
+keystore.properties
+.env*
+*credentials*.json
+# 큰 미디어, 앱 패키지 (NAS나 세션 폴더에 둠, docs/OPS.md 참고)
+*.mp4
+*.mov
+*.apk
+*.aab
+*.zip

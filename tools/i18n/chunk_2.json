@@ -1,0 +1,848 @@
+[
+ {
+  "id": "280",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"핀\""
+ },
+ {
+  "id": "281",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"요나스\""
+ },
+ {
+  "id": "282",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"니클라스\""
+ },
+ {
+  "id": "283",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"팀\""
+ },
+ {
+  "id": "284",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"율리안\""
+ },
+ {
+  "id": "285",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"카이\""
+ },
+ {
+  "id": "286",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"막시\""
+ },
+ {
+  "id": "287",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"플로리안\""
+ },
+ {
+  "id": "288",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"야닉\""
+ },
+ {
+  "id": "289",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"뮐러\""
+ },
+ {
+  "id": "290",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"슈미트\""
+ },
+ {
+  "id": "291",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"슈나이더\""
+ },
+ {
+  "id": "292",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"피셔\""
+ },
+ {
+  "id": "293",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"베버\""
+ },
+ {
+  "id": "294",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"마이어\""
+ },
+ {
+  "id": "295",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"바그너\""
+ },
+ {
+  "id": "296",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"베커\""
+ },
+ {
+  "id": "297",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"호프만\""
+ },
+ {
+  "id": "298",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"슐츠\""
+ },
+ {
+  "id": "299",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"코흐\""
+ },
+ {
+  "id": "300",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"다안\""
+ },
+ {
+  "id": "301",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"세ム\""
+ },
+ {
+  "id": "302",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"루카\""
+ },
+ {
+  "id": "303",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"멤피스\""
+ },
+ {
+  "id": "304",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"프렝키\""
+ },
+ {
+  "id": "305",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"마테이스\""
+ },
+ {
+  "id": "306",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"스테번\""
+ },
+ {
+  "id": "307",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"데니\""
+ },
+ {
+  "id": "308",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"야스퍼\""
+ },
+ {
+  "id": "309",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"티미\""
+ },
+ {
+  "id": "310",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"더용\""
+ },
+ {
+  "id": "311",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"얀선\""
+ },
+ {
+  "id": "312",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"더프리스\""
+ },
+ {
+  "id": "313",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"반데르베르흐\""
+ },
+ {
+  "id": "314",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"바커\""
+ },
+ {
+  "id": "315",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"피서르\""
+ },
+ {
+  "id": "316",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"스밋\""
+ },
+ {
+  "id": "317",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"메이르\""
+ },
+ {
+  "id": "318",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"더바르\""
+ },
+ {
+  "id": "319",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"보스\""
+ },
+ {
+  "id": "320",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"마르코\""
+ },
+ {
+  "id": "321",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"로렌초\""
+ },
+ {
+  "id": "322",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"페데리코\""
+ },
+ {
+  "id": "323",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"알레산드로\""
+ },
+ {
+  "id": "324",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"니콜로\""
+ },
+ {
+  "id": "325",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"다비데\""
+ },
+ {
+  "id": "326",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"마테오\""
+ },
+ {
+  "id": "327",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"잔루카\""
+ },
+ {
+  "id": "328",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"안드레아\""
+ },
+ {
+  "id": "329",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"로시\""
+ },
+ {
+  "id": "330",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"루소\""
+ },
+ {
+  "id": "331",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"페라리\""
+ },
+ {
+  "id": "332",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"에스포지토\""
+ },
+ {
+  "id": "333",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"비안키\""
+ },
+ {
+  "id": "334",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"로마노\""
+ },
+ {
+  "id": "335",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"콜롬보\""
+ },
+ {
+  "id": "336",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"리치\""
+ },
+ {
+  "id": "337",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"마리노\""
+ },
+ {
+  "id": "338",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"그레코\""
+ },
+ {
+  "id": "339",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"셈\""
+ },
+ {
+  "id": "340",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"마테오 칼데라\""
+ },
+ {
+  "id": "341",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"루카 반더르\""
+ },
+ {
+  "id": "342",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"엔조 모레티\""
+ },
+ {
+  "id": "343",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"카이 린드블롬\""
+ },
+ {
+  "id": "344",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"니코 델가도\""
+ },
+ {
+  "id": "345",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"티모 라이너\""
+ },
+ {
+  "id": "346",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"지안 포르테\""
+ },
+ {
+  "id": "347",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"다니 솔레르\""
+ },
+ {
+  "id": "348",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"김\""
+ },
+ {
+  "id": "349",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"이\""
+ },
+ {
+  "id": "350",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"박\""
+ },
+ {
+  "id": "351",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"최\""
+ },
+ {
+  "id": "352",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"정\""
+ },
+ {
+  "id": "353",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"강\""
+ },
+ {
+  "id": "355",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"윤\""
+ },
+ {
+  "id": "356",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"장\""
+ },
+ {
+  "id": "357",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"임\""
+ },
+ {
+  "id": "358",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"한\""
+ },
+ {
+  "id": "359",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"오\""
+ },
+ {
+  "id": "360",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"서\""
+ },
+ {
+  "id": "361",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"신\""
+ },
+ {
+  "id": "362",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"권\""
+ },
+ {
+  "id": "363",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"도현\""
+ },
+ {
+  "id": "364",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"시우\""
+ },
+ {
+  "id": "365",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"주원\""
+ },
+ {
+  "id": "366",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"하준\""
+ },
+ {
+  "id": "367",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"은우\""
+ },
+ {
+  "id": "368",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"서준\""
+ },
+ {
+  "id": "369",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"민준\""
+ },
+ {
+  "id": "370",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"지호\""
+ },
+ {
+  "id": "371",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"예준\""
+ },
+ {
+  "id": "372",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"선우\""
+ },
+ {
+  "id": "373",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"태오\""
+ },
+ {
+  "id": "374",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"건우\""
+ },
+ {
+  "id": "375",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"로운\""
+ },
+ {
+  "id": "376",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"이안\""
+ },
+ {
+  "id": "377",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"유찬\""
+ },
+ {
+  "id": "378",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"준혁\""
+ },
+ {
+  "id": "379",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"리오\""
+ },
+ {
+  "id": "380",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"니코\""
+ },
+ {
+  "id": "381",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"티모\""
+ },
+ {
+  "id": "382",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"엔조\""
+ },
+ {
+  "id": "383",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"다니\""
+ },
+ {
+  "id": "384",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"알렉스\""
+ },
+ {
+  "id": "385",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"미로\""
+ },
+ {
+  "id": "386",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"에릭\""
+ },
+ {
+  "id": "387",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"베르너\""
+ },
+ {
+  "id": "388",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"포르테\""
+ },
+ {
+  "id": "389",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"반더르\""
+ },
+ {
+  "id": "390",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"라이너\""
+ },
+ {
+  "id": "391",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"델가도\""
+ },
+ {
+  "id": "392",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"그레이\""
+ },
+ {
+  "id": "393",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"할로\""
+ },
+ {
+  "id": "394",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"솔레르\""
+ },
+ {
+  "id": "395",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"아단\""
+ },
+ {
+  "id": "396",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"오만한 천재\""
+ },
+ {
+  "id": "397",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"너? 기억해 둘게. 내 하이라이트 배경으로.\""
+ },
+ {
+  "id": "398",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"지독한 노력파\""
+ },
+ {
+  "id": "399",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"재능? 난 그런 거 몰라. 너보다 한 번 더 뛸 뿐이야.\""
+ },
+ {
+  "id": "400",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"타고난 쇼맨\""
+ },
+ {
+  "id": "401",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"카메라는 늘 나를 따라와. 너도 곧 알게 될 거야.\""
+ },
+ {
+  "id": "402",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"짧은 머리\""
+ },
+ {
+  "id": "403",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"투블럭\""
+ },
+ {
+  "id": "404",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"곱슬\""
+ },
+ {
+  "id": "405",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"장발\""
+ },
+ {
+  "id": "406",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"모히칸\""
+ },
+ {
+  "id": "407",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"삭발\""
+ },
+ {
+  "id": "408",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"🌱 짧지만 빛났던 커리어\""
+ },
+ {
+  "id": "409",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"🧢 꾸준했던 주전\""
+ },
+ {
+  "id": "410",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"💪 리그를 대표한 선수\""
+ },
+ {
+  "id": "411",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"🌟 한 시대를 풍미한 선수\""
+ },
+ {
+  "id": "412",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"👑 세계가 인정한 선수\""
+ },
+ {
+  "id": "413",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"🐐 축구 역사에 남을 레전드\""
+ },
+ {
+  "id": "414",
+  "kind": "str",
+  "file": "data.js",
+  "raw": "\"🌍 축구사를 다시 쓴 선수\""
+ },
+ {
+  "id": "415",
+  "kind": "str",
+  "file": "match.js",
+  "raw": "\"⚽ 슛 찬스!\""
+ },
+ {
+  "id": "416",
+  "kind": "str",
+  "file": "match.js",
+  "raw": "\"골문 빈 곳을 탭! 키퍼가 몸을 날려요\""
+ },
+ {
+  "id": "417",
+  "kind": "str",
+  "file": "match.js",
+  "raw": "\"🎯 킬패스 각!\""
+ },
+ {
+  "id": "418",
+  "kind": "str",
+  "file": "match.js",
+  "raw": "\"수비가 붙지 않은 동료를 빠르게 탭\""
+ },
+ {
+  "id": "419",
+  "kind": "str",
+  "file": "match.js",
+  "raw": "\"🏃 1:1 돌파!\""
+ },
+ {
+  "id": "420",
+  "kind": "str",
+  "file": "match.js",
+  "raw": "\"막대가 초록 구간에 오면 탭\""
+ },
+ {
+  "id": "421",
+  "kind": "str",
+  "file": "match.js",
+  "raw": "\"🛡️ 상대 역습!\""
+ }
+]

@@ -1,0 +1,578 @@
+[
+ {
+  "id": "718",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🗣️ 감독과 면담\""
+ },
+ {
+  "id": "719",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"신뢰에 따라 다음 경기 선발\""
+ },
+ {
+  "id": "720",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"감독: \\\"다음 경기 기회를 주겠다.\\\" · \""
+ },
+ {
+  "id": "721",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"감독: \\\"아직은 아니야.\\\" · \""
+ },
+ {
+  "id": "722",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"📤 이적 요청\""
+ },
+ {
+  "id": "723",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"시즌 끝 제안↑ · 감독 신뢰 크게↓\""
+ },
+ {
+  "id": "724",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"에이전트가 움직이기 시작했어요 · \""
+ },
+ {
+  "id": "725",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"다음 훈련 1.4배 · 신뢰↑\""
+ },
+ {
+  "id": "726",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"계약 마지막 시즌\""
+ },
+ {
+  "id": "727",
+  "kind": "tpl",
+  "file": "events.js",
+  "raw": "`${S.pro.club}와의 계약이 이번 시즌으로 끝나요. 구단이 의중을 떠봐요.`"
+ },
+ {
+  "id": "728",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🤝 남고 싶다고 말한다\""
+ },
+ {
+  "id": "729",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"감독 신뢰↑ · 재계약 유리\""
+ },
+ {
+  "id": "730",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🌍 시장 반응을 본다\""
+ },
+ {
+  "id": "731",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"시즌 끝 제안↑ · 신뢰↓\""
+ },
+ {
+  "id": "732",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"에이전트가 다른 구단에 연락했어요 · \""
+ },
+ {
+  "id": "733",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"A매치 소집!\""
+ },
+ {
+  "id": "734",
+  "kind": "tpl",
+  "file": "events.js",
+  "raw": "`대한민국 대표팀 명단에 이름이 올랐어요! (${d.xi ? \"주전\" : \"교체 명단\"}) 상대는 ${NATIONS[d.opp].flag} ${NATIONS[d.opp].name}이에요.`"
+ },
+ {
+  "id": "735",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"A매치 출전 · 명성↑ · 컨디션↓\""
+ },
+ {
+  "id": "736",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🩹 부상 관리로 고사\""
+ },
+ {
+  "id": "737",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"컨디션↑ · 감독 신뢰↑\""
+ },
+ {
+  "id": "738",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"월드컵 명단 탈락\""
+ },
+ {
+  "id": "739",
+  "kind": "tpl",
+  "file": "events.js",
+  "raw": "`월드컵 최종 명단에 이름이 없어요. 다음 대회까지 4년이에요.`"
+ },
+ {
+  "id": "740",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"😤 이를 악문다\""
+ },
+ {
+  "id": "741",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🏟️ 소속팀에 집중\""
+ },
+ {
+  "id": "742",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"구단이 이적을 막았어요\""
+ },
+ {
+  "id": "743",
+  "kind": "tpl",
+  "file": "events.js",
+  "raw": "`${d.club}의 제안을 받아들였지만 ${S.pro.club}가 이적을 거부했어요.`"
+ },
+ {
+  "id": "744",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🤝 받아들인다\""
+ },
+ {
+  "id": "745",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"📢 공개 불만\""
+ },
+ {
+  "id": "746",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"명성↑ 신뢰 크게↓ · 다음엔 풀어줄 확률↑\""
+ },
+ {
+  "id": "747",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"🌱 무명\""
+ },
+ {
+  "id": "748",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"🌿 유망주\""
+ },
+ {
+  "id": "749",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"⭐ 주목받는 신예\""
+ },
+ {
+  "id": "750",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"🌟 리그 스타\""
+ },
+ {
+  "id": "751",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"🏅 국가대표급\""
+ },
+ {
+  "id": "752",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"💫 월드스타\""
+ },
+ {
+  "id": "753",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"👑 레전드급\""
+ },
+ {
+  "id": "754",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"🐐 축구 아이콘\""
+ },
+ {
+  "id": "755",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"맞춤 축구화\""
+ },
+ {
+  "id": "756",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"슈팅·드리블 +2\""
+ },
+ {
+  "id": "757",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"스피드 깔창\""
+ },
+ {
+  "id": "758",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"스피드 +2\""
+ },
+ {
+  "id": "759",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"카본 정강이 보호대\""
+ },
+ {
+  "id": "760",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"부상 위험 -20%\""
+ },
+ {
+  "id": "761",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"GPS 트래킹 조끼\""
+ },
+ {
+  "id": "762",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"훈련 효율 +6%\""
+ },
+ {
+  "id": "763",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"개인 트레이너팀\""
+ },
+ {
+  "id": "764",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"훈련 효율 +10%\""
+ },
+ {
+  "id": "765",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"재활·회복 센터\""
+ },
+ {
+  "id": "766",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"휴식 +8 · 훈련 피로 -2\""
+ },
+ {
+  "id": "767",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"전담 영양사\""
+ },
+ {
+  "id": "768",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"매 턴 컨디션 +2\""
+ },
+ {
+  "id": "769",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"멘탈 코치\""
+ },
+ {
+  "id": "770",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"못한 경기에도 폼 유지 25%\""
+ },
+ {
+  "id": "771",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"전력 분석관\""
+ },
+ {
+  "id": "772",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"자동 승부처 성공 +4%p\""
+ },
+ {
+  "id": "773",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"에이전트\""
+ },
+ {
+  "id": "774",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"이적 제안 +1 · 연봉 협상 +8%\""
+ },
+ {
+  "id": "775",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"스포츠 마사지\""
+ },
+ {
+  "id": "776",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"컨디션 +30\""
+ },
+ {
+  "id": "777",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"특별 개인 캠프\""
+ },
+ {
+  "id": "778",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"다음 훈련 2배\""
+ },
+ {
+  "id": "779",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"크라이오 치료\""
+ },
+ {
+  "id": "780",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"부상 1턴 빨리 회복\""
+ },
+ {
+  "id": "781",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"재능 개발 프로그램\""
+ },
+ {
+  "id": "782",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"고른 능력치 숙련 +6 (버튼에서 능력치 선택)\""
+ },
+ {
+  "id": "783",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"유소년 축구 교실 후원\""
+ },
+ {
+  "id": "784",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"명성 +30 (시즌 1회)\""
+ },
+ {
+  "id": "785",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"슈퍼카\""
+ },
+ {
+  "id": "786",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"명성 +15\""
+ },
+ {
+  "id": "787",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"바닷가 저택\""
+ },
+ {
+  "id": "788",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"명성 +25\""
+ },
+ {
+  "id": "789",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"자선 재단 설립\""
+ },
+ {
+  "id": "790",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"명성 +150 · 커리어 점수 +20\""
+ },
+ {
+  "id": "791",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"고향 축구장 기증\""
+ },
+ {
+  "id": "792",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"명성 +400 · 커리어 점수 +40\""
+ },
+ {
+  "id": "793",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"🎽 장비\""
+ },
+ {
+  "id": "794",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"👥 전담팀\""
+ },
+ {
+  "id": "795",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"🧴 소모품\""
+ },
+ {
+  "id": "796",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"💝 기부·생활\""
+ },
+ {
+  "id": "797",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"돈이 모자라요\""
+ },
+ {
+  "id": "798",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"지금은 다친 곳이 없어요\""
+ },
+ {
+  "id": "799",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`🧬 ${STAT_NAME[key]} 숙련 +6`"
+ },
+ {
+  "id": "800",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"이번 시즌은 이미 후원했어요\""
+ },
+ {
+  "id": "801",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`<div class=\"shop-row tl\"><span>${it.emoji}</span><div><b>${it.name} · ${fmtMoney(Math.round(it.cost()))}</b><small>${it.desc}</small><div class=\"tl-keys\">${STATS.map((s) => { const nd = mastNeed(s.key); return `<button class=\"btn btn-ghost sm\" data-buy=\"talentlab\" data-k=\"${s.key}\" ${S.money < it.cost() || !nd ? \"disabled\" : \"\"}>${s.emoji}${s.name} ${nd ? `${(S.mast && S.mast[s.key]) || 0}/${nd}` : \"완성\"}</button>`; }).join(\"\")}</div></div></div>`"
+ },
+ {
+  "id": "802",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "` · 유지비 ${fmtMoney(Math.round(it.price[lv - 1] * .25))}/시즌`"
+ },
+ {
+  "id": "803",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`<div class=\"shop-row\"><span>${it.emoji}</span><div><b>${it.name}${it.cat === \"gear\" || it.cat === \"staff\" ? ` Lv.${lv}/${max}` : lv ? \" ✓\" : \"\"}</b><small>${it.desc}${fee}</small></div>${done ? \"<em>보유</em>\" : given ? \"<em>후원함</em>\" : `<button class=\"btn btn-primary sm\" data-buy=\"${it.id}\" ${S.money < price ? \"disabled\" : \"\"}>${fmtMoney(price)}</button>`}</div>`"
+ },
+ {
+  "id": "804",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`<p class=\"small\">💰 보유 <b>${fmtMoney(S.money)}</b>${staffFee() ? ` · 전담팀 유지비 ${fmtMoney(staffFee())}/시즌` : \"\"}</p>\n    <div class=\"seg wrap lg-seg\">${SHOP_CAT.map(([k, n]) => `<button class=\"${k === cat ? \"on\" : \"\"}\" data-cat=\"${k}\">${n}</button>`).join(\"\")}</div>\n    ${cat === \"staff\" ? `<p class=\"small\">전담팀은 시즌이 시작될 때마다 유지비가 나가요. 돈이 모자라면 계약이 끝나요.</p>` : \"\"}\n    ${SHOP2.filter((x) => x.cat === cat).map(row).join(\"\")}`"
+ },
+ {
+  "id": "805",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"🛍️ 상점\""
+ },
+ {
+  "id": "806",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"닫기\""
+ },
+ {
+  "id": "807",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`👔 감독 신뢰 ${v > 0 ? \"+\" : \"\"}${S.trust - before}${why ? ` (${why})` : \"\"}`"
+ },
+ {
+  "id": "808",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"💚 절대 신임\""
+ },
+ {
+  "id": "809",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"🙂 신뢰\""
+ },
+ {
+  "id": "810",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"😐 보통\""
+ },
+ {
+  "id": "811",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"😟 의심\""
+ },
+ {
+  "id": "812",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"🧊 냉대\""
+ },
+ {
+  "id": "813",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`${esc(o.club)} 계약 협상`"
+ }
+]

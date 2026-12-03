@@ -1,0 +1,542 @@
+[
+ {
+  "id": "814",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`<p>구단 제안: <b>${yrs}년</b> · 라운드 수당 <b>${fmtMoney(base)}</b><br/><small>바이아웃 ${fmtMV(releaseOf(base))} · 골·도움마다 수당의 15% 보너스</small></p>\n      <p class=\"small\">에이전트 Lv.${G(\"agent\")} · 명성 ${fameGrade(S.fame).name}</p>`"
+ },
+ {
+  "id": "815",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`🤝 그대로 서명 (${fmtMoney(base)})`"
+ },
+ {
+  "id": "816",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`📈 조금 더 (+15%)`"
+ },
+ {
+  "id": "817",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`성공 확률 ${Math.round(pAsk * 100)}%`"
+ },
+ {
+  "id": "818",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`💰 크게 부르기 (+35%)`"
+ },
+ {
+  "id": "819",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`성공 확률 ${Math.round(pBig * 100)}% · 실패하면 감독 신뢰 -5`"
+ },
+ {
+  "id": "820",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"제안대로 서명했어요\""
+ },
+ {
+  "id": "821",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"협상 성공! 수당 +15%\""
+ },
+ {
+  "id": "822",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"구단이 거절해서 처음 제안으로 서명했어요\""
+ },
+ {
+  "id": "823",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"대박 협상! 수당 +35%\""
+ },
+ {
+  "id": "824",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"구단이 불쾌해했어요. 처음 제안으로 서명\""
+ },
+ {
+  "id": "825",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`✍️ ${o.club} ${yrs}년 계약 · 라운드 수당 ${fmtMoney(sal)} · ${msg}`"
+ },
+ {
+  "id": "826",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`✍️ 계약 ${c.years}년 남음 · 라운드 수당 ${fmtMoney(c.sal)} · 바이아웃 ${fmtMV(c.rel)}`"
+ },
+ {
+  "id": "827",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`🇰🇷 A매치 명단 발표 · 주장 ${[...kr.xi].sort((a, b) => pOvr(b) - pOvr(a))[0].n}${inXI || inBench ? ` · ${S.name} 발탁` : \"\"}`"
+ },
+ {
+  "id": "828",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"A매치가 취소됐어요\""
+ },
+ {
+  "id": "829",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`🇰🇷 대한민국 ${res.hg}:${res.ag} ${NATIONS[d.opp].flag} ${NATIONS[d.opp].name}`"
+ },
+ {
+  "id": "830",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`${x.mins}분 출전 · 평점 ${res.ratings.get(x.p)}${x.g ? ` · ⚽${x.g}` : \"\"}${x.a ? ` · 🅰️${x.a}` : \"\"} · A매치 ${S.career.caps}경기`"
+ },
+ {
+  "id": "831",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`🇰🇷 ${S.name}, A매치 ${NATIONS[d.opp].name}전 골!`"
+ },
+ {
+  "id": "832",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"벤치에서 지켜봤어요 · \""
+ },
+ {
+  "id": "833",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`⭐ 명성 등급 상승: ${n}`"
+ },
+ {
+  "id": "834",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`⭐ 명성 등급 UP! ${n}`"
+ },
+ {
+  "id": "835",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`⭐ ${S.name}, 이제 '${n.replace(/^\\S+\\s/, \"\")}'`"
+ },
+ {
+  "id": "836",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"초월 I\""
+ },
+ {
+  "id": "837",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"초월 II\""
+ },
+ {
+  "id": "838",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"초월 III\""
+ },
+ {
+  "id": "839",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`🧬 재능 각성! ${nm} ★${E.talent[k] - 1} → ★${E.talent[k]}`"
+ },
+ {
+  "id": "840",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`🌌 초월! ${nm} ${TRANS_NAME[E.trans[k]]} · 최대치 ${statCap(k, E)}`"
+ },
+ {
+  "id": "841",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`${o.kind === \"trans\" ? \"🌌\" : \"🧬\"} 라이벌 ${E.name}, ${STAT_NAME[k]} ${o.kind === \"trans\" ? TRANS_NAME[E.trans[k]] + \" 도달\" : \"재능 ★5 각성\"}`"
+ },
+ {
+  "id": "842",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`⚔️ 라이벌 ${E.name}: ${o.msg.replace(/^\\S+\\s/, \"\")}`"
+ },
+ {
+  "id": "843",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`${o.kind === \"trans\" ? \"🌌\" : \"🧬\"} ${S.name}, ${STAT_NAME[k]} ${o.kind === \"trans\" ? TRANS_NAME[S.trans[k]] + \" 도달\" : \"재능 ★5 각성\"}`"
+ },
+ {
+  "id": "844",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`${STAT_NAME[k]} 숙련 +${n}${o.length ? \" · \" + o.map((x) => x.msg).join(\" · \") : \"\"}`"
+ },
+ {
+  "id": "845",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"한계를 넘어섰어요!\""
+ },
+ {
+  "id": "846",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"재능이 깨어났어요!\""
+ },
+ {
+  "id": "847",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`${list.map((x) => `<p class=\"awake ${x.kind}\">${x.msg}</p>`).join(\"\")}<p class=\"small\">${tr ? \"초월한 능력치는 99를 넘어 자랄 수 있고, 나이 들어도 덜 떨어져요.\" : \"별이 많을수록 훈련으로 더 빨리 자라요. ★5 다음은 초월이에요.\"}</p>`"
+ },
+ {
+  "id": "848",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"좋아!\""
+ },
+ {
+  "id": "849",
+  "kind": "str",
+  "file": "world.js",
+  "raw": "\"점유\""
+ },
+ {
+  "id": "850",
+  "kind": "str",
+  "file": "world.js",
+  "raw": "\"역습\""
+ },
+ {
+  "id": "851",
+  "kind": "str",
+  "file": "world.js",
+  "raw": "\"전방 압박\""
+ },
+ {
+  "id": "852",
+  "kind": "str",
+  "file": "world.js",
+  "raw": "\"수비적\""
+ },
+ {
+  "id": "853",
+  "kind": "str",
+  "file": "world.js",
+  "raw": "\"균형\""
+ },
+ {
+  "id": "854",
+  "kind": "str",
+  "file": "world.js",
+  "raw": "\"재현\""
+ },
+ {
+  "id": "855",
+  "kind": "str",
+  "file": "world.js",
+  "raw": "\"승우\""
+ },
+ {
+  "id": "856",
+  "kind": "str",
+  "file": "world.js",
+  "raw": "\"민재\""
+ },
+ {
+  "id": "857",
+  "kind": "str",
+  "file": "world.js",
+  "raw": "\"강인\""
+ },
+ {
+  "id": "858",
+  "kind": "str",
+  "file": "world.js",
+  "raw": "\"희찬\""
+ },
+ {
+  "id": "859",
+  "kind": "str",
+  "file": "world.js",
+  "raw": "\"준호\""
+ },
+ {
+  "id": "860",
+  "kind": "str",
+  "file": "world.js",
+  "raw": "\"현우\""
+ },
+ {
+  "id": "861",
+  "kind": "str",
+  "file": "world.js",
+  "raw": "\"우진\""
+ },
+ {
+  "id": "862",
+  "kind": "str",
+  "file": "world.js",
+  "raw": "\"지훈\""
+ },
+ {
+  "id": "863",
+  "kind": "str",
+  "file": "world.js",
+  "raw": "\"성민\""
+ },
+ {
+  "id": "864",
+  "kind": "str",
+  "file": "world.js",
+  "raw": "\"동현\""
+ },
+ {
+  "id": "865",
+  "kind": "str",
+  "file": "world.js",
+  "raw": "\"태양\""
+ },
+ {
+  "id": "866",
+  "kind": "str",
+  "file": "world.js",
+  "raw": "\"한결\""
+ },
+ {
+  "id": "867",
+  "kind": "str",
+  "file": "world.js",
+  "raw": "\"다온\""
+ },
+ {
+  "id": "868",
+  "kind": "str",
+  "file": "world.js",
+  "raw": "\"시온\""
+ },
+ {
+  "id": "869",
+  "kind": "str",
+  "file": "world.js",
+  "raw": "\"도윤\""
+ },
+ {
+  "id": "870",
+  "kind": "str",
+  "file": "world.js",
+  "raw": "\"정우\""
+ },
+ {
+  "id": "871",
+  "kind": "str",
+  "file": "world.js",
+  "raw": "\"윤호\""
+ },
+ {
+  "id": "872",
+  "kind": "str",
+  "file": "world.js",
+  "raw": "\"상훈\""
+ },
+ {
+  "id": "873",
+  "kind": "str",
+  "file": "world.js",
+  "raw": "\"규민\""
+ },
+ {
+  "id": "874",
+  "kind": "str",
+  "file": "world.js",
+  "raw": "\"범준\""
+ },
+ {
+  "id": "875",
+  "kind": "str",
+  "file": "world.js",
+  "raw": "\"찬영\""
+ },
+ {
+  "id": "876",
+  "kind": "str",
+  "file": "world.js",
+  "raw": "\"세진\""
+ },
+ {
+  "id": "877",
+  "kind": "str",
+  "file": "world.js",
+  "raw": "\"형준\""
+ },
+ {
+  "id": "878",
+  "kind": "str",
+  "file": "world.js",
+  "raw": "\" 주니어\""
+ },
+ {
+  "id": "879",
+  "kind": "tpl",
+  "file": "world.js",
+  "raw": "`🟥 ${p.n}(${shortName(p.c || \"\")}) 퇴장, ${tgt.ban}경기 출전 정지`"
+ },
+ {
+  "id": "880",
+  "kind": "tpl",
+  "file": "world.js",
+  "raw": "`🚑 라이벌 ${p.n} 경기 중 부상, ${n}경기 결장`"
+ },
+ {
+  "id": "881",
+  "kind": "tpl",
+  "file": "world.js",
+  "raw": "`🚑 ${p.n}(${shortName(p.c || \"\")}) 부상, ${n}경기 결장 예상`"
+ },
+ {
+  "id": "882",
+  "kind": "tpl",
+  "file": "world.js",
+  "raw": "`⚽⚽⚽ ${x.p.n}(${shortName(x.p.c || \"\")}) 해트트릭! ${LEAGUES[lgId].flag} ${hName} ${res.hg}:${res.ag} ${aName}`"
+ },
+ {
+  "id": "883",
+  "kind": "tpl",
+  "file": "world.js",
+  "raw": "`📈 ${lg.flag} ${leader}, ${lg.name} 선두 등극`"
+ },
+ {
+  "id": "884",
+  "kind": "tpl",
+  "file": "world.js",
+  "raw": "` (승부차기 ${so ? `${so.a}:${so.b}` : \"\"} ${win} 승)`"
+ },
+ {
+  "id": "885",
+  "kind": "tpl",
+  "file": "world.js",
+  "raw": "`${CUP_STAGE[c.stage] || c.stage + \"강\"} ${h} ${res.hg}:${res.ag} ${a}${pk}`"
+ },
+ {
+  "id": "886",
+  "kind": "tpl",
+  "file": "world.js",
+  "raw": "`${CUPS[key].emoji} ${winners[0]}, ${CUPS[key].name} 우승!`"
+ },
+ {
+  "id": "888",
+  "kind": "tpl",
+  "file": "world.js",
+  "raw": "`${S.pro.season}시즌 오프시즌`"
+ },
+ {
+  "id": "889",
+  "kind": "tpl",
+  "file": "world.js",
+  "raw": "`${S.pro.season}시즌 R${(S.pro.round || 0) + 1}`"
+ },
+ {
+  "id": "890",
+  "kind": "tpl",
+  "file": "world.js",
+  "raw": "`${hit.some((h) => !h.includes(\"★5\")) ? \"🌌\" : \"🧬\"} ${p.n}(${shortName(p.c)}) 재능 각성: ${hit.join(\", \")}`"
+ },
+ {
+  "id": "891",
+  "kind": "tpl",
+  "file": "world.js",
+  "raw": "`👋 ${p.n}(${p.a}세), 은퇴 발표. 통산 ${p.h.reduce((s, x) => s + x.g, 0)}골`"
+ },
+ {
+  "id": "892",
+  "kind": "tpl",
+  "file": "world.js",
+  "raw": "`🔄 ${club}, ${co.n} 감독 ${co.a >= 68 ? \"은퇴\" : \"경질\"} → 새 감독 ${nc.n}(${NATIONS[nc.nat].flag}) · ${nc.f} ${STYLES[nc.s].name}`"
+ },
+ {
+  "id": "893",
+  "kind": "tpl",
+  "file": "world.js",
+  "raw": "`🔁 ${p.n}(${NATIONS[p.nat].flag}) ${from} → ${dest.name}, 이적료 ${fmtMV(fee)}`"
+ },
+ {
+  "id": "894",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"청해 유스\""
+ },
+ {
+  "id": "895",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"북항 유스\""
+ },
+ {
+  "id": "896",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"동림 아카데미\""
+ },
+ {
+  "id": "897",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"서강 유스\""
+ },
+ {
+  "id": "898",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"리베라 유스\""
+ },
+ {
+  "id": "899",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"포트밸리 아카데미\""
+ },
+ {
+  "id": "900",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"쉬움\""
+ },
+ {
+  "id": "901",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"보통\""
+ },
+ {
+  "id": "902",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"어려움\""
+ },
+ {
+  "id": "903",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"😡 앙숙\""
+ },
+ {
+  "id": "904",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"😒 견제\""
+ }
+]

@@ -1,0 +1,578 @@
+[
+ {
+  "id": "1145",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`<div class=\"help\">\n      <p><b>🏋️ 훈련과 컨디션</b><br/>훈련하면 능력치↑ 컨디션↓. 컨디션 50 아래면 효율이 떨어지고, 30 아래로 내려가는 훈련은 부상 위험이 있어요. 버튼에 위험도가 떠요.</p>\n      <p><b>👔 감독 신뢰 · ✍️ 계약</b><br/>경기 평점과 선택에 따라 감독 신뢰가 오르내리고, 선발 경쟁에 반영돼요. 감독이 바뀌거나 이적하면 다시 쌓아야 해요. 프로 계약은 기간·수당·바이아웃이 있고, 계약 중 이적은 구단이 동의해야 해요. 계약이 끝나면 재계약하거나 자유 이적할 수 있어요.</p>\n      <p><b>📡 방금 일어난 일</b><br/>해트트릭, 연패, 감독 교체, 결승 진출, 라이벌 부상, A매치 발탁처럼 실제 경기·세계에서 생긴 일이 다음 턴 이벤트로 이어져요.</p>\n      <p><b>🛍️ 상점 · ⭐ 명성 등급</b><br/>장비는 영구, 전담팀은 시즌마다 유지비, 소모품은 바로 써요. 기부는 명성을 올려요. 명성은 무명 → 유망주 → … → 축구 아이콘 등급으로 보여요.</p>\n      <p><b>🎉 피버 타임 · 📢 공지 · 🏛️ 세계 명예의 전당</b><br/>운영 이벤트 기간에는 화면 위에 피버 띠가 뜨고 훈련·숙련·명성·수당 보너스가 붙어요. 공지는 타이틀과 📢 버튼에서 봐요. 은퇴하면 커리어가 세계 명예의 전당 랭킹에 올라가요.</p>\n      <p><b>🏆 유스 대회</b><br/>8팀이 2개 조 풀리그를 치르고 조 1·2위가 4강, 결승으로 가요. 라이벌 팀과는 조별리그, 4강, 결승 어디서든 만날 수 있어요.</p>\n      <p><b>☁️ 저장</b><br/>매 경기 결과가 바로 저장되고, 자동 클라우드 백업이 돼요. ⚙️ → ☁️에서 8자리 이전 코드로 다른 기기에서 이어하거나 구글 계정에 연동할 수 있어요.</p>\n      <p><b>⭐ 재능 · 🧬 각성 · 🌌 초월</b><br/>별 하나에 훈련 성장 +15%(★1 0.85배 ~ ★5 1.45배). 능력치 바 아래 보라 줄이 숙련도예요. 훈련(🔥버프 훈련은 2배), MOM, 해외 연수, 재능 개발 프로그램으로 차고, 다 차면 별 +1. ★5 다음은 초월 I~III: 최대치가 2씩 올라 105까지, 나이 들어 떨어지는 폭도 줄어요. 라이벌과 세계의 모든 선수도 같은 규칙으로 별이 오르고 초월해요(선수 프로필에서 확인).</p>\n      <p><b>⚔️ 라이벌</b><br/>라이벌도 매달 자라요. 대회 결승, 리그 맞대결, 득점왕, 발롱도르에서 계속 부딪혀요. 이벤트 선택으로 관계가 바뀌고 결말이 달라져요.</p>\n      <p><b>🔥 승부처 미니게임</b><br/>경기 중 내 선수가 끼는 찬스가 오면 직접 해결해요. 포지션마다 자주 나오는 게 달라요.</p>\n      <ul>\n        <li><b>⚽ 슈팅</b> (공격수·윙어): 키퍼가 서 있는 반대쪽 코스를 9칸 중에 고르고, 파워 게이지를 초록에서 멈춰요. 너무 세면 크로스바를 넘기고, 약하면 막혀요.</li>\n        <li><b>🏃 1:1 돌파</b> (윙어·공격수): 수비수 무게중심이 한쪽으로 쏠린 순간(빨간 화살표) 반대쪽으로 치고 나가요.</li>\n        <li><b>🎯 침투 패스</b> (미드필더): 달려드는 동료 셋 중, 오프사이드 라인을 넘기 전에 마크 없는 동료를 탭해요.</li>\n        <li><b>🛡️ 태클</b> (수비수·미드필더): 상대가 공을 길게 친 순간(초록) 태클! 너무 빨리 뻗으면 파울로 경고를 받아요.</li>\n        <li><b>🥅 페널티킥 · 승부차기</b>: 팀에서 슈팅이 가장 좋으면 내가 키커예요. 컵·결승 무승부는 승부차기로 가요.</li>\n      </ul>\n      <p>능력치가 높을수록 판정 구간이 넓어지고 게이지가 느려져요. 🤖 자동을 켜면 AI 선수들과 똑같은 확률로 계산돼요.</p>\n      <p><b>🌍 축구 세계</b><br/>6개 리그(K리그1, J리그, 네덜란드, 포르투갈, 스페인, 잉글랜드) 60개 클럽의 960명이 매 라운드 실제로 경기를 치러요. 모든 경기는 같은 엔진이에요: 미드필드 싸움으로 찬스가 나고, 슈터·패서·수비수·키퍼의 실제 능력치로 결과가 정해져요. 선수들은 나이 들고, 성장하고, 이적하고, 은퇴해요.</p>\n      <p><b>📅 프로</b><br/>한 시즌 ${ROUNDS}라운드(홈·원정). 같은 자리 동료보다 잘해야 선발이에요. 리그 상위권이면 다음 시즌 대륙컵(챔피언스 컵·아시아 챔피언스 컵), 4시즌마다 월드컵. 31세부터 은퇴 가능, 36세 시즌이 마지막이에요.</p>\n      <p><b>🎚️ 난이도</b><br/>쉬움·보통·어려움에 따라 성장 속도, 부상, 라이벌의 독함, 이적 제안, 슈팅 미니게임 난이도가 달라져요.</p></div>`"
+ },
+ {
+  "id": "1146",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`<button class=\"${tab === \"world\" ? \"on\" : \"\"}\" data-ht=\"world\">🌍 세계 랭킹</button><button class=\"${tab === \"mine\" ? \"on\" : \"\"}\" data-ht=\"mine\">📱 내 기록</button>`"
+ },
+ {
+  "id": "1147",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`<div class=\"hof-row\"><span>${i + 1}</span><div class=\"hav\" data-i=\"${i}\"></div><div><b>${esc(e.name)} <small>${POS[e.pos].short} · 최고 ${Math.round(e.peak)}</small></b><span>${e.grade}</span><small>⚽${e.g} 🅰️${e.a} 🏆${e.trophies} 🏅${e.ballon} · vs ${esc(e.rival)} ${e.h2h.w}-${e.h2h.d}-${e.h2h.l}</small></div><em>${e.score}</em></div>`"
+ },
+ {
+  "id": "1148",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`<p class=\"hint\">아직 은퇴한 선수가 없어요.</p>`"
+ },
+ {
+  "id": "1149",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"⚠️ 오류가 났어요. 화면을 새로고침하면 이어서 할 수 있어요.\""
+ },
+ {
+  "id": "1150",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"새로 시작할까요?\""
+ },
+ {
+  "id": "1151",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`<p>진행 중인 <b>${esc(sv.name)}</b>의 기록이 사라져요.</p>`"
+ },
+ {
+  "id": "1152",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"새로 시작\""
+ },
+ {
+  "id": "1153",
+  "kind": "tpl",
+  "file": "cloud.js",
+  "raw": "`${esc(o.name)} · ${o.phase === \"pro\" && o.pro ? `${n(o.pro.season)}시즌 ${esc(o.pro.club)}` : o.phase === \"retired\" ? \"은퇴\" : `유스 ${n(o.year)}년차`} · ${n(o.age)}세 · ${fameGrade(n(o.fame)).name}`"
+ },
+ {
+  "id": "1154",
+  "kind": "str",
+  "file": "cloud.js",
+  "raw": "\"코드를 찾을 수 없어요\""
+ },
+ {
+  "id": "1155",
+  "kind": "str",
+  "file": "cloud.js",
+  "raw": "\"연결에 실패했어요\""
+ },
+ {
+  "id": "1156",
+  "kind": "str",
+  "file": "cloud.js",
+  "raw": "\"기간이 지난 코드예요 (24시간)\""
+ },
+ {
+  "id": "1157",
+  "kind": "str",
+  "file": "cloud.js",
+  "raw": "\"코드 데이터가 올바르지 않아요\""
+ },
+ {
+  "id": "1158",
+  "kind": "str",
+  "file": "cloud.js",
+  "raw": "\"로그인 모듈을 불러오지 못했어요\""
+ },
+ {
+  "id": "1159",
+  "kind": "str",
+  "file": "cloud.js",
+  "raw": "\"팝업이 막혔어요. 팝업을 허용해 주세요\""
+ },
+ {
+  "id": "1160",
+  "kind": "str",
+  "file": "cloud.js",
+  "raw": "\"로그인을 취소했어요\""
+ },
+ {
+  "id": "1161",
+  "kind": "str",
+  "file": "cloud.js",
+  "raw": "\"클라우드 연결에 실패했어요\""
+ },
+ {
+  "id": "1162",
+  "kind": "str",
+  "file": "cloud.js",
+  "raw": "\"☁️ 구글 계정에 저장했어요\""
+ },
+ {
+  "id": "1163",
+  "kind": "str",
+  "file": "cloud.js",
+  "raw": "\"저장에 실패했어요\""
+ },
+ {
+  "id": "1164",
+  "kind": "str",
+  "file": "cloud.js",
+  "raw": "\"어느 진행으로 할까요?\""
+ },
+ {
+  "id": "1165",
+  "kind": "tpl",
+  "file": "cloud.js",
+  "raw": "`<p>이 구글 계정에 이미 저장된 진행이 있어요.</p><div class=\"ss-card\"><b>☁️ 클라우드</b> <small>${new Date(c.ts).toLocaleString(\"ko-KR\")}</small><br/>${saveSummary(o)}</div><div class=\"ss-card\"><b>📱 이 기기</b><br/>${S && S.name ? saveSummary(S) : \"진행 없음\"}</div>`"
+ },
+ {
+  "id": "1166",
+  "kind": "str",
+  "file": "cloud.js",
+  "raw": "\"☁️ 클라우드 불러오기\""
+ },
+ {
+  "id": "1167",
+  "kind": "str",
+  "file": "cloud.js",
+  "raw": "\"📱 이 기기로 덮어쓰기\""
+ },
+ {
+  "id": "1168",
+  "kind": "str",
+  "file": "cloud.js",
+  "raw": "\"이 기기 진행으로 저장했어요\""
+ },
+ {
+  "id": "1169",
+  "kind": "str",
+  "file": "cloud.js",
+  "raw": "\"저장 실패\""
+ },
+ {
+  "id": "1170",
+  "kind": "str",
+  "file": "cloud.js",
+  "raw": "\"연동을 해제했어요. 이 기기 진행은 그대로 남아요\""
+ },
+ {
+  "id": "1171",
+  "kind": "str",
+  "file": "cloud.js",
+  "raw": "\"저장 · 기기 이전\""
+ },
+ {
+  "id": "1172",
+  "kind": "tpl",
+  "file": "cloud.js",
+  "raw": "`<p>진행은 매 턴 이 기기에 저장되고, <b>자동 클라우드 백업</b>이 켜져 있으면 서버에도 올라가요.</p>\n      <div class=\"ss-card\"><b>상태</b><br/>${isLinked() ? `🔗 구글 연동됨 (${esc(st.email || \"\")})` : st.uid ? \"👤 익명 백업 사용 중 (이 브라우저에 묶여 있어요)\" : \"아직 백업한 적 없어요\"}<br/><small>${last ? `마지막 백업 ${new Date(+last).toLocaleString(\"ko-KR\")}` : \"\"}</small></div>\n      <p class=\"small\">· <b>이전 코드</b>: 다른 기기에서 8자리 코드를 넣으면 지금 진행이 그대로 옮겨져요 (24시간, 1회용).<br/>· <b>구글 연동</b>: 어느 기기에서든 같은 구글 계정으로 이어서 해요.</p>`"
+ },
+ {
+  "id": "1173",
+  "kind": "str",
+  "file": "cloud.js",
+  "raw": "\"📤 이전 코드 만들기\""
+ },
+ {
+  "id": "1174",
+  "kind": "str",
+  "file": "cloud.js",
+  "raw": "\"📥 이전 코드 입력\""
+ },
+ {
+  "id": "1175",
+  "kind": "str",
+  "file": "cloud.js",
+  "raw": "\"🔓 구글 연동 해제\""
+ },
+ {
+  "id": "1176",
+  "kind": "str",
+  "file": "cloud.js",
+  "raw": "\"🔗 구글 계정 연동\""
+ },
+ {
+  "id": "1177",
+  "kind": "tpl",
+  "file": "cloud.js",
+  "raw": "`☁️ 자동 백업 ${cloudOn() ? \"끄기\" : \"켜기\"}`"
+ },
+ {
+  "id": "1178",
+  "kind": "str",
+  "file": "cloud.js",
+  "raw": "\"옮길 진행이 없어요\""
+ },
+ {
+  "id": "1179",
+  "kind": "str",
+  "file": "cloud.js",
+  "raw": "\"코드를 만드는 중…\""
+ },
+ {
+  "id": "1180",
+  "kind": "str",
+  "file": "cloud.js",
+  "raw": "\"코드를 만들지 못했어요. 잠시 뒤에 다시 해 주세요\""
+ },
+ {
+  "id": "1181",
+  "kind": "str",
+  "file": "cloud.js",
+  "raw": "\"이전 코드\""
+ },
+ {
+  "id": "1182",
+  "kind": "tpl",
+  "file": "cloud.js",
+  "raw": "`<p class=\"xfer-code\">${trFmt(code)}</p><p class=\"small\">다른 기기에서 <b>⚙️ → ☁️ 저장 · 기기 이전 → 📥 이전 코드 입력</b>에 넣어 주세요.<br/>24시간 동안 한 번만 쓸 수 있어요.</p>`"
+ },
+ {
+  "id": "1183",
+  "kind": "str",
+  "file": "cloud.js",
+  "raw": "\"코드 복사\""
+ },
+ {
+  "id": "1184",
+  "kind": "str",
+  "file": "cloud.js",
+  "raw": "\"복사했어요\""
+ },
+ {
+  "id": "1185",
+  "kind": "str",
+  "file": "cloud.js",
+  "raw": "\"8자리 이전 코드를 입력해 주세요 (예: ABCD-2345)\""
+ },
+ {
+  "id": "1186",
+  "kind": "str",
+  "file": "cloud.js",
+  "raw": "\"8자리 코드를 확인해 주세요\""
+ },
+ {
+  "id": "1187",
+  "kind": "str",
+  "file": "cloud.js",
+  "raw": "\"이 진행으로 바꿀까요?\""
+ },
+ {
+  "id": "1188",
+  "kind": "tpl",
+  "file": "cloud.js",
+  "raw": "`<div class=\"ss-card\"><b>받을 진행</b><br/>${saveSummary(o)}</div><div class=\"ss-card\"><b>지금 이 기기</b><br/>${S && S.name ? saveSummary(S) : \"진행 없음\"}</div><p class=\"small\">이 기기 진행은 받은 진행으로 바뀌어요.</p>`"
+ },
+ {
+  "id": "1189",
+  "kind": "str",
+  "file": "cloud.js",
+  "raw": "\"바꾸기\""
+ },
+ {
+  "id": "1190",
+  "kind": "tpl",
+  "file": "cloud.js",
+  "raw": "`자동 백업 ${cloudOn() ? \"켬\" : \"끔\"}`"
+ },
+ {
+  "id": "1191",
+  "kind": "str",
+  "file": "online.js",
+  "raw": "\"훈련 상승폭\""
+ },
+ {
+  "id": "1192",
+  "kind": "str",
+  "file": "online.js",
+  "raw": "\"숙련도\""
+ },
+ {
+  "id": "1193",
+  "kind": "str",
+  "file": "online.js",
+  "raw": "\"명성 획득\""
+ },
+ {
+  "id": "1194",
+  "kind": "str",
+  "file": "online.js",
+  "raw": "\"수당·상금\""
+ },
+ {
+  "id": "1195",
+  "kind": "str",
+  "file": "online.js",
+  "raw": "\"경기 평점\""
+ },
+ {
+  "id": "1196",
+  "kind": "str",
+  "file": "online.js",
+  "raw": "\"피버 타임\""
+ },
+ {
+  "id": "1197",
+  "kind": "tpl",
+  "file": "online.js",
+  "raw": "`${d}일 ${h}시간 남음`"
+ },
+ {
+  "id": "1198",
+  "kind": "tpl",
+  "file": "online.js",
+  "raw": "`${h}시간 ${m}분 남음`"
+ },
+ {
+  "id": "1199",
+  "kind": "tpl",
+  "file": "online.js",
+  "raw": "`${m}분 남음`"
+ },
+ {
+  "id": "1200",
+  "kind": "str",
+  "file": "online.js",
+  "raw": "\"곧 끝나요\""
+ },
+ {
+  "id": "1201",
+  "kind": "tpl",
+  "file": "online.js",
+  "raw": "`<span>${esc(e.emoji)}</span><b>${esc(e.title)}${e.more ? ` 외 ${e.more}개` : \"\"}</b><em>${feverEffText(e)}</em><small>${leftText(e.to)}</small>`"
+ },
+ {
+  "id": "1202",
+  "kind": "tpl",
+  "file": "online.js",
+  "raw": "`${e.note ? `<p>${esc(e.note)}</p>` : \"\"}<p class=\"fv-big\">${feverEffText(e)}</p><p class=\"small\">${leftText(e.to)} · ${new Date(e.to).toLocaleString(\"ko-KR\")}까지</p>`"
+ },
+ {
+  "id": "1203",
+  "kind": "str",
+  "file": "online.js",
+  "raw": "\"좋아요!\""
+ },
+ {
+  "id": "1204",
+  "kind": "tpl",
+  "file": "online.js",
+  "raw": "`📢 공지${noticeUnread() ? ` <i class=\"dot\">${noticeUnread()}</i>` : \"\"}`"
+ },
+ {
+  "id": "1205",
+  "kind": "str",
+  "file": "online.js",
+  "raw": "\"<p>아직 공지가 없어요.</p>\""
+ },
+ {
+  "id": "1206",
+  "kind": "tpl",
+  "file": "online.js",
+  "raw": "`<p class=\"hint\">불러오는 중…</p>`"
+ },
+ {
+  "id": "1207",
+  "kind": "tpl",
+  "file": "online.js",
+  "raw": "`<p class=\"hint\">연결에 실패했어요. 잠시 뒤에 다시 해 주세요.</p>`"
+ },
+ {
+  "id": "1208",
+  "kind": "tpl",
+  "file": "online.js",
+  "raw": "`<div class=\"hof-row ${mine.has(e.id) ? \"me\" : \"\"}\"><span>${i + 1}</span><div class=\"hav\" data-w=\"${i}\"></div><div><b>${esc(e.name)} <small>${POS[e.pos] ? POS[e.pos].short : \"\"} · ${ORIGINS[e.origin] ? ORIGINS[e.origin].flag : \"\"} · 최고 ${N(e.peak)}${DIFF[e.diff] && e.diff !== \"normal\" ? ` · ${DIFF[e.diff].name}` : \"\"}</small></b><span>${esc(e.grade)}</span><small>⚽${N(e.g)} 🅰️${N(e.a)} 🏆${N(e.trophies)} 🏅${N(e.ballon)} · ${esc(e.club)}</small></div><em>${N(e.score)}</em></div>`"
+ },
+ {
+  "id": "1209",
+  "kind": "tpl",
+  "file": "online.js",
+  "raw": "`<p class=\"hint\">아직 등록된 선수가 없어요. 첫 레전드가 되어 보세요!</p>`"
+ },
+ {
+  "id": "1210",
+  "kind": "re",
+  "file": "nav.js",
+  "raw": "/닫기|취소|나중에|돌아가기|확인|알겠어요|좋아|계속|아니/"
+ },
+ {
+  "id": "1211",
+  "kind": "str",
+  "file": "nav.js",
+  "raw": "\"잠시만 기다려 주세요\""
+ },
+ {
+  "id": "1212",
+  "kind": "re",
+  "file": "nav.js",
+  "raw": "/진행|시작|사기|서명/"
+ },
+ {
+  "id": "1213",
+  "kind": "str",
+  "file": "nav.js",
+  "raw": "\"👆 선택지를 하나 골라 주세요\""
+ },
+ {
+  "id": "1214",
+  "kind": "str",
+  "file": "nav.js",
+  "raw": "\"⚽ 경기 중에는 뒤로 갈 수 없어요\""
+ },
+ {
+  "id": "1215",
+  "kind": "str",
+  "file": "nav.js",
+  "raw": "\"이 화면을 마치고 진행해 주세요\""
+ },
+ {
+  "id": "1216",
+  "kind": "str",
+  "file": "nav.js",
+  "raw": "\"진행 중이에요. 잠시만요\""
+ },
+ {
+  "id": "1217",
+  "kind": "str",
+  "file": "nav.js",
+  "raw": "\"타이틀로 나갈까요?\""
+ },
+ {
+  "id": "1218",
+  "kind": "str",
+  "file": "nav.js",
+  "raw": "\"<p>진행은 저장돼 있어요. 이어하기로 돌아올 수 있어요.</p>\""
+ },
+ {
+  "id": "1219",
+  "kind": "str",
+  "file": "nav.js",
+  "raw": "\"타이틀로\""
+ },
+ {
+  "id": "1220",
+  "kind": "str",
+  "file": "nav.js",
+  "raw": "\"한 번 더 누르면 게임을 나가요\""
+ },
+ {
+  "id": "1221",
+  "kind": "tpl",
+  "file": "ads.js",
+  "raw": "`<div class=\"ad-ph\">하단 배너 광고 자리 (320x50)</div>`"
+ },
+ {
+  "id": "h0",
+  "kind": "html",
+  "file": "index.html",
+  "raw": "더 윙어 2 : 라이벌 ⚽ 축구선수 키우기"
+ },
+ {
+  "id": "h1",
+  "kind": "html",
+  "file": "index.html",
+  "raw": "더 윙어 2"
+ },
+ {
+  "id": "h2",
+  "kind": "html",
+  "file": "index.html",
+  "raw": ": 라이벌"
+ },
+ {
+  "id": "h3",
+  "kind": "html",
+  "file": "index.html",
+  "raw": "운명의 라이벌과 함께 크는 축구 인생."
+ },
+ {
+  "id": "h4",
+  "kind": "html",
+  "file": "index.html",
+  "raw": "유스에서 발롱도르까지."
+ },
+ {
+  "id": "h5",
+  "kind": "html",
+  "file": "index.html",
+  "raw": "새 선수 만들기"
+ },
+ {
+  "id": "h6",
+  "kind": "html",
+  "file": "index.html",
+  "raw": "이어하기"
+ },
+ {
+  "id": "h7",
+  "kind": "html",
+  "file": "index.html",
+  "raw": "🏛️ 명예의 전당"
+ },
+ {
+  "id": "h8",
+  "kind": "html",
+  "file": "index.html",
+  "raw": "☁️ 기기 이전 코드로 이어하기"
+ },
+ {
+  "id": "h9",
+  "kind": "html",
+  "file": "index.html",
+  "raw": "📢 공지"
+ },
+ {
+  "id": "h10",
+  "kind": "html",
+  "file": "index.html",
+  "raw": "← 타이틀"
+ },
+ {
+  "id": "h11",
+  "kind": "html",
+  "file": "index.html",
+  "raw": "🎓 은퇴식"
+ },
+ {
+  "id": "h12",
+  "kind": "html",
+  "file": "index.html",
+  "raw": "📤 선수 카드 공유"
+ },
+ {
+  "id": "h13",
+  "kind": "html",
+  "file": "index.html",
+  "raw": "처음부터 다시"
+ },
+ {
+  "id": "h14",
+  "kind": "html",
+  "file": "index.html",
+  "raw": "← 돌아가기"
+ },
+ {
+  "id": "h15",
+  "kind": "html",
+  "file": "index.html",
+  "raw": "운명의 라이벌과 함께 크는 축구선수 육성 게임. 유스에서 발롱도르까지."
+ },
+ {
+  "id": "h16",
+  "kind": "html",
+  "file": "index.html",
+  "raw": "더 윙어 2 : 라이벌"
+ },
+ {
+  "id": "h17",
+  "kind": "html",
+  "file": "index.html",
+  "raw": "운명의 라이벌과 함께 크는 축구선수 육성 게임"
+ },
+ {
+  "id": "h18",
+  "kind": "html",
+  "file": "index.html",
+  "raw": "등을 맞댄 두 라이벌 축구선수"
+ }
+]

@@ -1,0 +1,314 @@
+[
+ {
+  "id": "1189",
+  "kind": "str",
+  "file": "cloud.js",
+  "raw": "\"바꾸기\""
+ },
+ {
+  "id": "1190",
+  "kind": "tpl",
+  "file": "cloud.js",
+  "raw": "`자동 백업 ${cloudOn() ? \"켬\" : \"끔\"}`"
+ },
+ {
+  "id": "1191",
+  "kind": "str",
+  "file": "online.js",
+  "raw": "\"훈련 상승폭\""
+ },
+ {
+  "id": "1192",
+  "kind": "str",
+  "file": "online.js",
+  "raw": "\"숙련도\""
+ },
+ {
+  "id": "1193",
+  "kind": "str",
+  "file": "online.js",
+  "raw": "\"명성 획득\""
+ },
+ {
+  "id": "1194",
+  "kind": "str",
+  "file": "online.js",
+  "raw": "\"수당·상금\""
+ },
+ {
+  "id": "1195",
+  "kind": "str",
+  "file": "online.js",
+  "raw": "\"경기 평점\""
+ },
+ {
+  "id": "1196",
+  "kind": "str",
+  "file": "online.js",
+  "raw": "\"피버 타임\""
+ },
+ {
+  "id": "1197",
+  "kind": "tpl",
+  "file": "online.js",
+  "raw": "`${d}일 ${h}시간 남음`"
+ },
+ {
+  "id": "1198",
+  "kind": "tpl",
+  "file": "online.js",
+  "raw": "`${h}시간 ${m}분 남음`"
+ },
+ {
+  "id": "1199",
+  "kind": "tpl",
+  "file": "online.js",
+  "raw": "`${m}분 남음`"
+ },
+ {
+  "id": "1200",
+  "kind": "str",
+  "file": "online.js",
+  "raw": "\"곧 끝나요\""
+ },
+ {
+  "id": "1201",
+  "kind": "tpl",
+  "file": "online.js",
+  "raw": "`<span>${esc(e.emoji)}</span><b>${esc(e.title)}${e.more ? ` 외 ${e.more}개` : \"\"}</b><em>${feverEffText(e)}</em><small>${leftText(e.to)}</small>`"
+ },
+ {
+  "id": "1202",
+  "kind": "tpl",
+  "file": "online.js",
+  "raw": "`${e.note ? `<p>${esc(e.note)}</p>` : \"\"}<p class=\"fv-big\">${feverEffText(e)}</p><p class=\"small\">${leftText(e.to)} · ${new Date(e.to).toLocaleString(\"ko-KR\")}까지</p>`"
+ },
+ {
+  "id": "1203",
+  "kind": "str",
+  "file": "online.js",
+  "raw": "\"좋아요!\""
+ },
+ {
+  "id": "1204",
+  "kind": "tpl",
+  "file": "online.js",
+  "raw": "`📢 공지${noticeUnread() ? ` <i class=\"dot\">${noticeUnread()}</i>` : \"\"}`"
+ },
+ {
+  "id": "1205",
+  "kind": "str",
+  "file": "online.js",
+  "raw": "\"<p>아직 공지가 없어요.</p>\""
+ },
+ {
+  "id": "1206",
+  "kind": "tpl",
+  "file": "online.js",
+  "raw": "`<p class=\"hint\">불러오는 중…</p>`"
+ },
+ {
+  "id": "1207",
+  "kind": "tpl",
+  "file": "online.js",
+  "raw": "`<p class=\"hint\">연결에 실패했어요. 잠시 뒤에 다시 해 주세요.</p>`"
+ },
+ {
+  "id": "1208",
+  "kind": "tpl",
+  "file": "online.js",
+  "raw": "`<div class=\"hof-row ${mine.has(e.id) ? \"me\" : \"\"}\"><span>${i + 1}</span><div class=\"hav\" data-w=\"${i}\"></div><div><b>${esc(e.name)} <small>${POS[e.pos] ? POS[e.pos].short : \"\"} · ${ORIGINS[e.origin] ? ORIGINS[e.origin].flag : \"\"} · 최고 ${N(e.peak)}${DIFF[e.diff] && e.diff !== \"normal\" ? ` · ${DIFF[e.diff].name}` : \"\"}</small></b><span>${esc(e.grade)}</span><small>⚽${N(e.g)} 🅰️${N(e.a)} 🏆${N(e.trophies)} 🏅${N(e.ballon)} · ${esc(e.club)}</small></div><em>${N(e.score)}</em></div>`"
+ },
+ {
+  "id": "1209",
+  "kind": "tpl",
+  "file": "online.js",
+  "raw": "`<p class=\"hint\">아직 등록된 선수가 없어요. 첫 레전드가 되어 보세요!</p>`"
+ },
+ {
+  "id": "1210",
+  "kind": "re",
+  "file": "nav.js",
+  "raw": "/닫기|취소|나중에|돌아가기|확인|알겠어요|좋아|계속|아니/"
+ },
+ {
+  "id": "1211",
+  "kind": "str",
+  "file": "nav.js",
+  "raw": "\"잠시만 기다려 주세요\""
+ },
+ {
+  "id": "1212",
+  "kind": "re",
+  "file": "nav.js",
+  "raw": "/진행|시작|사기|서명/"
+ },
+ {
+  "id": "1213",
+  "kind": "str",
+  "file": "nav.js",
+  "raw": "\"👆 선택지를 하나 골라 주세요\""
+ },
+ {
+  "id": "1214",
+  "kind": "str",
+  "file": "nav.js",
+  "raw": "\"⚽ 경기 중에는 뒤로 갈 수 없어요\""
+ },
+ {
+  "id": "1215",
+  "kind": "str",
+  "file": "nav.js",
+  "raw": "\"이 화면을 마치고 진행해 주세요\""
+ },
+ {
+  "id": "1216",
+  "kind": "str",
+  "file": "nav.js",
+  "raw": "\"진행 중이에요. 잠시만요\""
+ },
+ {
+  "id": "1217",
+  "kind": "str",
+  "file": "nav.js",
+  "raw": "\"타이틀로 나갈까요?\""
+ },
+ {
+  "id": "1218",
+  "kind": "str",
+  "file": "nav.js",
+  "raw": "\"<p>진행은 저장돼 있어요. 이어하기로 돌아올 수 있어요.</p>\""
+ },
+ {
+  "id": "1219",
+  "kind": "str",
+  "file": "nav.js",
+  "raw": "\"타이틀로\""
+ },
+ {
+  "id": "1220",
+  "kind": "str",
+  "file": "nav.js",
+  "raw": "\"한 번 더 누르면 게임을 나가요\""
+ },
+ {
+  "id": "1221",
+  "kind": "tpl",
+  "file": "ads.js",
+  "raw": "`<div class=\"ad-ph\">하단 배너 광고 자리 (320x50)</div>`"
+ },
+ {
+  "id": "h0",
+  "kind": "html",
+  "file": "index.html",
+  "raw": "더 윙어 2 : 라이벌 ⚽ 축구선수 키우기"
+ },
+ {
+  "id": "h1",
+  "kind": "html",
+  "file": "index.html",
+  "raw": "더 윙어 2"
+ },
+ {
+  "id": "h2",
+  "kind": "html",
+  "file": "index.html",
+  "raw": ": 라이벌"
+ },
+ {
+  "id": "h3",
+  "kind": "html",
+  "file": "index.html",
+  "raw": "운명의 라이벌과 함께 크는 축구 인생."
+ },
+ {
+  "id": "h4",
+  "kind": "html",
+  "file": "index.html",
+  "raw": "유스에서 발롱도르까지."
+ },
+ {
+  "id": "h5",
+  "kind": "html",
+  "file": "index.html",
+  "raw": "새 선수 만들기"
+ },
+ {
+  "id": "h6",
+  "kind": "html",
+  "file": "index.html",
+  "raw": "이어하기"
+ },
+ {
+  "id": "h7",
+  "kind": "html",
+  "file": "index.html",
+  "raw": "🏛️ 명예의 전당"
+ },
+ {
+  "id": "h8",
+  "kind": "html",
+  "file": "index.html",
+  "raw": "☁️ 기기 이전 코드로 이어하기"
+ },
+ {
+  "id": "h9",
+  "kind": "html",
+  "file": "index.html",
+  "raw": "📢 공지"
+ },
+ {
+  "id": "h10",
+  "kind": "html",
+  "file": "index.html",
+  "raw": "← 타이틀"
+ },
+ {
+  "id": "h11",
+  "kind": "html",
+  "file": "index.html",
+  "raw": "🎓 은퇴식"
+ },
+ {
+  "id": "h12",
+  "kind": "html",
+  "file": "index.html",
+  "raw": "📤 선수 카드 공유"
+ },
+ {
+  "id": "h13",
+  "kind": "html",
+  "file": "index.html",
+  "raw": "처음부터 다시"
+ },
+ {
+  "id": "h14",
+  "kind": "html",
+  "file": "index.html",
+  "raw": "← 돌아가기"
+ },
+ {
+  "id": "h15",
+  "kind": "html",
+  "file": "index.html",
+  "raw": "운명의 라이벌과 함께 크는 축구선수 육성 게임. 유스에서 발롱도르까지."
+ },
+ {
+  "id": "h16",
+  "kind": "html",
+  "file": "index.html",
+  "raw": "더 윙어 2 : 라이벌"
+ },
+ {
+  "id": "h17",
+  "kind": "html",
+  "file": "index.html",
+  "raw": "운명의 라이벌과 함께 크는 축구선수 육성 게임"
+ },
+ {
+  "id": "h18",
+  "kind": "html",
+  "file": "index.html",
+  "raw": "등을 맞댄 두 라이벌 축구선수"
+ }
+]

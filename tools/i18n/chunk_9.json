@@ -1,0 +1,236 @@
+[
+ {
+  "id": "936",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`\n    <div class=\"rc-av\" id=\"rc-av\"></div>\n    <div class=\"rc-mid\"><b>${esc(rv.name)} <small>${relLabel(rv.rel)}</small></b><span>${rvLine}</span>\n      <div class=\"rc-bar\"><i class=\"me\" style=\"width:${clamp(50 + diff * 3, 8, 92)}%\"></i></div>\n      <span class=\"rc-cmp\">나 <b>${my}</b> : <b>${ro}</b> 라이벌 ${diff > 0 ? `<em class=\"up\">+${diff} 앞섬</em>` : diff < 0 ? `<em class=\"dn\">${diff} 뒤짐</em>` : \"<em>동률</em>\"}</span></div>\n    <span class=\"rc-more\">›</span>`"
+ },
+ {
+  "id": "937",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`<div class=\"st ${w >= .2 ? \"key\" : \"\"}\" title=\"숙련 ${need ? `${(S.mast && S.mast[s.key]) || 0}/${need} (다음: ${S.talent[s.key] < 5 ? \"★\" + (S.talent[s.key] + 1) : TRANS_NAME[trOf(s.key) + 1]})` : \"초월 III 완성\"} · 최대치 ${statCap(s.key)}\"><span>${s.emoji} ${s.name}</span><div class=\"bar\"><i style=\"width:${Math.min(100, v)}%\"></i><u style=\"width:${mp}%\"></u></div><b class=\"${v > 99 ? \"over\" : \"\"}\">${Math.round(v)}</b><em class=\"${S.talent[s.key] === 5 ? \"t5\" : \"\"}\">${talentStr(s.key)}</em></div>`"
+ },
+ {
+  "id": "938",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`<button class=\"act\" data-train=\"${s.key}\" ${inj ? \"disabled\" : \"\"}><span>${s.emoji}</span><b>${s.name} 훈련</b><small>${trainPreview(s.key)}</small>${risk ? `<i class=\"risk\">부상 ${risk}%</i>` : \"\"}</button>`"
+ },
+ {
+  "id": "939",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`<button class=\"act rest\" data-rest=\"1\"><span>${inj ? \"🏥\" : \"🛌\"}</span><b>${inj ? \"재활\" : \"휴식\"}</b><small>컨디션 +${32 + S.gear.recovery * 8}</small></button>`"
+ },
+ {
+  "id": "940",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`<button class=\"act auto\" data-auto=\"1\" ${inj ? \"disabled\" : \"\"}><span>⏩</span><b>자동 진행</b><small>대회 직전까지</small></button>`"
+ },
+ {
+  "id": "941",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`<button class=\"act auto\" data-quick=\"1\"><span>⚡</span><b>남은 라운드</b><small>빠르게 시즌 끝내기</small></button>`"
+ },
+ {
+  "id": "942",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`이번 라운드 준비 (경기 전 1번)`"
+ },
+ {
+  "id": "943",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`이번 달 뭘 할까요?`"
+ },
+ {
+  "id": "944",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`${pro ? `<button data-h=\"league\">🏆 세계</button><button data-h=\"squad\">👥 스쿼드</button><button data-h=\"news\">📰 뉴스</button>` : \"\"}<button data-h=\"career\">📊 커리어</button><button data-h=\"rival\">🆚 라이벌</button>${S.shopOpen ? `<button data-h=\"shop\">🛍️</button>` : \"\"}<button data-h=\"notice\" class=\"${typeof noticeUnread === \"function\" && noticeUnread() ? \"has-dot\" : \"\"}\">📢</button><button data-h=\"menu\">⚙️</button>`"
+ },
+ {
+  "id": "945",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`<b>📰 축구 소식</b>${S.news.slice(0, 3).map((n) => `<div>${esc(n.m)}</div>`).join(\"\")}`"
+ },
+ {
+  "id": "946",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"⚙️ 메뉴\""
+ },
+ {
+  "id": "947",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`<p class=\"small\">난이도: ${DF().name} · ${VERSION}</p>`"
+ },
+ {
+  "id": "948",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"❓ 도움말\""
+ },
+ {
+  "id": "949",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"🔇 소리 켜기\""
+ },
+ {
+  "id": "950",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"🔊 소리 끄기\""
+ },
+ {
+  "id": "951",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"🎵 배경음악 끄기\""
+ },
+ {
+  "id": "952",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"🎵 배경음악 켜기\""
+ },
+ {
+  "id": "953",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"📢 공지사항\""
+ },
+ {
+  "id": "954",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"☁️ 저장 · 기기 이전\""
+ },
+ {
+  "id": "955",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"🏠 타이틀로\""
+ },
+ {
+  "id": "956",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"🎵 배경음악 켬\""
+ },
+ {
+  "id": "957",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"🎵 배경음악 끔\""
+ },
+ {
+  "id": "958",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`🏥 재활 치료. 컨디션 +${v}`"
+ },
+ {
+  "id": "959",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`🛌 푹 쉬었어요. 컨디션 +${v}`"
+ },
+ {
+  "id": "960",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`컨디션 +${v}`"
+ },
+ {
+  "id": "961",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`${STATS.find((s) => s.key === k).emoji} ${STAT_NAME[k]} 훈련 +${(S.stats[k] - before).toFixed(1)} → ${Math.round(S.stats[k])}${used}`"
+ },
+ {
+  "id": "962",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`🤕 무리한 훈련으로 부상! ${S.injured}턴 동안 재활만 할 수 있어요.`"
+ },
+ {
+  "id": "963",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`${sig ? `<p class=\"sig-tag\">📡 방금 일어난 일</p>` : \"\"}<p class=\"ev-text\">${esc(ev.text(S, d)).replace(/\\n/g, \"<br/>\")}</p>`"
+ },
+ {
+  "id": "964",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"결과\""
+ },
+ {
+  "id": "965",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"계속\""
+ },
+ {
+  "id": "966",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"🛍️ 상점이 열렸어요!\""
+ },
+ {
+  "id": "967",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"모은 돈으로 🛍️ <b>상점</b>을 쓸 수 있어요. 장비는 영구 효과예요.\""
+ },
+ {
+  "id": "968",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"자동 진행\""
+ },
+ {
+  "id": "969",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`<p>대회 직전까지 알아서 훈련하고 쉬어요.<br/>컨디션이 낮으면 쉬고, 이벤트가 생기면 멈춰요.</p>`"
+ },
+ {
+  "id": "970",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"⚖️ 포지션 균형\""
+ },
+ {
+  "id": "971",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`${STATS.find((s) => s.key === k).emoji} ${STAT_NAME[k]} 집중`"
+ },
+ {
+  "id": "972",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"취소\""
+ },
+ {
+  "id": "973",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`\n    <div class=\"pre\">\n      <div class=\"pre-vs\">\n        <div class=\"pre-team\"><div id=\"pre-me\"></div><b>${esc(o.mine.name)}</b><small>${o.mine.form ? `${o.mine.form} · ${STYLES[o.mine.style || \"bal\"].name} · ` : \"\"}전력 ${Math.round(tStr(o.mine))}</small></div>\n        <div class=\"pre-mid\"><b>VS</b></div>\n        <div class=\"pre-team\"><div id=\"pre-opp\"></div><b>${esc(o.opp.name)}</b><small>${o.opp.form ? `${o.opp.form} · ${STYLES[o.opp.style || \"bal\"].name} · ` : \"\"}전력 ${Math.round(tStr(o.opp))}</small></div>\n      </div>\n      ${rvOpp ? `<div class=\"pre-rv\">⚔️ 라이벌 <b>${esc(S.rival.name)}</b> ${o.opp.xi.some((p) => p.id === \"rv\") ? \"선발\" : \"벤치\"}! 상대 전적 ${S.h2h.w}승 ${S.h2h.d}무 ${S.h2h.l}패</div>` : rvMate ? `<div class=\"pre-rv\">🤝 라이벌 <b>${esc(S.rival.name)}</b>과 같은 편</div>` : \"\"}\n      ${race && !absent ? `<div class=\"pre-race\">${race.slots ? `${race.form}의 ${ROLE_KO[S.pos]} ${race.slots}자리 주전 경쟁` : `⚠️ 감독의 ${race.form}엔 ${ROLE_KO[S.pos]} 자리가 없어요 · 다른 자리로 경쟁`} (선발 확률 ${Math.round(race.p * 100)}%)<b>${race.rivals.slice(0, 3).map((p) => `${esc(p.n)} ${Math.round(pOvr(p))}`).join(\" · \")}</b></div>` : \"\"}\n      <div class=\"pre-info\"><div>${absent ? (S.ban > 0 && S.injured <= 0 ? \"⛔ 출전 정지로 못 뛰어요\" : \"🤕 이번 경기는 못 뛰어요\") : starter ? \"✅ 선발 출전\" : \"🪑 벤치 대기 · 교체 투입 기회를 기다려요\"}</div><div>🩹 컨디션 ${Math.round(S.cond)} · 폼 ${formStr(S.form)}</div></div>\n      <div class=\"pre-xi\">${o.mine.xi.map((p) => `<span class=\"${p.id === \"me\" ? \"me\" : p.id === \"rv\" ? \"rv\" : \"\"}\">${ROLE_KO[p.r]} ${esc(p.n)}</span>`).join(\"\")}</div>\n      ${S.cond < 45 && !absent ? `<div class=\"warn\">⚠️ 컨디션이 낮아 능력치가 떨어진 채로 뛰어요</div>` : \"\"}\n      ${absent ? \"\" : `<div class=\"mode-pick\"><span>승부처</span><button data-mode=\"0\" class=\"${SET.auto ? \"\" : \"on\"}\">🎮 직접 하기</button><button data-mode=\"1\" class=\"${SET.auto ? \"on\" : \"\"}\">🤖 자동</button></div>`}\n      <button class=\"btn btn-primary\" id=\"b-watch\">${absent ? \"📺 결과 확인\" : \"▶️ 경기 보기\"}</button>\n      ${absent ? \"\" : `<button class=\"btn btn-ghost\" id=\"b-quick\">⚡ 결과만 보기</button>`}\n    </div>`"
+ },
+ {
+  "id": "974",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"경기 중 <b>🔥 승부처</b>가 오면 화면이 내 선수에게 확대돼요.<br/><br/>⚽ 슈팅: 키퍼 반대쪽 코스 → 파워 초록<br/>🏃 돌파: 수비가 쏠린 반대쪽으로<br/>🎯 패스: 오프사이드 전, 빈 동료에게<br/>🛡️ 태클: 공이 길게 빠진 순간<br/><br/>귀찮으면 <b>🤖 승부처 자동</b>을 켜두세요.\""
+ }
+]

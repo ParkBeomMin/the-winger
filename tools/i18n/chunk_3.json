@@ -1,0 +1,416 @@
+[
+ {
+  "id": "422",
+  "kind": "str",
+  "file": "match.js",
+  "raw": "\"상대가 어느 쪽으로 칠지 읽고 탭\""
+ },
+ {
+  "id": "423",
+  "kind": "tpl",
+  "file": "match.js",
+  "raw": "`\n      <div class=\"m-board\">\n        <div class=\"m-team home\">${crestId(cfg.home.name) ? crestHTML(cfg.home.name, 20) : `<i style=\"background:${cfg.home.kit[0]}\"></i>`}${esc(cfg.home.name)}</div>\n        <div class=\"m-score\"><b id=\"m-gf\">0</b><span>:</span><b id=\"m-ga\">0</b><small id=\"m-min\">0'</small></div>\n        <div class=\"m-team away\">${esc(cfg.away.name)}${crestId(cfg.away.name) ? crestHTML(cfg.away.name, 20) : `<i style=\"background:${cfg.away.kit[0]}\"></i>`}</div>\n      </div>\n      <div class=\"m-pitch-wrap\"><canvas class=\"m-pitch\"></canvas><div class=\"m-overlay\" hidden></div><div class=\"m-flash\" hidden></div></div>\n      <div class=\"m-ctrl\">\n        <button class=\"auto-sw ${auto ? \"on\" : \"\"}\" id=\"m-auto\" role=\"switch\" aria-checked=\"${auto}\"><span class=\"sw\"><i></i></span><span class=\"sw-txt\"><b>승부처</b><em>${auto ? \"🤖 자동\" : \"🎮 직접\"}</em></span></button>\n        <div class=\"m-spd\"><button data-s=\"1\" class=\"on\">1x</button><button data-s=\"2\">2x</button><button data-s=\"4\">4x</button><button id=\"m-skip\">⏭️ 결과</button></div>\n      </div>\n      <div class=\"m-feed\" id=\"m-feed\"></div>\n      <div class=\"m-result\" id=\"m-result\" hidden></div>`"
+ },
+ {
+  "id": "424",
+  "kind": "str",
+  "file": "match.js",
+  "raw": "\"🤖 자동\""
+ },
+ {
+  "id": "425",
+  "kind": "str",
+  "file": "match.js",
+  "raw": "\"🎮 직접\""
+ },
+ {
+  "id": "426",
+  "kind": "tpl",
+  "file": "match.js",
+  "raw": "`🔁 ${me.name} 교체 투입!`"
+ },
+ {
+  "id": "427",
+  "kind": "tpl",
+  "file": "match.js",
+  "raw": "`${me.name}의 골`"
+ },
+ {
+  "id": "428",
+  "kind": "tpl",
+  "file": "match.js",
+  "raw": "`⚠️ 페널티킥 선언! 키커 ${nm(ev.sh)}`"
+ },
+ {
+  "id": "429",
+  "kind": "tpl",
+  "file": "match.js",
+  "raw": "`🔥 승부처! ${nm(ev.sh)}의 돌파를 막아라`"
+ },
+ {
+  "id": "430",
+  "kind": "tpl",
+  "file": "match.js",
+  "raw": "`🔥 <b>${esc(me.name)}</b>, 페널티킥 키커로 나서요`"
+ },
+ {
+  "id": "431",
+  "kind": "tpl",
+  "file": "match.js",
+  "raw": "`🔥 승부처! 공이 <b>${esc(me.name)}</b>에게`"
+ },
+ {
+  "id": "432",
+  "kind": "tpl",
+  "file": "match.js",
+  "raw": "`🟨 <b>${esc(me.name)}</b> 경고`"
+ },
+ {
+  "id": "433",
+  "kind": "tpl",
+  "file": "match.js",
+  "raw": "`⚽ ${nm(ev.sh)}의 ${ev.pen ? \"페널티킥 \" : \"\"}골!${ev.as ? ` (도움 ${nm(ev.as)})` : \"\"}`"
+ },
+ {
+  "id": "434",
+  "kind": "str",
+  "file": "match.js",
+  "raw": "\"실점…\""
+ },
+ {
+  "id": "435",
+  "kind": "tpl",
+  "file": "match.js",
+  "raw": "`🧤 ${nm(ev.gk)}, 페널티킥 선방!`"
+ },
+ {
+  "id": "436",
+  "kind": "tpl",
+  "file": "match.js",
+  "raw": "`💨 ${nm(ev.sh)} 페널티킥 실축`"
+ },
+ {
+  "id": "437",
+  "kind": "tpl",
+  "file": "match.js",
+  "raw": "`🧤 ${nm(ev.gk)} 선방! (${nm(ev.sh)}의 슈팅)`"
+ },
+ {
+  "id": "438",
+  "kind": "tpl",
+  "file": "match.js",
+  "raw": "`🛡️ ${nm(ev.df)}의 수비 (${nm(ev.sh)} 차단)`"
+ },
+ {
+  "id": "439",
+  "kind": "tpl",
+  "file": "match.js",
+  "raw": "`💨 ${nm(ev.sh)}의 슈팅이 빗나가요`"
+ },
+ {
+  "id": "440",
+  "kind": "tpl",
+  "file": "match.js",
+  "raw": "`🟨 ${nm(i.p)} 경고`"
+ },
+ {
+  "id": "441",
+  "kind": "tpl",
+  "file": "match.js",
+  "raw": "`🟨🟥 ${nm(i.p)} 경고 누적 퇴장!`"
+ },
+ {
+  "id": "442",
+  "kind": "tpl",
+  "file": "match.js",
+  "raw": "`🟥 ${nm(i.p)} 레드카드, 퇴장!`"
+ },
+ {
+  "id": "443",
+  "kind": "tpl",
+  "file": "match.js",
+  "raw": "`🚑 ${nm(i.p)} 부상${i.sub ? ` → ${nm(i.sub)} 교체 투입` : \" (교체 카드가 없어 10명으로)\"}`"
+ },
+ {
+  "id": "444",
+  "kind": "str",
+  "file": "match.js",
+  "raw": "\"부상…\""
+ },
+ {
+  "id": "445",
+  "kind": "str",
+  "file": "match.js",
+  "raw": "\"퇴장…\""
+ },
+ {
+  "id": "446",
+  "kind": "tpl",
+  "file": "match.js",
+  "raw": "`🏟️ ${esc(cfg.home.name)} vs ${esc(cfg.away.name)} 킥오프!`"
+ },
+ {
+  "id": "447",
+  "kind": "tpl",
+  "file": "match.js",
+  "raw": "`⚔️ 상대에 라이벌 <b>${esc(josa(cfg.rival.name, \"이/가\"))}</b> 뛰어요`"
+ },
+ {
+  "id": "448",
+  "kind": "tpl",
+  "file": "match.js",
+  "raw": "`🤝 라이벌 <b>${esc(josa(cfg.rival.name, \"과/와\"))}</b> 같은 편으로 뛰어요`"
+ },
+ {
+  "id": "449",
+  "kind": "tpl",
+  "file": "match.js",
+  "raw": "`🪑 ${josa(me.name, \"은/는\")} 벤치에서 시작해요`"
+ },
+ {
+  "id": "450",
+  "kind": "tpl",
+  "file": "match.js",
+  "raw": "`🪑 ${josa(me.name, \"은/는\")} 오늘 출전하지 못해요`"
+ },
+ {
+  "id": "451",
+  "kind": "tpl",
+  "file": "match.js",
+  "raw": "`🔁 교체: ${nm(it.sub.in)} IN · ${nm(it.sub.out)} OUT`"
+ },
+ {
+  "id": "452",
+  "kind": "str",
+  "file": "match.js",
+  "raw": "\"🔔 경기 종료!\""
+ },
+ {
+  "id": "453",
+  "kind": "str",
+  "file": "minigames.js",
+  "raw": "\"🥅 페널티킥!\""
+ },
+ {
+  "id": "454",
+  "kind": "str",
+  "file": "minigames.js",
+  "raw": "\"⚽ 슈팅 찬스!\""
+ },
+ {
+  "id": "455",
+  "kind": "str",
+  "file": "minigames.js",
+  "raw": "\"① 코스를 고르고 ② 파워 게이지를 초록에서 멈춰요\""
+ },
+ {
+  "id": "456",
+  "kind": "str",
+  "file": "minigames.js",
+  "raw": "\"키퍼 위치를 보고 ① 빈 코스 탭 → ② 파워를 초록에서 멈춰요\""
+ },
+ {
+  "id": "457",
+  "kind": "str",
+  "file": "minigames.js",
+  "raw": "\"머뭇거리다 기회를 놓쳤어요\""
+ },
+ {
+  "id": "458",
+  "kind": "tpl",
+  "file": "minigames.js",
+  "raw": "`\n        <div class=\"mg-goal3\">\n          ${[0, 1, 2, 3, 4, 5, 6, 7, 8].map((z) => `<button data-z=\"${z}\"></button>`).join(\"\")}\n          <div class=\"mg-gk\" style=\"left:${16.6 + lean * 33.3}%\">🧤</div>\n          <div class=\"mg-ball\">⚽</div>\n        </div>\n        <div class=\"mg-power\" hidden><i class=\"sweet\"></i><i class=\"mk\"></i><span>파워</span></div>\n        <button class=\"btn btn-primary mg-tap\" hidden>슛!</button>`"
+ },
+ {
+  "id": "459",
+  "kind": "str",
+  "file": "minigames.js",
+  "raw": "\"힘이 너무 들어가 크로스바를 넘겼어요\""
+ },
+ {
+  "id": "460",
+  "kind": "str",
+  "file": "minigames.js",
+  "raw": "\"힘이 실려 골대를 벗어났어요\""
+ },
+ {
+  "id": "461",
+  "kind": "str",
+  "file": "minigames.js",
+  "raw": "\"구석을 노리다 골대를 맞고 나갔어요\""
+ },
+ {
+  "id": "462",
+  "kind": "str",
+  "file": "minigames.js",
+  "raw": "\"힘이 약해 키퍼에게 막혔어요\""
+ },
+ {
+  "id": "463",
+  "kind": "str",
+  "file": "minigames.js",
+  "raw": "\"키퍼가 코스를 읽었어요\""
+ },
+ {
+  "id": "464",
+  "kind": "str",
+  "file": "minigames.js",
+  "raw": "\"구석에 꽂히는 완벽한 슈팅!\""
+ },
+ {
+  "id": "465",
+  "kind": "str",
+  "file": "minigames.js",
+  "raw": "\"키퍼 반대쪽으로 침착하게!\""
+ },
+ {
+  "id": "466",
+  "kind": "str",
+  "file": "minigames.js",
+  "raw": "\"🎯 침투 패스!\""
+ },
+ {
+  "id": "467",
+  "kind": "str",
+  "file": "minigames.js",
+  "raw": "\"오프사이드 라인(점선)을 넘기 전, 마크가 없는 동료를 탭\""
+ },
+ {
+  "id": "468",
+  "kind": "str",
+  "file": "minigames.js",
+  "raw": "\"패스 타이밍을 놓쳤어요\""
+ },
+ {
+  "id": "469",
+  "kind": "tpl",
+  "file": "minigames.js",
+  "raw": "`<div class=\"mg-pitch\"><i class=\"line\"></i>${[0, 1, 2].map((k) => `<button class=\"run\" data-k=\"${k}\">${k + 1}</button>`).join(\"\")}<i class=\"dfn\"></i><i class=\"dfn\"></i><b class=\"me\">나</b></div>`"
+ },
+ {
+  "id": "470",
+  "kind": "str",
+  "file": "minigames.js",
+  "raw": "\"🚩 오프사이드! 한 박자 늦었어요\""
+ },
+ {
+  "id": "471",
+  "kind": "str",
+  "file": "minigames.js",
+  "raw": "\"마크맨에게 막혔어요\""
+ },
+ {
+  "id": "472",
+  "kind": "str",
+  "file": "minigames.js",
+  "raw": "\"수비 뒷공간을 정확히 찔렀어요!\""
+ },
+ {
+  "id": "473",
+  "kind": "str",
+  "file": "minigames.js",
+  "raw": "\"좁은 틈을 뚫는 패스!\""
+ },
+ {
+  "id": "474",
+  "kind": "str",
+  "file": "minigames.js",
+  "raw": "\"수비가 한쪽으로 쏠린 순간(빨간 화살표), 반대쪽 버튼!\""
+ },
+ {
+  "id": "475",
+  "kind": "str",
+  "file": "minigames.js",
+  "raw": "\"망설이다 공을 뺏겼어요\""
+ },
+ {
+  "id": "476",
+  "kind": "tpl",
+  "file": "minigames.js",
+  "raw": "`<div class=\"mg-duel\"><div class=\"dfn-big\">🧍<i class=\"arrow\"></i></div><div class=\"att\">🏃</div></div>\n        <div class=\"mg-two\"><button data-d=\"L\">⬅️ 왼쪽으로</button><button data-d=\"R\">오른쪽으로 ➡️</button></div>`"
+ },
+ {
+  "id": "477",
+  "kind": "str",
+  "file": "minigames.js",
+  "raw": "\"수비가 버티고 서 있었어요\""
+ },
+ {
+  "id": "478",
+  "kind": "str",
+  "file": "minigames.js",
+  "raw": "\"무게중심을 완벽하게 뺏었어요!\""
+ },
+ {
+  "id": "479",
+  "kind": "str",
+  "file": "minigames.js",
+  "raw": "\"수비가 쏠린 쪽으로 들어갔어요\""
+ },
+ {
+  "id": "480",
+  "kind": "str",
+  "file": "minigames.js",
+  "raw": "\"힘으로 밀고 나갔어요!\""
+ },
+ {
+  "id": "481",
+  "kind": "tpl",
+  "file": "minigames.js",
+  "raw": "`🛡️ ${o.name ? esc(o.name) + \"의 \" : \"\"}돌파!`"
+ },
+ {
+  "id": "482",
+  "kind": "str",
+  "file": "minigames.js",
+  "raw": "\"상대가 공을 길게 친 순간(초록) 태클! 너무 빠르면 파울\""
+ },
+ {
+  "id": "483",
+  "kind": "str",
+  "file": "minigames.js",
+  "raw": "\"뒤로 물러서다 뚫렸어요\""
+ },
+ {
+  "id": "484",
+  "kind": "tpl",
+  "file": "minigames.js",
+  "raw": "`<div class=\"mg-touch\"><span class=\"att\">🏃</span><i class=\"zone\"></i><span class=\"ball\">⚽</span></div><button class=\"btn btn-primary mg-tap\">태클!</button>`"
+ },
+ {
+  "id": "485",
+  "kind": "str",
+  "file": "minigames.js",
+  "raw": "\"공만 깔끔하게 빼냈어요!\""
+ },
+ {
+  "id": "486",
+  "kind": "str",
+  "file": "minigames.js",
+  "raw": "\"발을 너무 일찍 뻗었어요\""
+ },
+ {
+  "id": "487",
+  "kind": "str",
+  "file": "minigames.js",
+  "raw": "\"아슬아슬하게 닿았어요\""
+ },
+ {
+  "id": "488",
+  "kind": "str",
+  "file": "minigames.js",
+  "raw": "\"🟨 무리한 태클, 파울!\""
+ },
+ {
+  "id": "489",
+  "kind": "tpl",
+  "file": "events.js",
+  "raw": "`라이벌 관계 ${v > 0 ? \"+\" : \"\"}${v}`"
+ },
+ {
+  "id": "490",
+  "kind": "tpl",
+  "file": "events.js",
+  "raw": "`명성 ${v > 0 ? \"+\" : \"\"}${v}`"
+ }
+]

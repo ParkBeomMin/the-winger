@@ -1,0 +1,140 @@
+[
+ {
+  "id": "1122",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"<p>아직 기록이 없어요.</p>\""
+ },
+ {
+  "id": "1123",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"🏆 세계 축구\""
+ },
+ {
+  "id": "1124",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`<p class=\"small coach\">${coachLine(club)}</p>${formationHTML(club, xi)}${race ? `<p class=\"small\">${race.slots ? `${ROLE_KO[S.pos]} ${race.slots}자리` : `⚠️ ${race.form}엔 ${ROLE_KO[S.pos]} 자리가 없어요`} · 선발 가능성 <b>${Math.round(race.p * 100)}%</b>${race.kth ? ` · 넘어야 할 상대 <b>${esc(race.kth.n)} ${Math.round(pOvr(race.kth))}</b>` : \"\"}</p>` : `<p class=\"small\">${LEAGUES[W.c[club].l].flag} ${LEAGUES[W.c[club].l].name} ${rankOf(club)}위</p>`}\n      <table class=\"tbl\"><tr><th>자리</th><th>선수</th><th>나이</th><th>능력</th><th>경기</th><th>⚽</th><th>🅰️</th><th>평점</th></tr>${ps.map((p) =>\n        `<tr class=\"${p.id === \"me\" ? \"me\" : p.id === \"rv\" ? \"rv\" : \"\"}\"><td>${ROLE_KO[p.r]}${xi.includes(p) ? (xi.roles[xi.indexOf(p)] !== p.r ? `→${ROLE_KO[xi.roles[xi.indexOf(p)]]}` : \"\") : \" <small>후보</small>\"}</td><td><small>${p.id === \"me\" ? S.look.number : p.id === \"rv\" ? S.rival.look.number : p.no || \"\"}</small> ${NATIONS[p.nat].flag}<a class=\"pl\" data-pid=\"${p.id}\">${esc(p.n)}</a>${p.inj > 0 ? \" 🚑\" : \"\"}</td><td>${ageOf(p)}</td><td><b>${Math.round(pOvr(p))}</b></td><td>${p.s.ap}</td><td>${p.s.g}</td><td>${p.s.a}</td><td>${p.s.ap ? pAvg(p).toFixed(1) : \"-\"}</td></tr>`).join(\"\")}</table>`"
+ },
+ {
+  "id": "1125",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`<p class=\"small\">${ROLE_KO[p.r]} · ${ageOf(p)}세 · ${NATIONS[p.nat].name} · ${p.c ? `<a class=\"pl\" data-club=\"${esc(p.c)}\">${crestHTML(p.c, 14)} ${esc(p.c)}</a>` : \"무소속\"} · 종합 <b>${Math.round(pOvr(p))}</b> · 시장가치 <b>${fmtMV(marketValue(p))}</b>${p.inj > 0 ? ` · 🚑 부상 ${p.inj}경기` : \"\"}</p>\n      <div class=\"roll\">${STATS.map((s) => { const t5 = id === \"rv\" ? S.rival.talent[s.key] === 5 : (aiEnsure(p), aiTal(p, STAT_KEYS.indexOf(s.key)) === 5); return `<div><span>${s.emoji} ${s.name}</span><b class=\"${st[s.key] > 99 ? \"over\" : \"\"}\">${Math.round(st[s.key])}</b><i class=\"${t5 ? \"t5\" : \"\"}\">${id === \"rv\" ? talentStr(s.key, S.rival.talent[s.key], trOf(s.key, S.rival)) : aiTalentStr(p, s.key)}</i></div>`; }).join(\"\")}</div>\n      ${p.s.ap ? `<p class=\"label\">이번 시즌 상세</p>${seasonStatHTML(p.s)}` : \"\"}\n      <table class=\"tbl\"><tr><th>시즌</th><th>클럽</th><th>경기</th><th>⚽</th><th>🅰️</th><th>패스%</th><th>키패스</th><th>평점</th></tr>${hist.slice().reverse().map((h) => `<tr><td>${h.y}${h.now ? \"*\" : \"\"}</td><td>${esc(shortName(h.c))}</td><td>${h.ap}</td><td>${h.g}</td><td>${h.a}</td><td>${h.now ? passPct(p.s) : h.pp ?? \"-\"}</td><td>${h.now ? p.s.kp || 0 : h.kp ?? \"-\"}</td><td>${h.r ? h.r.toFixed(2) : \"-\"}</td></tr>`).join(\"\")}</table>\n      <p class=\"small\">통산 ⚽ ${hist.reduce((s, h) => s + h.g, 0)} · 🅰️ ${hist.reduce((s, h) => s + h.a, 0)} (기록 보관 이후)</p>`"
+ },
+ {
+  "id": "1126",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"📰 축구 소식\""
+ },
+ {
+  "id": "1127",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`<div class=\"news-list\">${(S.news || []).map((n) => `<div><small>${n.t}</small> ${esc(n.m)}</div>`).join(\"\") || \"<p>아직 소식이 없어요.</p>\"}</div>`"
+ },
+ {
+  "id": "1128",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"🌍 세계 명예의 전당에 등록됐어요!\""
+ },
+ {
+  "id": "1129",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`<div class=\"end-hero\"><p>${esc(S.name)}, ${S.age}세. ${S.career.apps}경기의 여정을 마치고 축구화를 벗었어요.</p></div>\n    <canvas id=\"card\" width=\"540\" height=\"820\"></canvas>\n    <div class=\"end-rv\"><b>⚔️ 라이벌과의 결말</b><p>${rivalEnding()}</p>\n      <div>통산 나 ⚽${S.career.g} 🅰️${S.career.a} 🏅${S.career.ballon} · ${esc(rv.name)} ⚽${rv.career.g} 🅰️${rv.career.a} 🏅${rv.career.ballon}</div>\n      <div>맞대결 ${S.h2h.w}승 ${S.h2h.d}무 ${S.h2h.l}패 · ${cmp > 0 ? \"공격 포인트는 내가 앞섰어요\" : cmp < 0 ? \"공격 포인트는 라이벌이 앞섰어요\" : \"공격 포인트 동률\"}</div></div>\n    <div class=\"end-list\"><b>🏆 커리어</b>${S.career.awards.slice(-12).map((t) => `<div>${t}</div>`).join(\"\") || \"<div>-</div>\"}</div>`"
+ },
+ {
+  "id": "1130",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`은퇴식 날, ${josa(n, \"이/가\")} 꽃다발을 들고 찾아왔어요. \"너 아니었으면 나도 여기까지 못 왔어.\" 둘은 오래도록 웃었어요.`"
+ },
+ {
+  "id": "1131",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`${josa(n, \"은/는\")} SNS에 짧게 남겼어요. \"최고의 경쟁자에게. 수고했다.\" 존중으로 끝난 라이벌이었어요.`"
+ },
+ {
+  "id": "1132",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`${josa(n, \"과/와\")}의 경쟁은 끝까지 팽팽했어요. 기자들은 둘을 한 시대의 두 얼굴로 기억해요.`"
+ },
+ {
+  "id": "1133",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`${josa(n, \"은/는\")} 은퇴 소식에 \"드디어 편해지겠네\"라고 답했어요. 끝까지 견제하던 사이였어요.`"
+ },
+ {
+  "id": "1134",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`${josa(n, \"과/와\")} 끝내 화해하지 못했어요. 하지만 팬들은 둘의 맞대결을 리그 최고의 더비로 기억해요.`"
+ },
+ {
+  "id": "1135",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`${e.apps}경기 · ⚽ ${e.g} · 🅰️ ${e.a} · 🏆 ${e.trophies} · 🏅 ${e.ballon}`"
+ },
+ {
+  "id": "1136",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`⚔️ vs ${e.rival}  ${e.h2h.w}승 ${e.h2h.d}무 ${e.h2h.l}패`"
+ },
+ {
+  "id": "1137",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"더 윙어 2 : 라이벌\""
+ },
+ {
+  "id": "1138",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`⚽ ${S.name} 커리어 종료! ${gradeOf(careerScore())} · ⚽${S.career.g} 🅰️${S.career.a} 🏅발롱도르 ${S.career.ballon}회\\n#더윙어2 ${location.href}`"
+ },
+ {
+  "id": "1139",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"카드를 저장하고 결과 문구를 복사했어요\""
+ },
+ {
+  "id": "1140",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"카드를 저장했어요\""
+ },
+ {
+  "id": "1141",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`<div class=\"rv-modal\"><div id=\"rvm-av\"></div><div><b>${t.mood} ${t.name}</b><br/>${ORIGINS[rv.origin].flag} ${ORIGINS[rv.origin].name} · ${POS[rv.pos].name} · ${rv.age}세<br/>${rv.club ? `${LEAGUES[rv.league].flag} ${esc(rv.club)}` : ORIGINS[rv.origin].team}<br/>관계 ${relLabel(rv.rel)} (${rv.rel})</div></div>\n      <div class=\"cmp-head\"><span>나</span><span>능력치</span><span>라이벌</span></div>${rows}\n      <div class=\"cmp-row tot\"><b>${OVR()}</b><span>종합</span><b>${ROVR()}</b></div>\n      <p class=\"small\">맞대결 ${S.h2h.w}승 ${S.h2h.d}무 ${S.h2h.l}패${rv.career.g || rv.career.a ? ` · 라이벌 통산 ⚽${rv.career.g} 🅰️${rv.career.a}` : \"\"}${rv.career.ballon ? ` · 🏅${rv.career.ballon}` : \"\"}</p>\n      <p class=\"small\">💡 관계는 이벤트 선택으로 바뀌어요. 관계가 좋으면 함께 훈련하자는 제안이 오고, 은퇴식 결말도 달라져요.</p>`"
+ },
+ {
+  "id": "1142",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`<p class=\"small\">유스 ${S.youth.apps}경기 ⚽${S.youth.g} 🅰️${S.youth.a} · 우승 ${S.youth.trophies}회 · 평균 ${avg(S.youth.ratings).toFixed(2)}</p>`"
+ },
+ {
+  "id": "1143",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"📊 커리어\""
+ },
+ {
+  "id": "1144",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`${yRows}${rows ? `<table class=\"tbl\"><tr><th>시즌</th><th>클럽</th><th>순위</th><th>경기</th><th>⚽</th><th>🅰️</th><th>패스%</th><th>키패스</th><th>평점</th><th>발롱</th></tr>${rows}</table>` : \"<p>아직 프로 기록이 없어요.</p>\"}\n      ${S.phase === \"pro\" && W && W.p.me.s.ap ? `<p class=\"label\">이번 시즌 상세 (리그)</p>${seasonStatHTML(W.p.me.s)}` : \"\"}\n      <p class=\"small\">통산 ${c.apps}경기 ⚽${c.g} 🅰️${c.a} · MOM ${c.mom} · 🇰🇷 A매치 ${c.caps || 0}경기${(c.ig || 0) + (c.wcG || 0) ? ` ${(c.ig || 0) + (c.wcG || 0)}골` : \"\"} · ${fameGrade(S.fame).name}${c.wc ? ` · 🌍 월드컵 ${c.wc.join(\", \")}` : \"\"}</p>\n      ${c.awards.length || c.trophies.length ? `<div class=\"aw-list\">${[...c.trophies.map((t) => \"🏆 \" + t), ...c.awards].map((a) => `<span>${a}</span>`).join(\"\")}</div>` : \"\"}\n      ${S.phase === \"pro\" ? `<p class=\"small\">현재 커리어 점수 ${careerScore()} · ${gradeOf(careerScore())}</p>` : \"\"}`"
+ }
+]
