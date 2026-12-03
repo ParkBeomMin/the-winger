@@ -377,14 +377,14 @@ function renderMain() {
   const ready = pro && S.pending === "match";
   if (ready) {
     const opp = S.pro.schedule[S.pro.round], home = S.pro.home[S.pro.round];
-    html = `<div class="ready"><div class="ready-done">✅ 이번 라운드 준비 끝<small>${(S.lastAct && S.lastAct.txt) || ""} · 컨디션 ${Math.round(S.cond)}</small></div>
+    html = `<div class="ready"><div class="ready-done">✅ 이번 라운드 준비 끝${readyChips(S.lastAct && S.lastAct.txt, S.cond)}</div>
       <button class="btn btn-primary" id="b-kick">⚽ 경기장으로<small>R${S.pro.round + 1} vs ${esc(opp)} · ${home ? "홈" : "원정"}</small></button></div>`;
   }
   $("actions").innerHTML = html;
   if (ready) $("b-kick").onclick = (e) => { if (busy) return; e.currentTarget.disabled = true; proRound(); };
   const yReady = !pro && S.pending === "tournament";
   if (yReady) {
-    $("actions").innerHTML = `<div class="ready"><div class="ready-done">${T("✅ 이번 달 준비 끝", "✅ Ready for this month")}<small>${(S.lastAct && S.lastAct.txt) || ""} · ${T("컨디션", "Condition")} ${Math.round(S.cond)}</small></div>
+    $("actions").innerHTML = `<div class="ready"><div class="ready-done">${T("✅ 이번 달 준비 끝", "✅ Ready for this month")}${readyChips(S.lastAct && S.lastAct.txt, S.cond)}</div>
       <button class="btn btn-primary" id="b-tour">${T("🏆 대회장으로", "🏆 To the tournament")}<small>${esc(tourName())}</small></button></div>`;
     $("b-tour").onclick = (e) => { if (busy) return; e.currentTarget.disabled = true; runTournament(); };
     if (S.lastAct && S.lastAct.key) { const i = STATS.findIndex((s) => s.key === S.lastAct.key); const row = $("stats").querySelectorAll(".st")[i]; if (row) row.classList.add("up"); }
@@ -1814,6 +1814,12 @@ function openLeague(lgId = S.pro.league, tab = "table") {
   }, 0);
   return p;
 }
+/* 준비 끝 상자: 지난 행동 결과를 항목별 칸으로 (항목 중간에서 줄이 안 끊기게) */
+function readyChips(txt, cond) {
+  const items = String(txt || "").split(" · ").map((x) => x.trim()).filter(Boolean);
+  items.push(`🩹 ${T("컨디션", "Condition")} ${Math.round(cond)}`);
+  return `<div class="rd-chips">${items.map((x) => `<span>${x}</span>`).join("")}</div>`;
+}
 function openSquad(club = S.pro.club) {
   const order = ["gk", "df", "mf", "wg", "fw"];
   const ps = clubPlayers(club).sort((a, b) => order.indexOf(a.r) - order.indexOf(b.r) || pOvr(b) - pOvr(a));
@@ -1822,8 +1828,8 @@ function openSquad(club = S.pro.club) {
   modal({
     title: `${crestHTML(club, 30)} ${esc(club)}`, wide: true,
     html: `<p class="small coach">${coachLine(club)} · <span class="nw">💰 ${T("구단 자금", "Club funds")} ${fmtFund(clubFund(club))}</span></p>${formationHTML(club, xi)}${race ? `<p class="small">${race.slots ? `${ROLE_KO[S.pos]} ${race.slots}자리` : `⚠️ ${race.form}엔 ${ROLE_KO[S.pos]} 자리가 없어요`} · 선발 가능성 <b>${Math.round(race.p * 100)}%</b>${race.kth ? ` · 넘어야 할 상대 <b>${esc(race.kth.n)} ${Math.round(pOvr(race.kth))}</b>` : ""}</p>` : `<p class="small">${LEAGUES[W.c[club].l].flag} ${LEAGUES[W.c[club].l].name} ${rankOf(club)}위</p>`}
-      <table class="tbl"><tr><th>자리</th><th>선수</th><th>나이</th><th>능력</th><th>경기</th><th>⚽</th><th>🅰️</th><th>평점</th></tr>${ps.map((p) =>
-        `<tr class="${p.id === "me" ? "me" : p.id === "rv" ? "rv" : ""}"><td>${ROLE_KO[p.r]}${xi.includes(p) ? (xi.roles[xi.indexOf(p)] !== p.r ? `→${ROLE_KO[xi.roles[xi.indexOf(p)]]}` : subOk(p) ? `<small>·${SUB_SHORT[p.sr]}</small>` : "") : " <small>후보</small>"}</td><td><small>${p.id === "me" ? S.look.number : p.id === "rv" ? S.rival.look.number : p.no || ""}</small> ${NATIONS[p.nat].flag}<a class="pl" data-pid="${p.id}">${esc(p.n)}</a>${p.inj > 0 ? " 🚑" : ""}</td><td>${ageOf(p)}</td><td><b>${Math.round(pOvr(p))}</b></td><td>${p.s.ap}</td><td>${p.s.g}</td><td>${p.s.a}</td><td>${p.s.ap ? pAvg(p).toFixed(1) : "-"}</td></tr>`).join("")}</table>`,
+      <div class="tbl-x"><table class="tbl"><tr><th>자리</th><th>선수</th><th>나이</th><th>능력</th><th>경기</th><th>⚽</th><th>🅰️</th><th>평점</th></tr>${ps.map((p) =>
+        `<tr class="${p.id === "me" ? "me" : p.id === "rv" ? "rv" : ""}"><td>${ROLE_KO[p.r]}${xi.includes(p) ? (xi.roles[xi.indexOf(p)] !== p.r ? `→${ROLE_KO[xi.roles[xi.indexOf(p)]]}` : subOk(p) ? `<small>·${SUB_SHORT[p.sr]}</small>` : "") : " <small>후보</small>"}</td><td><small>${p.id === "me" ? S.look.number : p.id === "rv" ? S.rival.look.number : p.no || ""}</small> ${NATIONS[p.nat].flag}<a class="pl" data-pid="${p.id}">${esc(p.n)}</a>${p.inj > 0 ? " 🚑" : ""}</td><td>${ageOf(p)}</td><td><b>${Math.round(pOvr(p))}</b></td><td>${p.s.ap}</td><td>${p.s.g}</td><td>${p.s.a}</td><td>${p.s.ap ? pAvg(p).toFixed(1) : "-"}</td></tr>`).join("")}</table></div>`,
     buttons: [{ label: "닫기", value: 1, cls: "btn-primary" }],
   });
   setTimeout(() => bindPlayerLinks($("modal")), 0);
