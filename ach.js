@@ -31,6 +31,8 @@ function goalsInit() {
   const order = LEAGUES[P.league].clubs.map((c) => [c[0], clubStr(P.league, c[0])]).sort((a, b) => b[1] - a[1]).map((x) => x[0]);
   const exp = order.indexOf(club) + 1;
   const cl = (v, a, b) => Math.round(clamp(v, a, b));
+  // 강팀일수록 수비할 일이 적어요 → 수비 목표는 예상 순위로 보정 (1위 0.6배 ~ 10위 1.4배)
+  const dF = clamp(.6 + (exp - 1) * .09, .6, 1.4);
   // 포지션(미드필더는 세부 역할)마다 후보 목표가 여러 개 → 매 시즌 하나를 골라요 (지난 시즌과 다른 걸로)
   bestXI(clubPlayers(club), false, formOf(club));   // 감독 포메이션에서 내 세부 역할(공미·중미·수미)을 정해요
   const sr = subOk(W.p.me) ? W.p.me.sr : { mf: "cm", fw: "tg", wg: "if", df: "cb" }[S.pos] || S.pos;
@@ -41,11 +43,11 @@ function goalsInit() {
     if: [["g", cl(7 + rel * .5, 3, 20)], ["ga", cl(10 + rel * .6, 4, 26)], ["dc", cl(50 + rel, 25, 80)]],
     tw: [["ga", cl(9 + rel * .5, 4, 22)], ["kp", cl(14 + rel * .5, 6, 28)], ["dc", cl(50 + rel, 25, 80)]],
     am: [["ga", cl(5 + rel * .35, 3, 14)], ["kp", cl(18 + rel * .5, 10, 32)], ["a", cl(3 + rel * .25, 2, 9)]],
-    cm: [["kp", cl(15 + rel * .5, 8, 28)], ["pp", cl(92 + rel * .3, 88, 96)], ["ga", cl(4 + rel * .3, 2, 10)], ["df", cl(25 + rel * .8, 12, 45)]],
-    dm: [["df", cl(50 + rel * 1.2, 25, 75)], ["ic", cl(25 + rel * .6, 12, 40)], ["pp", cl(92 + rel * .3, 88, 96)], ["tc", cl(25 + rel * .8, 12, 42)]],
-    cb: [["tc", cl(55 + rel, 30, 85)], ["df", cl(105 + rel * 1.2, 60, 140)], ["ic", cl(40 + rel * .6, 22, 55)], ["cl", cl(60 + rel, 35, 90)]],
-    fb: [["df", cl(55 + rel, 30, 80)], ["kp", cl(10 + rel * .5, 5, 22)], ["dc", cl(10 + rel * .5, 5, 25)]],
-    wb: [["df", cl(48 + rel, 25, 75)], ["kp", cl(11 + rel * .5, 5, 24)], ["dc", cl(12 + rel * .5, 6, 28)]],
+    cm: [["kp", cl(15 + rel * .5, 8, 28)], ["pp", cl(92 + rel * .3, 88, 96)], ["ga", cl(4 + rel * .3, 2, 10)], ["df", cl(34 * dF + rel * .8, 12, 55)]],
+    dm: [["df", cl(70 * dF + rel * 1.2, 30, 110)], ["ic", cl(36 * dF + rel * .6, 15, 55)], ["pp", cl(92 + rel * .3, 88, 96)], ["tc", cl(28 * dF + rel * .6, 12, 45)]],
+    cb: [["tc", cl(25 * dF + rel * .6, 10, 45)], ["df", cl(42 * dF + rel, 15, 75)], ["ic", cl(12 * dF + rel * .4, 5, 25)], ["cl", cl(36 * dF + rel * .8, 15, 65)]],
+    fb: [["df", cl(20 * dF + rel * .6, 10, 40)], ["kp", cl(10 + rel * .5, 5, 22)], ["dc", cl(10 + rel * .5, 5, 25)]],
+    wb: [["df", cl(20 * dF + rel * .6, 10, 40)], ["kp", cl(11 + rel * .5, 5, 24)], ["dc", cl(12 + rel * .5, 6, 28)]],
     gk: [["cs", cl(4 + rel * .2, 2, 9)]],
   }[sr] || [["ga", 8]];
   const lastK = P.prevGoal && P.prevGoal.k;

@@ -10,7 +10,7 @@ const ENG5 = { on: true };
 /* 역할별 평점 보정: v5 기록 분포가 예전과 달라서 역할 평균 평점을 예전 수준에 맞춰요 */
 const RT_ADJ = { "df:cb": .12, "df:fb": .04, "df:wb": .13, "fw:ss": -.5, "fw:tg": -.49, gk: -.58, "mf:am": -.74, "mf:cm": -.33, "mf:dm": -.22, "wg:if": -.42, "wg:tw": -.29, df: 0, mf: -.3, wg: -.35, fw: -.45 };
 /* 조정값 (시뮬로 맞춘 값) */
-const ENGP = { shotMin: .055, shotK: 4.5, longShot: .06, clearP: .35, contestD: 4.2, dribP: .12, carryP: .08, dribS: 80, passS: 150, densP: .12, safeExp: 3, prog: 2, thrW: 3, crossW: 1, tackleP: .011, passT: 2.05, dead: 1.6, mk1: .65, mk2: .2, mk3: .12, pgMid: 3.5, pgHigh: 3, icP: .5, clrP: .6, passB: .86, defS: 150, recycle: 2.2, conv: 1, fwMax: .88, leadDamp: .45, spaceM: 1.8, spaceP: .06, fwRecv: .7, arrive: 1.2, homeP: .02, homeS: 1.12 };
+const ENGP = { shotMin: .055, shotK: 4.5, longShot: .06, clearP: .35, contestD: 4.2, dribP: .12, carryP: .08, dribS: 80, passS: 150, densP: .12, safeExp: 3, prog: 2, thrW: 3, crossW: 1, tackleP: .011, passT: 2.05, dead: 1.6, mk1: .65, mk2: .2, mk3: .12, pgMid: 3.5, pgHigh: 3, icP: .5, clrP: .6, passB: .86, defS: 150, recycle: 2.2, conv: 1, fwMax: .88, leadDamp: .45, spaceM: 1.8, spaceP: .06, fwRecv: .7, arrive: 1.2, homeP: .02, homeS: 1.12, dwCb: 3, dwFb: 1.3, dwDm: 1.4, dwZone: .45, dwDist: 8, dwReach: 16, dwLine: .66, dwPow: 1.5, dwIc: 1 };
 const PLM = 105, PWM = 68;
 const ENG_T = { pass: 2.6, carry: 2.4, drib: 2.6, shot: 2, cross: 3 };   // 액션 평균 시간(초). 공이 실제로 굴러가는 시간 ≈ 55~60분이 되게
 const lenM = (a, b) => { const dx = (a.x - b.x) * PLM, dy = (a.y - b.y) * PWM; return Math.sqrt(dx * dx + dy * dy); };
@@ -117,6 +117,15 @@ function newSim(H, A, opt = {}) {
     if (pr) { const bD = up(D, ball.x), gap = ((PRESS[TM[D].style] || 2.4) + (bD > .6 ? ENGP.pgHigh : bD > .33 ? ENGP.pgMid : 0)) / PLM; pr.x = ball.x + (D === "home" ? -gap : gap); pr.y = ball.y + (.5 - ball.y) * .05; pr.press = true; }
   }
   const up = (side, x) => side === "home" ? x : 1 - x;    // 이 팀 기준 전진도
+  const DEF_W = (q) => q.role === "gk" ? 0 : q.role === "df" ? (q.p.sr === "fb" || q.p.sr === "wb" ? ENGP.dwFb : ENGP.dwCb) : q.role === "mf" ? (q.p.sr === "dm" ? ENGP.dwDm : q.p.sr === "am" ? .5 : .9) : .35;
+  function pickDef(D, pt, maxD = 9) {
+    const c = []; for (const q of P[D]) { if (q.role === "gk") continue; const d = lenM(q, pt); if (d < maxD) c.push([q, d]); }
+    if (!c.length) return near(P[D], pt);
+    c.sort((a, b) => a[1] - b[1]); c.length = Math.min(3, c.length);
+    let ws = 0; const w = c.map(([q, d]) => { const v = DEF_W(q) * Math.pow(ef(q.p, "def") / 70, ENGP.dwPow) / (1 + d / ENGP.dwDist); ws += v; return v; });
+    let r = Math.random() * ws; for (let i = 0; i < c.length; i++) { if ((r -= w[i]) <= 0) return c[i]; }
+    return c[0];
+  }
   const near = (list, pt, not) => { let b = null, bd = 1e9; for (const q of list) { if (q.p === not) continue; const d = lenM(q, pt); if (d < bd) { bd = d; b = q; } } return [b, bd]; };
   // 능력치는 경기 시작 때 한 번 계산해 두고(빠르게), 후반엔 체력만큼 조금씩 떨어져요
   const EFC = new Map();
@@ -158,6 +167,7 @@ function newSim(H, A, opt = {}) {
     const side = poss, D = side2(side), bu = up(side, ball.x);
     let [nd, ndD] = near(opp, ball);
     const K0 = ENGP;
+    if (up(side2(side), ball.x) < ENGP.dwZone && nd) { const pk = pickDef(side2(side), ball, ndD + (up(side2(side), ball.x) < .4 ? ENGP.dwReach : 4)); if (pk[0]) nd = pk[0]; }   // 가까운 압박은 그대로, 막는 사람은 수비 라인(센터백 위주)이 나서요
     // 골문 쪽에서 막는 수비(커버)가 있으면 그 선수가 상대 — 우리 진영 깊은 곳에선 센터백이 맡아요
     if (up(side, ball.x) > .6) { const D0 = side2(side); let gb = null, gd = 1e9; for (const o of opp) { if (o.role === "gk" || up(D0, o.x) > up(D0, ball.x) + .02) continue; const d = lenM(o, ball); if (d < gd) { gd = d; gb = o; } } if (gb && gd < ndD + 3) { nd = gb; ndD = Math.max(ndD, gd * .8); } }
     // 압박 태클: 붙은 수비가 공을 뺏으려 들어와요 (성공하면 뺏고, 실패하면 공 가진 선수가 제친 것)
@@ -297,8 +307,8 @@ function newSim(H, A, opt = {}) {
         }
       } else {
         // 가로채기: 길목에 가장 가까운 수비 / 아니면 밖으로
-        let best = null, bd = 99; for (const o of P[D]) { const d = segDistM(o, c, q); if (d < bd) { bd = d; best = o; } }
-        const [rv, rvd] = near(P[D], q);
+        let best = null, bd = 99; for (const o of P[D]) { const d = segDistM(o, c, q) / (up(D, o.x) < ENGP.dwZone ? Math.pow(DEF_W(o) || .3, ENGP.dwIc) : 1); if (d < bd) { bd = d; best = o; } }
+        const [rv, rvd] = up(D, q.x) < ENGP.dwZone ? pickDef(D, q, 10) : near(P[D], q);
         if (best && bd < 1.6 && Math.random() < ENGP.icP) {
           X(best.p, D).ic++; a.ok = false; a.to = best.p; a.x1 = best.x; a.y1 = best.y; give(D, best);
           if (up(D, best.x) < .2 && lenM(best, nearSide(best, side)) < 5 && best.role !== "gk") { X(best.p, D).cl++; a.clear = true; clearBall(D, best); }
@@ -315,6 +325,8 @@ function newSim(H, A, opt = {}) {
     if (ch.k === "drib" || ch.k === "carry") {
       const a = lg({ k: ch.k, s: side, p: c.p, x0, y0, x1: ch.to.x, y1: ch.to.y, d: ch.k === "drib" ? ENG_T.drib : ENG_T.carry, vs: ch.nd ? ch.nd.p : null });
       if (ch.k === "drib") {
+        // 골문 쪽으로 파고들면 그 앞을 지키는 수비 라인(센터백 위주)이 막아서요
+        if (up(side, ch.to.x) > ENGP.dwLine) { const pk = pickDef(D, ch.to, ENGP.dwReach)[0]; if (pk && pk !== ch.nd) { const dri = ef(c.p, "dri") * .7 + ef(c.p, "spd") * .3; ch.ps = clamp(.5 + (dri - ef(pk.p, "def")) / ENGP.dribS, .12, .88); ch.nd = pk; a.vs = pk.p; } }
         const xd = X(c.p, side), xt = X(ch.nd.p, D); xd.da++; xt.ta++;
         const inBox = up(side, ch.to.x) > .84 && Math.abs(ch.to.y - .5) < .3;
         if (canMomDefDrib(ch.nd.p, bu)) { a.pending = true; a.ps = ch.ps; a.ev = { mom: "tackle", min: minute(), side, sh: c.p, df: ch.nd.p, gk: (P[D].find((o) => o.role === "gk") || P[D][0]).p, xg: xgAt(up(side, ch.to.x), ch.to.y), dd: 1 }; momLast = minute(); momN++; return a; }
