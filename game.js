@@ -1163,7 +1163,7 @@ function offerScreen({ title, hint, offers, stay }) {
       const cup = Object.entries(S.cups || {}).find(([, c]) => c.teams.includes(o.club));
       return `<button class="offer" data-i="${i}"><div class="crest-big">${crestHTML(o.club, 54)}</div>
         <div class="of-mid"><b>${esc(o.club)}</b><span>${LEAGUES[o.league].flag} ${LEAGUES[o.league].name} · 전력 ${Math.round(o.str)} · 순위 ${prevRank}</span>
-        <span>선발 가능성 <em class="${p >= 60 ? "up" : p < 35 ? "dn" : ""}">${p}%</em> · 수당 약 ${fmtMoney(baseSalary(o.league, o.str))} · 💰 ${T("구단 자금", "Club funds")} ${fmtFund(clubFund(o.club))}</span>
+        <span>선발 가능성 <em class="${p >= 60 ? "up" : p < 35 ? "dn" : ""}">${p}%</em> · 수당 약 ${fmtMoney(baseSalary(o.league, o.str))} · <span class="nw">💰 ${T("구단 자금", "Club funds")} ${fmtFund(clubFund(o.club))}</span></span>
         ${S.contract && S.pro && S.phase === "pro" && S.contract.club === S.pro.club && S.contract.years > 0 && o.club !== S.pro.club ? `<span>✍️ ${esc(S.pro.club)} 이적 동의 확률 <em class="${releaseChance(o) >= .6 ? "up" : releaseChance(o) < .35 ? "dn" : ""}">${Math.round(releaseChance(o) * 100)}%</em></span>` : ""}
         <span class="coach">${coachLine(o.club)}${FORMS[formOf(o.club)].roles.includes(S.pos) ? "" : ` · ⚠️ ${ROLE_KO[S.pos]} 자리 없음`}</span>
         <span class="race">${ROLE_KO[S.pos]} 경쟁: ${others.slice(0, 3).map((x) => `${esc(x.n)}${x.id === "rv" ? "⚔️" : ""} ${Math.round(pOvr(x))}`).join(" · ")}</span>
@@ -1261,14 +1261,18 @@ async function proRound(quick = false) {
       const res = gf > ga ? ["W", "승"] : gf < ga ? ["L", "패"] : ["D", "무"];
       const gl = (last.g || []).filter((x) => x[2] === rvp.n).length, as = (last.g || []).filter((x) => x[3] === rvp.n).length;
       const mom = last.mom && last.mom[0] === rvp.n;
-      const today = [gl ? `⚽ ${gl}골` : "", as ? `🅰️ ${as}도움` : "", mom ? "⭐ MOM" : ""].filter(Boolean).join(" · ") || "공격 포인트 없음";
-      lines.push(`<div class="rvn"><div class="rvn-h">⚔️ 라이벌 소식 <b>${esc(rvp.n)}</b></div>
-        <div class="rvn-m"><i class="rvn-${res[0]}">${res[1]}</i><span class="${home ? "me" : ""}">${esc(last.h)}</span><b>${last.hg} : ${last.ag}</b><span class="${home ? "" : "me"}">${esc(last.a)}</span></div>
-        <div class="rvn-s">이번 경기 ${today}<br/>시즌 ${seasonLine(rvp)}${rvp.s.ap ? ` · 평점 ${pAvg(rvp).toFixed(2)}` : ""}</div></div>`);
+      const today = [gl ? `<span class="sc1">⚽ ${gl}${T("골", gl > 1 ? " goals" : " goal")}</span>` : "", as ? `<span class="sc1">🅰️ ${as}${T("도움", as > 1 ? " assists" : " assist")}</span>` : "", mom ? `<span class="sc1">⭐ MOM</span>` : ""].filter(Boolean).join("") || `<span class="sc1 dim">${T("공격 포인트 없음", "no goals or assists")}</span>`;
+      const resTxt = res[0] === "W" ? T("라이벌 팀 승리", "Rival\u2019s team won") : res[0] === "L" ? T("라이벌 팀 패배", "Rival\u2019s team lost") : T("라이벌 팀 무승부", "Rival\u2019s team drew");
+      const tm = (n, isRv) => `<span class="${isRv ? "rv" : ""}">${isRv ? "⚔️ " : ""}${esc(n)}</span>`;
+      lines.push(`<div class="rvn"><div class="rvn-h">⚔️ ${T("라이벌 소식", "Rival news")} <b>${esc(rvp.n)}</b><span class="rvn-club">${crestHTML(rvp.c, 16)} ${esc(rvp.c)}</span></div>
+        <div class="rvn-m">${tm(last.h, home)}<b>${last.hg} : ${last.ag}</b>${tm(last.a, !home)}</div>
+        <div class="rvn-r"><i class="rvn-${res[0]}">${resTxt}</i></div>
+        <div class="rvn-sec"><em>${T("이번 경기", "This match")}</em><div class="sc-row">${today}</div></div>
+        <div class="rvn-sec"><em>${T("시즌", "Season")}</em>${statCells(rvp, { rating: true })}</div></div>`);
     }
   }
   const gRank = P.s.g ? topBy(P.league, "g", 60).findIndex((p) => p.id === "me") + 1 : 0;
-  lines.push(`📊 ${T("팀", "Team")} ${myRank()}${T("위", "th")} · ${T("시즌", "Season")} ${W && W.p.me ? seasonLine(W.p.me) : `⚽${P.s.g} 🅰️${P.s.a}`}${gRank ? ` · ${T("득점", "Goals")} ${gRank}${T("위", "th")}` : ""}`);
+  lines.push(`<div class="mysn"><div class="mysn-h">📊 ${T("내 시즌", "My season")}<span>${T("팀", "Team")} <b>${rankOrd(myRank())}</b></span>${gRank ? `<span>${T("득점", "Goals")} <b>${rankOrd(gRank)}</b></span>` : ""}</div>${W && W.p.me ? statCells(W.p.me) : `<div class="sc-row"><span class="sc1">⚽ ${P.s.g}</span><span class="sc1">🅰️ ${P.s.a}</span></div>`}</div>`);
   const others = S.lgs[P.league].res.slice(-5).filter((x) => x.h !== P.club && x.a !== P.club);
   lines.push(`<details class="rr"><summary>📋 R${round + 1} 다른 경기</summary>${others.map((x) => `<div>${esc(x.h)} <b>${x.hg}:${x.ag}</b> ${esc(x.a)} <small>${x.g.map((g) => `${g[0]}' ${esc(g[2])}`).join(", ")}</small></div>`).join("")}</details>`);
   addLog(`${r.res === "W" ? "✅" : r.res === "D" ? "➖" : "❌"} R${round + 1} vs ${opp} ${r.gf}:${r.ga}${r.played ? ` · 평점 ${r.rating}` : " · 결장"}${starter || !r.played ? "" : " (교체)"}${r.goals ? ` · ⚽${r.goals}` : ""}${r.assists ? ` · 🅰️${r.assists}` : ""}${rvOpp ? " ⚔️" : ""}`);
@@ -1426,10 +1430,21 @@ function contribRank(p, k) {
   return { v, rank: v > 0 ? 1 + ps.filter((q) => C.v(q.s) > v).length : 0 };
 }
 const rankTxt = (n) => T(` · 리그 ${n}위`, ` · #${n} in league`);
+const ordEn = (n) => n + ((n % 100 >= 11 && n % 100 <= 13) ? "th" : (["th", "st", "nd", "rd"][n % 10] || "th"));
+const rankOrd = (n) => T(`${n}위`, ordEn(n));
+/* 경기 결과 화면용 기록 칸: 항목 하나(아이콘·이름·값·순위)가 한 칸이라 중간에서 줄이 안 끊겨요 */
+function statCells(p, opt = {}) {
+  if (!p || !p.s || !p.s.ap || p.l == null) return `<div class="sc-none">${T("시즌 기록 없음", "no season stats")}</div>`;
+  const keys = contribKeys(p), cells = keys.map((k) => { const C = CONTRIB[k], r = contribRank(p, k); return { e: C.e, n: C.n, v: C.f ? C.f(r.v) : r.v, rk: r.rank && r.rank <= 10 ? r.rank : 0 }; });
+  if (p.s.g > 0 && !keys.includes("g") && !keys.includes("ga")) cells.push({ e: "⚽", n: T("골", "Goals"), v: p.s.g });
+  if (p.s.a > 0 && !keys.includes("ga")) cells.push({ e: "🅰️", n: T("도움", "Assists"), v: p.s.a });
+  if (opt.rating && p.s.ap) cells.push({ e: "⭐", n: T("평점", "Rating"), v: pAvg(p).toFixed(2) });
+  return `<div class="sc-grid">${cells.map((c) => `<span class="sc"><small>${c.e} ${c.n}</small><b>${c.v}${c.rk ? `<em class="rk${c.rk <= 3 ? " top" : ""}">${rankOrd(c.rk)}</em>` : ""}</b></span>`).join("")}</div>`;
+}
 /* 시즌 기록 한 줄: 세부 역할의 핵심 기여 3개 (리그 순위 함께) + 골·도움 */
 function seasonLine(p) {
   if (!p || !p.s || !p.s.ap || p.l == null) return T("시즌 기록 없음", "no season stats");
-  const keys = contribKeys(p), out = keys.map((k) => { const C = CONTRIB[k], r = contribRank(p, k); return `${C.e} ${C.n} ${C.f ? C.f(r.v) : r.v}${r.rank && r.rank <= 10 ? ` <small>(${r.rank}${T("위", "th")})</small>` : ""}`; });
+  const keys = contribKeys(p), out = keys.map((k) => { const C = CONTRIB[k], r = contribRank(p, k); return `${C.e} ${C.n} ${C.f ? C.f(r.v) : r.v}${r.rank && r.rank <= 10 ? ` <small>(${rankOrd(r.rank)})</small>` : ""}`; });
   if (p.s.g > 0 && !keys.includes("g") && !keys.includes("ga")) out.push(`⚽ ${p.s.g}`);
   if (p.s.a > 0 && !keys.includes("ga")) out.push(`🅰️ ${p.s.a}`);
   return out.join(" · ");
@@ -1797,7 +1812,7 @@ function openSquad(club = S.pro.club) {
   const race = club === S.pro.club ? spotRace(club) : null;
   modal({
     title: `${crestHTML(club, 30)} ${esc(club)}`, wide: true,
-    html: `<p class="small coach">${coachLine(club)} · 💰 ${T("구단 자금", "Club funds")} ${fmtFund(clubFund(club))}</p>${formationHTML(club, xi)}${race ? `<p class="small">${race.slots ? `${ROLE_KO[S.pos]} ${race.slots}자리` : `⚠️ ${race.form}엔 ${ROLE_KO[S.pos]} 자리가 없어요`} · 선발 가능성 <b>${Math.round(race.p * 100)}%</b>${race.kth ? ` · 넘어야 할 상대 <b>${esc(race.kth.n)} ${Math.round(pOvr(race.kth))}</b>` : ""}</p>` : `<p class="small">${LEAGUES[W.c[club].l].flag} ${LEAGUES[W.c[club].l].name} ${rankOf(club)}위</p>`}
+    html: `<p class="small coach">${coachLine(club)} · <span class="nw">💰 ${T("구단 자금", "Club funds")} ${fmtFund(clubFund(club))}</span></p>${formationHTML(club, xi)}${race ? `<p class="small">${race.slots ? `${ROLE_KO[S.pos]} ${race.slots}자리` : `⚠️ ${race.form}엔 ${ROLE_KO[S.pos]} 자리가 없어요`} · 선발 가능성 <b>${Math.round(race.p * 100)}%</b>${race.kth ? ` · 넘어야 할 상대 <b>${esc(race.kth.n)} ${Math.round(pOvr(race.kth))}</b>` : ""}</p>` : `<p class="small">${LEAGUES[W.c[club].l].flag} ${LEAGUES[W.c[club].l].name} ${rankOf(club)}위</p>`}
       <table class="tbl"><tr><th>자리</th><th>선수</th><th>나이</th><th>능력</th><th>경기</th><th>⚽</th><th>🅰️</th><th>평점</th></tr>${ps.map((p) =>
         `<tr class="${p.id === "me" ? "me" : p.id === "rv" ? "rv" : ""}"><td>${ROLE_KO[p.r]}${xi.includes(p) ? (xi.roles[xi.indexOf(p)] !== p.r ? `→${ROLE_KO[xi.roles[xi.indexOf(p)]]}` : subOk(p) ? `<small>·${SUB_SHORT[p.sr]}</small>` : "") : " <small>후보</small>"}</td><td><small>${p.id === "me" ? S.look.number : p.id === "rv" ? S.rival.look.number : p.no || ""}</small> ${NATIONS[p.nat].flag}<a class="pl" data-pid="${p.id}">${esc(p.n)}</a>${p.inj > 0 ? " 🚑" : ""}</td><td>${ageOf(p)}</td><td><b>${Math.round(pOvr(p))}</b></td><td>${p.s.ap}</td><td>${p.s.g}</td><td>${p.s.a}</td><td>${p.s.ap ? pAvg(p).toFixed(1) : "-"}</td></tr>`).join("")}</table>`,
     buttons: [{ label: "닫기", value: 1, cls: "btn-primary" }],
