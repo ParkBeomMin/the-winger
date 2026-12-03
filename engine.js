@@ -10,7 +10,7 @@ const ENG5 = { on: true };
 /* 역할별 평점 보정: v5 기록 분포가 예전과 달라서 역할 평균 평점을 예전 수준에 맞춰요 */
 const RT_ADJ = { "df:cb": .14, "df:fb": .18, "df:wb": .38, "fw:ss": -.45, "fw:tg": -.4, gk: -.44, "mf:am": -.74, "mf:cm": -.26, "mf:dm": -.24, "wg:if": -.34, "wg:tw": -.18, df: 0, mf: -.3, wg: -.35, fw: -.45 };
 /* 조정값 (시뮬로 맞춘 값) */
-const ENGP = { shotMin: .055, shotK: 4.5, longShot: .06, clearP: .35, contestD: 4.2, dribP: .09, carryP: .08, dribS: 80, passS: 150, densP: .12, safeExp: 3, prog: 2, thrW: 3, crossW: 1, tackleP: .011, passT: 2.05, dead: 1.6, mk1: .65, mk2: .2, mk3: .12, pgMid: 3.5, pgHigh: 3, icP: .5, clrP: .6, passB: .86, defS: 150, recycle: 2.2, fwMax: .88, leadDamp: .45, spaceM: 1.8, spaceP: .06, fwRecv: .7, arrive: 1.2, homeP: .02, homeS: 1.12, dwCb: 3, dwFb: 1.3, dwDm: 1.4, dwZone: .45, dwDist: 8, dwReach: 16, dwLine: .66, dwPow: 1.5, dwIc: 1, tendPow: .5, amT: .35, mfT: 1, longU: .66, longMf: 2, penW: .035, penF: .15, cv0: .95, cvS: 160, saveP: .36, conv: 1.45, crossXg: .7, icAll: 1, cbHead: 3, ifT: 1.6, twT: 1.4, cnB: .55, cnS: .45, cnC: .3, amArr: .35, ifIn: .4, blk0: .12, cvMax: 1.2, bdDf: 2.6, bdGk: .8, shDecay: .15, xgRep: 1.17, gDecay: 3.5 };
+const ENGP = { shotMin: .055, shotK: 4.5, longShot: .06, clearP: .35, contestD: 4.2, dribP: .09, carryP: .08, dribS: 80, passS: 150, densP: .12, safeExp: 3, prog: 2, thrW: 3, crossW: 1, tackleP: .011, passT: 1.65, dead: 1.6, mk1: .65, mk2: .2, mk3: .12, pgMid: 3.5, pgHigh: 3, icP: .5, clrP: .6, passB: .86, defS: 150, recycle: 2.2, fwMax: .88, leadDamp: .45, spaceM: 1.8, spaceP: .06, fwRecv: .7, arrive: 1.2, homeP: .02, homeS: 1.12, dwCb: 3, dwFb: 1.3, dwDm: 1.4, dwZone: .45, dwDist: 8, dwReach: 16, dwLine: .66, dwPow: 1.5, dwIc: 1, tendPow: .5, amT: .35, mfT: 1, longU: .66, longMf: 2, penW: .035, penF: .15, cv0: .95, cvS: 160, saveP: .36, conv: 1.6, crossXg: .7, icAll: 1, cbHead: 3, ifT: 1.6, twT: 1.4, cnB: .55, cnS: .45, cnC: .3, amArr: .35, ifIn: .4, blk0: .12, cvMax: 1.2, bdDf: 2.6, bdGk: .8, shDecay: .15, xgRep: 1.17, gDecay: 3.5, bkU: .7, recycle0: 2.2 };
 const PLM = 105, PWM = 68;
 const ENG_T = { pass: 2.6, carry: 2.4, drib: 2.6, shot: 2, cross: 3 };   // 액션 평균 시간(초). 공이 실제로 굴러가는 시간 ≈ 55~60분이 되게
 const lenM = (a, b) => { const dx = (a.x - b.x) * PLM, dy = (a.y - b.y) * PWM; return Math.sqrt(dx * dx + dy * dy); };
@@ -235,7 +235,12 @@ function newSim(H, A, opt = {}) {
       const L = lenM(c, q); if (L < 4 || L > 52) continue;
       pre.push([q, L, up(side, q.x) * 2.2 - L / 35 + Math.random() * .5]);
     }
-    if (pre.length > 5) { pre.sort((a, b) => b[2] - a[2]); pre.length = 5; }
+    if (pre.length > 5) {
+      pre.sort((a, b) => b[2] - a[2]);
+      // 뒤로 돌릴 길: 가장 가까운 수비수(센터백 우선)는 후보에 꼭 넣어요 (실제 빌드업처럼 수비 라인으로 공이 돌아와요)
+      let bk = null, bkL = 1e9; if (bu < ENGP.bkU) for (const z of pre) { if (z[0].role !== "df" || up(side, z[0].x) > bu + .02) continue; const s = z[1] / (z[0].p.sr === "cb" || !z[0].p.sr ? 1.3 : 1); if (s < bkL) { bkL = s; bk = z; } }
+      const top = pre.slice(0, 5); if (bk && !top.includes(bk)) top[4] = bk; pre.length = 0; pre.push(...top);
+    }
     for (const [q, L] of pre) {
       const qu = up(side, q.x);
       let lane = 99; const x0 = Math.min(c.x, q.x) - .03, x1 = Math.max(c.x, q.x) + .03, y0 = Math.min(c.y, q.y) - .045, y1 = Math.max(c.y, q.y) + .045;
@@ -249,7 +254,7 @@ function newSim(H, A, opt = {}) {
       let w = rwt(PASS_W, q.p, "p") * (q.role === "gk" ? .25 : q.role === "fw" ? ENGP.fwRecv : 1) * ps * ps * ps * Math.exp(fwd * K.prog * gs * (1 + stall[side] * .3)) * (1 + threatAt(qu, q.y) * K.thrW);
       if (sty === STYLES.pos) w *= Math.pow(ps, 1.5); else if (sty === STYLES.cnt) w *= Math.exp(fwd * 2);
       if (cross) w *= K.crossW;
-      if (fwd < -.03 && (q.role === "df" || q.role === "gk") && ndD < 5 && bu < .7) w *= K.recycle;   // 압박받으면 뒤로 돌려 다시 만들기
+      if (fwd < -.03 && (q.role === "df" || q.role === "gk") && bu < .7) w *= ndD < 5 ? K.recycle : K.recycle0;   // 압박받으면 뒤로 돌려 다시 만들기
       cand.push({ k: cross ? "cross" : "pass", q, w, ps: cross ? ps * .8 : ps, L, lane }); wsum += w;
     }
     if (!cand.length) return act({ k: "clear" }, c, nd, ndD, side, D, bu);

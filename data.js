@@ -4,7 +4,7 @@ if (typeof window.T !== "function") window.T = (ko, en) => (window.W2_LANG === "
 "use strict";
 
 /* 버전 표시: index.html의 data.js?v= 값을 그대로 써요 (배포 때 ?v=만 올리면 메뉴·오류 기록·랭킹 기록이 같이 바뀌어요) */
-const VERSION = "v" + (((document.currentScript && document.currentScript.src) || "").match(/[?&]v=([\d.]+)/) || [0, "2.7.9"])[1];
+const VERSION = "v" + (((document.currentScript && document.currentScript.src) || "").match(/[?&]v=([\d.]+)/) || [0, "2.8.0"])[1];
 
 const STATS = [
   { key: "sho", name: "슛", emoji: "⚽", desc: "결정력·마무리" },
