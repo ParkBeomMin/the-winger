@@ -415,7 +415,7 @@ function genIncidents(T, side) {
       if (Math.random() < .035 && m1 < b) inc.push({ min: randi(m1 + 1, b), side, p, kind: "yc2" });
     }
     if (Math.random() < CARD_P[p.r] * .025) inc.push({ min: randi(Math.max(a, 15), b), side, p, kind: "rc" });
-    const injP = p.id === "me" ? .01 * DF().inj * (S.cond < 35 ? 2 : 1) * (1 - ((S.gear && S.gear.shin) || 0) * .2) : .01;
+    const injP = p.id === "me" ? .01 * DF().inj * (S.cond < 35 ? 2 : 1) * (1 - ((S.gear && S.gear.shin) || 0) * .2) * (1 + (typeof tfx === "function" ? tfx("inj") : 0)) : .01;
     if (Math.random() < injP) inc.push({ min: randi(a, b), side, p, kind: "inj" });
   }
   return inc.sort((x, y) => x.min - y.min);
