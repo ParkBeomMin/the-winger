@@ -163,7 +163,7 @@ function achCheck(ctx = {}) {
     if (typeof track === "function") track("achievement", { id });
   }
   if (out.length) { achWr(ACH_KEY, got); if (Sfx.levelup) Sfx.levelup(); }
-  if (typeof titleCheck === "function") out.push(...titleCheck());
+  if (typeof titleCheck === "function") out.push(...titleCheck({ html: !!ctx.r }));
   return out;
 }
 function achToast(ctx) { const o = achCheck(ctx); o.forEach((m, i) => setTimeout(() => toast(m, 3200), i * 1800)); o.forEach((m) => addLog(m)); return o; }
@@ -208,11 +208,11 @@ const TITLES = [
   ["sniper", "⚽", ["골잡이", "Goal Hunter"], ["리그 한 시즌 20골", "20 league goals in a season"], () => (curS() && curS().g >= 20) || anySeason((s) => s.g >= 20)],
   ["hatmac", "🎩", ["해트트릭 머신", "Hat-trick Machine"], ["해트트릭 5번", "5 hat-tricks"], () => (S.career.hat || 0) >= 5],
   ["machine", "💥", ["득점 기계", "Goal Machine"], ["통산 200골", "200 career goals"], () => cG() >= 200],
-  ["wizard", "🪄", ["마법사", "The Wizard"], ["리그 한 시즌 15도움", "15 league assists in a season"], () => (curS() && curS().a >= 15) || anySeason((s) => s.a >= 15)],
-  ["maker", "🎯", ["플레이메이커", "Playmaker"], ["통산 100도움", "100 career assists"], () => cA() >= 100],
+  ["wizard", "🪄", ["마법사", "The Wizard"], ["리그 한 시즌 10도움", "10 league assists in a season"], () => (curS() && curS().a >= 10) || anySeason((s) => s.a >= 10)],
+  ["maker", "🎯", ["플레이메이커", "Playmaker"], ["통산 70도움", "70 career assists"], () => cA() >= 70],
   ["wall", "🧱", ["통곡의 벽", "The Great Wall"], ["한 시즌 무실점 12경기", "12 clean sheets in a season"], () => (meS().cs || 0) >= 12],
-  ["tackle", "✂️", ["태클 장인", "Tackle Master"], ["한 시즌 태클 성공 60번", "60 tackles won in a season"], () => (meS().tc || 0) >= 60 || anySeason((s) => (s.tc || 0) >= 60)],
-  ["dribble", "🏃", ["질주 본능", "Born to Run"], ["한 시즌 드리블 성공 60번", "60 dribbles in a season"], () => (meS().dc || 0) >= 60],
+  ["tackle", "✂️", ["태클 장인", "Tackle Master"], ["한 시즌 태클 성공 35번", "35 tackles won in a season"], () => (meS().tc || 0) >= 35 || anySeason((s) => (s.tc || 0) >= 35)],
+  ["dribble", "🏃", ["질주 본능", "Born to Run"], ["한 시즌 드리블 성공 45번", "45 dribbles in a season"], () => (meS().dc || 0) >= 45],
   ["biggame", "🌟", ["빅게임 플레이어", "Big Game Player"], ["대륙컵 통산 10골", "10 continental cup goals"], () => ssn().reduce((x, s) => x + ((s.cup && s.cup.g) || 0), 0) + ((S.pro && S.pro.cup && S.pro.cup.g) || 0) >= 10],
   ["ucl", "🏆", ["챔스의 사나이", "Mr. Champions"], ["챔피언스 컵 2번 우승", "Win the Champions Cup twice"], () => (S.career.trophies || []).filter((t) => t.endsWith(" " + CUPS.eu.name) && !t.includes(CUPS.as.name)).length >= 2],
   ["treble", "🥇", ["더블 크라운", "Double Crown"], ["한 시즌 리그와 대륙컵 동시 우승", "League and continental cup in one season"], () => { const t = S.career.trophies || []; const by = {}; for (const x of t) { const k = x.split(" ")[0]; (by[k] = by[k] || []).push(x); } return Object.values(by).some((a) => a.some((x) => /컵|Cup/.test(x)) && a.some((x) => !/컵|Cup/.test(x))); }],
@@ -232,9 +232,63 @@ const TITLES = [
   ["bad", "😈", ["악동", "Bad Boy"], ["한 시즌 퇴장 3번", "3 red cards in a season"], () => (meS().rc || 0) >= 3],
   ["fever", "🔥", ["피버 레전드", "Fever Legend"], ["피버 중에 발롱도르", "Win the Ballon d'Or during a Fever"], () => S.flags && S.flags.feverBallon],
 ];
+/* 칭호 효과: 달고 있는 칭호 하나만 적용돼요 (주간 보상보다 작게) */
+const TITLE_FX = {
+  sniper: { tr: { sho: .08 } }, wizard: { tr: { pas: .08 } }, dribble: { tr: { dri: .08 } }, tackle: { tr: { def: .08 } }, wall: { tr: { def: .08 } }, prodigy: { tr: { spd: .08 } },
+  biggame: { fame: .1 }, ucl: { fame: .1 }, wchero: { fame: .1 }, taeguk: { fame: .1 }, king: { fame: .1 },
+  machine: { money: .1 }, maker: { money: .1 }, treble: { money: .1 },
+  iron: { inj: -.25 }, oneclub: { trust: -.5 }, perfect: { trust: -.5 }, journey: { offer: 1 }, bottom: { offer: 1 },
+  rvkill: { rvRt: .2 }, rival: { rvRt: .2 }, beyond: { mast: .1 }, late: { mast: .1 }, fever: { fever: .2 },
+  bad: { fame: .15, trust: .5 }, hatmac: { goalFame: 1 },
+};
+let _tfxC = { id: null, t: 0, v: {} };
+function titleFx() { if (typeof S === "undefined" || !S || !S.title) return {}; const now = Date.now(); if (_tfxC.id === S.title && now - _tfxC.t < 2000) return _tfxC.v; const got = achRd(TITLE_KEY, {}); _tfxC = { id: S.title, t: now, v: got[S.title] ? (TITLE_FX[S.title] || {}) : {} }; return _tfxC.v; }
+const tfx = (k) => titleFx()[k] || 0;
+function titleFxText(id) {
+  const x = TITLE_FX[id] || {}, o = [];
+  if (x.tr) for (const [k, v] of Object.entries(x.tr)) o.push(T(`${STAT_NAME[k]} 훈련 +${Math.round(v * 100)}%`, `${STAT_NAME[k]} training +${Math.round(v * 100)}%`));
+  if (x.fame) o.push(T(`명성 +${Math.round(x.fame * 100)}%`, `Fame +${Math.round(x.fame * 100)}%`));
+  if (x.money) o.push(T(`수당 +${Math.round(x.money * 100)}%`, `Match fees +${Math.round(x.money * 100)}%`));
+  if (x.inj) o.push(T(`부상 위험 ${Math.round(x.inj * 100)}%`, `Injury risk ${Math.round(x.inj * 100)}%`));
+  if (x.trust < 0) o.push(T("감독 신뢰 하락 절반", "Coach trust losses halved"));
+  if (x.trust > 0) o.push(T(`감독 신뢰 하락 +${Math.round(x.trust * 100)}%`, `Coach trust losses +${Math.round(x.trust * 100)}%`));
+  if (x.offer) o.push(T(`이적 제안 +${x.offer}`, `Transfer offers +${x.offer}`));
+  if (x.rvRt) o.push(T(`라이벌전 평점 +${x.rvRt}`, `Rating +${x.rvRt} vs your rival`));
+  if (x.mast) o.push(T(`숙련 +${Math.round(x.mast * 100)}%`, `Mastery +${Math.round(x.mast * 100)}%`));
+  if (x.fever) o.push(T(`피버 효과 +${Math.round(x.fever * 100)}%`, `Fever bonuses +${Math.round(x.fever * 100)}%`));
+  if (x.goalFame) o.push(T(`골 넣은 경기 명성 +${x.goalFame}`, `+${x.goalFame} fame when you score`));
+  return o.join(" · ");
+}
+/* 못 딴 칭호의 진행도 [지금, 목표] */
+const maxSeason = (k, cur) => Math.max(cur || 0, ...ssn().map((s) => s[k] || 0));
+const TITLE_PROG = {
+  sniper: () => [maxSeason("g", curS() && curS().g), 20], hatmac: () => [S.career.hat || 0, 5], machine: () => [cG(), 200],
+  wizard: () => [maxSeason("a", curS() && curS().a), 10], maker: () => [cA(), 70], wall: () => [meS().cs || 0, 12],
+  tackle: () => [maxSeason("tc", meS().tc), 35], dribble: () => [meS().dc || 0, 45],
+  biggame: () => [ssn().reduce((x, s) => x + ((s.cup && s.cup.g) || 0), 0) + ((S.pro && S.pro.cup && S.pro.cup.g) || 0), 10],
+  ucl: () => [(S.career.trophies || []).filter((t) => t.endsWith(" " + CUPS.eu.name) && !t.includes(CUPS.as.name)).length, 2],
+  taeguk: () => [S.career.caps || 0, 50], journey: () => [new Set(S.career.clubs || []).size, 6], rvkill: () => [(S.h2h && S.h2h.w) || 0, 20],
+  oneclub: () => { const c = {}; ssn().forEach((x) => (c[x.club] = (c[x.club] || 0) + 1)); return [Math.max(0, ...Object.values(c)), 10]; },
+  rival: () => [ssn().filter((s) => s.ballon && s.ballon <= 3 && s.rv && s.rv.b && s.rv.b <= 3).length, 3], king: () => [S.career.ballon || 0, 3],
+  iron: () => [cApps(), 400], perfect: () => [S.career.goalsAll || 0, 5], beyond: () => [Object.values(S.trans || {}).filter((t) => t >= 3).length, 2], bad: () => [meS().rc || 0, 3],
+};
+const TITLE_NEW = ACH_PFX + "titles-new";
 function titleName(id) { const t = TITLES.find((x) => x[0] === id); return t ? `${t[1]} ${T(t[2][0], t[2][1])}` : ""; }
-function titleTag() { return S && S.title ? `<span class="ttl">${titleName(S.title)}</span>` : ""; }
-function titleCheck() {
+function titleTag() {
+  if (!S) return "";
+  const dot = localStorage.getItem(TITLE_NEW) ? `<i class="ttl-dot"></i>` : "";
+  if (S.title) return `<span class="ttl ttl-btn" data-ttl-open="1" role="button">${titleName(S.title)}${dot}</span>`;
+  const got = achRd(TITLE_KEY, {}), n = TITLES.filter((t) => got[t[0]]).length;
+  return `<span class="ttl ttl-btn ttl-none" data-ttl-open="1" role="button">🎖️ ${T("칭호", "Titles")} ${n}/${TITLES.length}${dot}</span>`;
+}
+/* 메인 칭호 칸 · 결과 화면 "달기" 버튼 */
+document.addEventListener("click", (ev) => {
+  const op = ev.target.closest && ev.target.closest("[data-ttl-open]");
+  if (op) { ev.stopPropagation(); openTitles(); return; }
+  const eq = ev.target.closest && ev.target.closest("[data-ttl-eq]");
+  if (eq && S) { S.title = eq.dataset.ttlEq; save(); eq.outerHTML = `<span class="ttl-eqd">${T("✅ 장착 중", "✅ Equipped")}</span>`; }
+});
+function titleCheck(opt = {}) {
   if (!S || !S.career) return [];
   const got = achRd(TITLE_KEY, {}), out = [];
   for (const [id, e, nm, , fn] of TITLES) {
@@ -243,17 +297,20 @@ function titleCheck() {
     if (!ok) continue;
     got[id] = kstDay();
     if (!S.title) S.title = id;
-    out.push(`🎖️ ${T("칭호 획득", "New title")}: ${e} ${T(nm[0], nm[1])}`);
+    localStorage.setItem(TITLE_NEW, "1");
+    out.push(`🎖️ ${T("칭호 획득", "New title")}: ${e} ${T(nm[0], nm[1])}${opt.html ? ` <small class="ttl-fx">${titleFxText(id)}</small> ${S.title === id ? `<span class="ttl-eqd">${T("✅ 장착 중", "✅ Equipped")}</span>` : `<button class="ttl-eq" data-ttl-eq="${id}">${T("달기", "Equip")}</button>`}` : ""}`);
     if (typeof track === "function") track("title", { id });
   }
   if (out.length) achWr(TITLE_KEY, got);
   return out;
 }
 function openTitles() {
+  localStorage.removeItem(TITLE_NEW);
   const got = achRd(TITLE_KEY, {}), n = TITLES.filter((t) => got[t[0]]).length;
-  const rows = TITLES.map(([id, e, nm, ds]) => `<button class="ach ttl-row ${got[id] ? "on" : ""} ${S && S.title === id ? "eq" : ""}" data-ttl="${got[id] ? id : ""}"><i>${got[id] ? e : "🔒"}</i><div><b>${T(nm[0], nm[1])}</b><small>${T(ds[0], ds[1])}</small></div><em>${S && S.title === id ? T("장착 중", "Equipped") : got[id] ? T("달기", "Equip") : ""}</em></button>`).join("");
+  const prog = (id) => { const f = TITLE_PROG[id]; if (!f || !S || !S.career) return ""; let v; try { v = f(); } catch { return ""; } const [c, t] = v; return `<span class="ttl-pg"><i style="width:${Math.min(100, Math.round(c / t * 100))}%"></i></span><small class="ttl-pn">${Math.min(c, t)} / ${t}</small>`; };
+  const rows = TITLES.map(([id, e, nm, ds]) => `<button class="ach ttl-row ${got[id] ? "on" : ""} ${S && S.title === id ? "eq" : ""}" data-ttl="${got[id] ? id : ""}"><i>${got[id] ? e : "🔒"}</i><div><b>${T(nm[0], nm[1])}</b><small>${T(ds[0], ds[1])}</small><small class="ttl-fx">✨ ${titleFxText(id)}</small>${got[id] ? "" : prog(id)}</div><em>${S && S.title === id ? T("장착 중", "Equipped") : got[id] ? T("달기", "Equip") : ""}</em></button>`).join("");
   modal({ title: `🎖️ ${T("칭호", "Titles")} ${n}/${TITLES.length}`, wide: true,
-    html: `<p class="small">${T("열린 칭호를 눌러 내 선수에게 달아요. 메인 화면과 명예의 전당에 보여요. 칭호는 기기에 남아서 새 선수도 쓸 수 있어요.", "Tap an unlocked title to equip it. It shows on the main screen and in the Hall of Fame. Titles stay on this device for future players.")}</p><div class="ach-list">${rows}</div>`,
+    html: `<p class="small">${T("열린 칭호를 눌러 내 선수에게 달아요. 달고 있는 칭호 하나의 효과(✨)가 적용돼요. 메인 화면과 명예의 전당에 보이고, 칭호는 기기에 남아서 새 선수도 쓸 수 있어요.", "Tap an unlocked title to equip it. Only the equipped title's effect (✨) applies. It shows on the main screen and in the Hall of Fame, and titles stay on this device for future players.")}</p><div class="ach-list">${rows}</div>`,
     buttons: [{ label: T("칭호 떼기", "Remove title"), value: "off" }, { label: T("닫기", "Close"), value: 1, cls: "btn-primary" }] }).then((v) => { if (v === "off" && S) { S.title = null; save(); renderMain(); } });
   setTimeout(() => document.querySelectorAll("#modal [data-ttl]").forEach((b) => b.onclick = () => { if (!b.dataset.ttl || !S) return; S.title = b.dataset.ttl; save(); if (typeof renderMain === "function" && document.getElementById("scr-main").classList.contains("active")) renderMain(); openTitles(); }), 0);
 }

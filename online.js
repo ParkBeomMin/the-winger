@@ -60,7 +60,7 @@ function feverLive() {
   return { ...all[0], eff, more: all.length - 1, to: Math.min(...all.map((e) => e.ocTo)), from: all[0].ocFrom };
 }
 /* 게임 로직이 부르는 값: 효과가 없으면 0 */
-function F(k) { const e = feverLive(); return e && e.eff[k] ? e.eff[k] : 0; }
+function F(k) { const e = feverLive(); return e && e.eff[k] ? e.eff[k] * (1 + (typeof tfx === "function" ? tfx("fever") : 0)) : 0; }
 const feverEffText = (e) => Object.keys(e.eff).map((k) => k === "rate" ? `${FEVER_LABEL[k]} +${e.eff[k].toFixed(1)}` : `${FEVER_LABEL[k]} +${Math.round(e.eff[k] * 100)}%`).join(" · ");
 function leftText(to) {
   let s = Math.max(0, Math.floor((to - Date.now()) / 1000));

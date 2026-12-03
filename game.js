@@ -299,7 +299,7 @@ function ageMul() {
 function trainGain(k, range = false) {
   const base = talentMul(S.talent[k]) * (S.phase === "youth" ? ORIGINS[S.origin].mul[k] : 1 + (ORIGINS[S.origin].mul[k] - 1) * .5)
     * ageMul() * (1 + S.gear.trainer * .1 + G("gps") * .06) * (S.cond >= 50 ? 1 : S.cond >= 25 ? .8 : .6) * (S.buff || 1)
-    * DF().train * (S.phase === "pro" ? .65 : 1) * (1 + (typeof F === "function" ? F("train") : 0));
+    * DF().train * (S.phase === "pro" ? .65 : 1) * (1 + (typeof F === "function" ? F("train") : 0)) * (1 + ((typeof titleFx === "function" && titleFx().tr && titleFx().tr[k]) || 0));
   const v = S.stats[k], dim = v >= 95 ? .25 : v >= 88 ? .4 : v >= 80 ? .6 : v >= 72 ? .85 : 1;
   // 한 능력치만 너무 앞서 나가면 잘 안 늘어요 (기초가 받쳐줘야 해요)
   const rel = v - ovrOf(S.stats, S.pos), relDim = rel > 25 ? .3 : rel > 15 ? .6 : 1;
@@ -487,7 +487,7 @@ function applyAction(a, btn) {
     S.lastAct = { key: k, txt: `${em} ${STAT_NAME[k]} +${(S.stats[k] - before).toFixed(1)} → ${Math.round(S.stats[k])}${used}` };
     floatFx(btn, `${STAT_NAME[k]} +${(S.stats[k] - before).toFixed(1)}`);
   }
-  if (risk && Math.random() * 100 < risk * (1 - G("shin") * .2)) {
+  if (risk && Math.random() * 100 < risk * (1 - G("shin") * .2) * (1 + (typeof tfx === "function" ? tfx("inj") : 0))) {
     S.injured = randi(1, 2);
     S.cond = clamp(S.cond - 10, 0, 100);
     addLog(`🤕 무리한 훈련으로 부상! ${S.injured}턴 동안 재활만 할 수 있어요.`);
@@ -836,7 +836,8 @@ function applyMatch(r, opts = {}) {
   }
   const f = Math.round(fameDelta(r, prestige) * ORIGINS[S.origin].fame * (S.phase === "youth" ? .6 : .6 + prestige * .2) * (opts.big || 1));
   const fb = typeof F === "function" ? F("fame") : 0;
-  const f2 = f > 0 && fb ? Math.round(f * (1 + fb)) : f;
+  const tf = (typeof tfx === "function" ? tfx("fame") : 0), gF = r.goals > 0 ? (typeof tfx === "function" ? tfx("goalFame") : 0) : 0;
+  const f2 = (f > 0 && (fb || tf) ? Math.round(f * (1 + fb + tf)) : f) + gF;
   S.fame = Math.max(0, S.fame + f2);
   lines.push(`⭐ 명성 ${f2 >= 0 ? "+" : ""}${f2}${f2 !== f ? " 🎉" : ""}`);
   if (r.mom && S.phase === "pro") addMast(mainStatOf(S.pos), 2);
@@ -1044,7 +1045,7 @@ function offerList(score, opts = {}) {
     if (str <= HI && str >= LO) out.push({ league: lg.id, club: c[0], str, kit: [c[2], c[3]] });
   }
   out.sort((a, b) => b.str - a.str);
-  const n = opts.agent ? 4 : 3;
+  const n = (opts.agent ? 4 : 3) + (opts.transfer ? (typeof tfx === "function" ? tfx("offer") : 0) : 0);
   const list = out.slice(0, n - 1);
   const rest = out.slice(n - 1);
   if (rest.length) list.push(pick(rest));
@@ -1203,12 +1204,18 @@ function initSeason(first) {
   for (const [k, c] of Object.entries(S.cups)) if (c.teams.includes(S.pro.club)) news(`${CUPS[k].emoji} ${S.pro.club}, 이번 시즌 ${CUPS[k].name} 출전!`);
 }
 function rvS() { const p = W && W.p.rv; return p ? { g: p.s.g, a: p.s.a, ap: p.s.ap, avg: pAvg(p) } : { g: 0, a: 0, ap: 0, avg: 0 }; }
+/* 칭호 효과: 라이벌을 만난 경기 내 평점 + */
+function titleRvBoost(r, res) {
+  const b = (typeof tfx === "function" ? tfx("rvRt") : 0); if (!b || !r || !r.played || r.rating == null) return;
+  r.rating = Math.min(10, Math.round((r.rating + b) * 10) / 10);
+  if (res && res.ratings) for (const [p] of res.ratings) if (p.id === "me") res.ratings.set(p, r.rating);
+}
 function recordMine(r, kind, lgPay) {
   const P = S.pro;
   if (!r.played) return null;
   if (kind === "league") { P.s.apps++; if (r.mins === 90 || r.starter) P.s.starts++; P.s.g += r.goals; P.s.a += r.assists; P.s.ratings.push(r.rating); if (r.mom) P.s.mom++; }
   else { P.cup.ap++; P.cup.g += r.goals; P.cup.a += r.assists; }
-  const pay = Math.round((salaryOf(P.league) * ((r.mins >= 60 ? 1 : .7) + (r.goals + r.assists) * .15) + (r.mom ? lgPay * .5 : 0)) * (1 + (typeof F === "function" ? F("money") : 0)));
+  const pay = Math.round((salaryOf(P.league) * ((r.mins >= 60 ? 1 : .7) + (r.goals + r.assists) * .15) + (r.mom ? lgPay * .5 : 0)) * (1 + (typeof F === "function" ? F("money") : 0) + (typeof tfx === "function" ? tfx("money") : 0)));
   S.money += pay;
   return pay;
 }
@@ -1228,6 +1235,7 @@ async function proRound(quick = false) {
     mine, opp: oppT, mySide: isHome ? "home" : "away", race: spotRace(P.club), forceQuick: quick,
   });
   r.starter = starter;
+  if (rvOpp) titleRvBoost(r, res);
   const [h, a] = isHome ? [P.club, opp] : [opp, P.club];
   credit(res, "league", P.league, h, a);
   simRoundRest(round, P.club);
@@ -1316,6 +1324,7 @@ async function runCups(roundDone, quick) {
         const { win, pk } = cupResolve(key, h, a, res, so);
         winners.push(win);
         const rvOpp = [...oppT.xi].some((p) => p.id === "rv");
+        if (rvOpp) titleRvBoost(r, res);
         const lines = applyMatch(r, { rival: rvOpp, prestige: 3, big: 1.5 });
         recordMine(r, "cup", LEAGUES[S.pro.league].pay);
         const iWon = win === S.pro.club;
@@ -1543,7 +1552,7 @@ async function seasonEnd() {
   S.career.awardScore = (S.career.awardScore || 0) + awards.reduce((x, a) => x + a.w, 0);
   S.career.peakOvr = Math.max(S.career.peakOvr, OVR());
   S.career.seasons.push({ season: P.season, age: S.age, club: P.club, league: P.league, rank, apps: P.s.apps, starts: P.s.starts, g: P.s.g, a: P.s.a, cup: { ...P.cup }, avg: Math.round(myAvg * 100) / 100, awards: awards.map((a) => a.name), ovr: OVR(), gpm: Math.round(Object.values(S.lgs[P.league].table).reduce((s, t) => s + t.gf, 0) / Math.max(1, Object.values(S.lgs[P.league].table).reduce((s, t) => s + t.p, 0)) * 200) / 100, lgTop: LEAGUES.map((l) => { const t = topBy(l.id, "g", 1)[0]; return t ? t.s.g : 0; }), rv: { club: rvp.c, g: rs.g, a: rs.a, avg: Math.round(rs.avg * 100) / 100, b: rvB }, ballon: myB, pp: passPct(W.p.me.s), kp: W.p.me.s.kp || 0, tc: W.p.me.s.tc || 0, ic: W.p.me.s.ic || 0, cl: W.p.me.s.cl || 0, bk: W.p.me.s.bk || 0, cs: W.p.me.s.cs || 0, sv: W.p.me.s.sv || 0, xg: Math.round((W.p.me.s.xg || 0) / 10) / 10 });
-  const fameGain = awards.reduce((x, a) => x + Math.round(a.w / 2), 0) + (rank <= 3 ? 6 : 0);
+  const fameGain = Math.round((awards.reduce((x, a) => x + Math.round(a.w / 2), 0) + (rank <= 3 ? 6 : 0)) * (1 + (typeof tfx === "function" ? tfx("fame") : 0)));
   if (typeof track === "function") track("season_end", { season: P.season, age: S.age, tier: lg.tier, rank, goals: P.s.g, assists: P.s.a, ballon: myB || 0, ovr: OVR() });
   S.fame += fameGain;
   const prize = rank === 1 ? lg.pay * 6 : 0;

@@ -215,6 +215,7 @@ function syncTrust() {
 function addTrust(v, why) {
   if (S.trust == null) S.trust = 50;
   const before = S.trust;
+  if (v < 0) v *= 1 + (typeof tfx === "function" ? tfx("trust") : 0);   // 칭호 효과: 신뢰 하락 절반(원클럽맨·완벽주의자) / 더 크게(악동)
   S.trust = clamp(Math.round(S.trust + v), 0, 100);
   return S.trust !== before ? `👔 감독 신뢰 ${v > 0 ? "+" : ""}${S.trust - before}${why ? ` (${why})` : ""}` : null;
 }
@@ -360,7 +361,7 @@ function awakeNotify(out, k, E) {
   return out;
 }
 function addMast(k, n, E = S) {
-  if (E === S && typeof F === "function" && F("mast")) { const x = n * (1 + F("mast")); n = Math.floor(x) + (Math.random() < x % 1 ? 1 : 0); }
+  if (E === S) { const mb = (typeof F === "function" ? F("mast") : 0) + (typeof tfx === "function" ? tfx("mast") : 0); if (mb) { const x = n * (1 + mb); n = Math.floor(x) + (Math.random() < x % 1 ? 1 : 0); } }
   if (!E.mast) E.mast = {};
   if (!E.trans) E.trans = {};
   const out = [];
