@@ -800,6 +800,7 @@ function worldOffseason() {
     }
   }
   clubMomentum();
+  clubFinance();
   for (const name in W.c) anchorClub(name, .5);
   for (const lg of LEAGUES) {
     const tbl = S.lgs[lg.id] && S.lgs[lg.id].table && Object.values(S.lgs[lg.id].table)[0].p ? sortedTable(lg.id).map((x) => x[0]) : null;
@@ -824,6 +825,37 @@ function worldOffseason() {
  *  · 원래 전력 쪽으로 조금씩 돌아가요(평균 회귀) → 한 팀이 끝없이 강해지지 않게
  *  · 투자·리빌딩: 리그마다 랜덤으로 한두 팀이 크게 오르거나 내려가요(뉴스)
  *  · 원래 전력(data.js) ±BASE_SWING 안에서만 */
+/* 💰 구단 자금 (억 단위): 이적료는 판 구단 자금으로 들어가고 산 구단 자금에서 빠져요.
+ *  · 시즌마다 리그 수입으로 기본 자금(리그 수당 × FUND.base)까지만 채워져요 (수입만으로는 넘치지 않게)
+ *  · 기본 자금을 넘는 돈(=이적료 수입)은 다음 오프시즌에 전력 보강에 써요 → 스타를 판 팀은 그 돈으로 강해져요
+ *  · 빚이 많으면(기본 자금의 -FUND.debt배 아래) 영입을 못 하고 전력이 조금 떨어져요 */
+const FUND = { base: .8, refill: .4, spend: .7, k: 1.2, maxUp: 4.5, debt: .6 };
+function clubFund(name) {
+  const C = W && W.c[name]; if (!C) return 0;
+  if (C.fund == null) C.fund = Math.round(LEAGUES[C.l].pay * FUND.base * Math.pow(Math.max(40, C.base) / 70, 2));
+  return C.fund;
+}
+function payFee(buyer, seller, fee) {
+  if (!fee) return;
+  if (buyer && W.c[buyer]) { clubFund(buyer); W.c[buyer].fund = Math.round(W.c[buyer].fund - fee); }
+  if (seller && W.c[seller]) { clubFund(seller); W.c[seller].fund = Math.round(W.c[seller].fund + fee); W.c[seller].sold = (W.c[seller].sold || 0) + fee; }
+}
+function clubFinance() {
+  for (const lg of LEAGUES) for (const c of lg.clubs) {
+    const name = c[0], C = W.c[name]; if (!C) continue;
+    const pay = LEAGUES[C.l].pay, target = Math.round(pay * FUND.base * Math.pow(Math.max(40, (CLUB_T[name] || [0, C.base])[1]) / 70, 2));
+    let f = clubFund(name);
+    if (f < target) f = Math.min(target, f + pay * FUND.refill);           // 리그 수입은 기본 자금까지만
+    else if (f > target * 1.15) {                                          // 이적료 수입이 남았으면 전력 보강
+      const spend = (f - target) * FUND.spend, d = shiftBase(name, Math.min(FUND.maxUp, spend / pay * FUND.k));
+      f -= spend;
+      if (d >= 1 && lg.div !== 2) news(T(`💰 ${name}, 이적료 수입 ${fmtMV(Math.round(spend))}으로 전력 보강 (전력 +${d.toFixed(1)})`, `💰 ${name} reinvest ${fmtMV(Math.round(spend))} of transfer income (+${d.toFixed(1)})`));
+    }
+    if (f < -target * FUND.debt) { const d = shiftBase(name, -1); if (d < -.5 && lg.div !== 2 && Math.random() < .5) news(T(`💸 ${name}, 재정난으로 주축 정리 (전력 ${d.toFixed(1)})`, `💸 ${name} cut costs (${d.toFixed(1)})`)); }
+    C.fund = Math.round(f); C.sold = 0;
+  }
+}
+const canAfford = (club, fee) => clubFund(club) - fee >= -LEAGUES[W.c[club].l].pay * FUND.base * FUND.debt;
 const MOM_W = [.3, .15, -.15, -.3], BASE_REV = .2, BASE_SWING = 7, INV_P = .8, INV_UP = [2.5, 4.5], INV_DN = [2, 4];
 function shiftBase(club, d) {
   const C = W.c[club]; if (!C) return 0;
@@ -842,10 +874,6 @@ function clubMomentum() {
       shiftBase(club, res + (o - W.c[club].base) * BASE_REV);
     });
     // 투자(중하위 팀) 한 팀, 리빌딩(상위 절반 팀) 한 팀, 각각 INV_P 확률
-    if (Math.random() < INV_P) {
-      const club = pick(tbl.slice(Math.floor(n / 3))), d = shiftBase(club, rand(INV_UP[0], INV_UP[1]));
-      if (d > .5 && lg.div !== 2) news(T(`📈 ${club}, 대규모 투자로 전력 보강 (전력 +${d.toFixed(1)})`, `📈 ${club} invest big to strengthen the squad (+${d.toFixed(1)})`));
-    }
     if (Math.random() < INV_P) {
       const club = pick(tbl.slice(0, Math.ceil(n / 2))), d = shiftBase(club, -rand(INV_DN[0], INV_DN[1]));
       if (d < -.5 && lg.div !== 2) news(T(`📉 ${club}, 주축 세대교체로 리빌딩 (전력 ${d.toFixed(1)})`, `📉 ${club} rebuild as a generation moves on (${d.toFixed(1)})`));
@@ -872,9 +900,11 @@ function aiTransfers() {
   const inCount = {};
   for (const [p, dest] of moves.slice(0, 40)) {
     if (!W.p[p.id] || p.c === dest.name) continue;
-    if ((inCount[dest.name] = (inCount[dest.name] || 0) + 1) > 2) continue;   // 한 클럽은 한 번에 2명까지만 영입해요
     const from = p.c, fee = marketValue(p);
-    moveToClub(p.id, dest.name);
+    if (!canAfford(dest.name, fee)) continue;   // 돈이 모자라면 못 사요
+    if ((inCount[dest.name] = (inCount[dest.name] || 0) + 1) > 2) continue;   // 한 클럽은 한 번에 2명까지만 영입해요
+    const back = moveToClub(p.id, dest.name);
+    payFee(dest.name, from, Math.max(0, fee - (back ? Math.round(marketValue(back) * .5) : 0)));   // 밀려난 선수가 반대로 가면 그 몫은 빼요
     if (shown < 10 && (p.o >= 76 || dest.tier === 3)) { news(`🔁 ${p.n}(${NATIONS[p.nat].flag}) ${from} → ${dest.name}, transfer fee ${fmtMV(fee)}`); shown++; }
   }
 }

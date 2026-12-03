@@ -249,6 +249,19 @@ async function negotiate(o, title) {
   toast(`✍️ ${msg}`, 2800);
   return S.contract;
 }
+/* ✍️ 계약금: 이적료의 1% (에이전트 레벨마다 +0.25%p), 자유 이적은 시장가치의 0.5%. 새 계약 한 시즌 수당의 1.5배까지 */
+const fmtFund = (v) => (v < 0 ? "−" : "") + fmtMV(Math.abs(Math.round(v)));
+function signBonus(fee, free, ct) {
+  if (!fee) return 0;
+  const rate = free ? .005 : .01 + G("agent") * .0025, sal = (ct && ct.sal) || 0;
+  const b = Math.round(Math.min(fee * 10000 * rate, sal * ROUNDS * 1.5));
+  if (b <= 0) return 0;
+  S.money += b;
+  const pct = (rate * 100).toFixed(rate * 100 % 1 ? 2 : 0) + "%";
+  addLog(T(`💰 계약금 +${fmtMoney(b)} (${free ? "자유 이적" : "이적료 " + fmtMV(fee)}의 ${pct})`, `💰 Signing bonus +${fmtMoney(b)} (${pct} of ${free ? "market value" : "the fee"})`));
+  toast(T(`💰 계약금 +${fmtMoney(b)}`, `💰 Signing bonus +${fmtMoney(b)}`), 2600);
+  return b;
+}
 /* 계약 중 다른 구단 제안을 받아들이면 지금 구단이 동의해야 해요 */
 function releaseChance(o) {
   const c = S.contract;
