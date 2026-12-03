@@ -1068,7 +1068,7 @@ function formationHTML(club, xi) {
 }
 function salaryOf(lg) { const c = S.contract; return c && S.pro && c.club === S.pro.club ? c.sal : Math.round(LEAGUES[lg].pay * Math.pow(OVR() / 65, 2)); }
 function rivalPickClub() {
-  const rv = S.rival, o = ROVR() + Math.min(3, rv.career.trophies);
+  const rv = S.rival, o = ROVR() + Math.min(3, rv.career.trophies), rvFrom = rv.club;
   let best = null;
   for (const lg of LEAGUES) for (const c of lg.clubs) {
     if (S.pro && c[0] === S.pro.club && Math.random() < .5) continue;
@@ -1079,6 +1079,7 @@ function rivalPickClub() {
   if (!best) { const l = LEAGUES[pick([0, 1])]; const w = [...l.clubs].sort((a, b) => a[1] - b[1])[0]; best = { league: l.id, club: w[0] }; }
   rv.league = best.league; rv.club = best.club;
   moveToClub("rv", best.club);
+  if (rvFrom && rvFrom !== best.club && W.p.rv) payFee(best.club, rvFrom, marketValue(W.p.rv));
 }
 function ensureWorld() {
   if (S.world && S.world.p && S.world.p.me && S.world.p.me.cs) { W = S.world; if (ensureDiv2()) save(); ensureCoaches(); return; }
@@ -1162,7 +1163,7 @@ function offerScreen({ title, hint, offers, stay }) {
       const cup = Object.entries(S.cups || {}).find(([, c]) => c.teams.includes(o.club));
       return `<button class="offer" data-i="${i}"><div class="crest-big">${crestHTML(o.club, 54)}</div>
         <div class="of-mid"><b>${esc(o.club)}</b><span>${LEAGUES[o.league].flag} ${LEAGUES[o.league].name} · 전력 ${Math.round(o.str)} · 순위 ${prevRank}</span>
-        <span>선발 가능성 <em class="${p >= 60 ? "up" : p < 35 ? "dn" : ""}">${p}%</em> · 수당 약 ${fmtMoney(baseSalary(o.league, o.str))}</span>
+        <span>선발 가능성 <em class="${p >= 60 ? "up" : p < 35 ? "dn" : ""}">${p}%</em> · 수당 약 ${fmtMoney(baseSalary(o.league, o.str))} · 💰 ${T("구단 자금", "Club funds")} ${fmtFund(clubFund(o.club))}</span>
         ${S.contract && S.pro && S.phase === "pro" && S.contract.club === S.pro.club && S.contract.years > 0 && o.club !== S.pro.club ? `<span>✍️ ${esc(S.pro.club)} 이적 동의 확률 <em class="${releaseChance(o) >= .6 ? "up" : releaseChance(o) < .35 ? "dn" : ""}">${Math.round(releaseChance(o) * 100)}%</em></span>` : ""}
         <span class="coach">${coachLine(o.club)}${FORMS[formOf(o.club)].roles.includes(S.pos) ? "" : ` · ⚠️ ${ROLE_KO[S.pos]} 자리 없음`}</span>
         <span class="race">${ROLE_KO[S.pos]} 경쟁: ${others.slice(0, 3).map((x) => `${esc(x.n)}${x.id === "rv" ? "⚔️" : ""} ${Math.round(pOvr(x))}`).join(" · ")}</span>
@@ -1737,8 +1738,10 @@ async function offseason() {
   }
   if (choice) {
     const from = P.club, fee = marketValue(W.p.me), paid = !free ? ` (이적료 ${fmtMV(fee)})` : " (자유 이적)";
-    joinClub(choice); addLog(`💼 ${LEAGUES[choice.league].flag} ${choice.club}로 이적!${paid}`); news(`🔁 ${S.name}, ${from} → ${choice.club} 이적${paid}`); S.fame += 5;
-    await negotiate(choice, `✍️ ${esc(choice.club)} 입단 협상`);
+    if (!free) payFee(choice.club, from, fee);
+    joinClub(choice); addLog(`💼 ${LEAGUES[choice.league].flag} ${choice.club}로 이적!${paid}`); news(`🔁 ${S.name}, ${from} → ${choice.club} 이적${paid}` + (!free ? T(` · 이적료는 ${from} 구단 자금으로`, ` · fee goes to ${from}`) : "")); S.fame += 5;
+    const ctN = await negotiate(choice, `✍️ ${esc(choice.club)} 입단 협상`);
+    signBonus(fee, free, ctN);
     pushSig("newclub");
   } else if (free) await negotiate({ league: P.league, club: P.club, str: clubStr(P.league, P.club) }, `✍️ ${esc(P.club)} 재계약 협상`);
   S.flags.wantMove = false; S.flags.renewWill = false;
@@ -1794,7 +1797,7 @@ function openSquad(club = S.pro.club) {
   const race = club === S.pro.club ? spotRace(club) : null;
   modal({
     title: `${crestHTML(club, 30)} ${esc(club)}`, wide: true,
-    html: `<p class="small coach">${coachLine(club)}</p>${formationHTML(club, xi)}${race ? `<p class="small">${race.slots ? `${ROLE_KO[S.pos]} ${race.slots}자리` : `⚠️ ${race.form}엔 ${ROLE_KO[S.pos]} 자리가 없어요`} · 선발 가능성 <b>${Math.round(race.p * 100)}%</b>${race.kth ? ` · 넘어야 할 상대 <b>${esc(race.kth.n)} ${Math.round(pOvr(race.kth))}</b>` : ""}</p>` : `<p class="small">${LEAGUES[W.c[club].l].flag} ${LEAGUES[W.c[club].l].name} ${rankOf(club)}위</p>`}
+    html: `<p class="small coach">${coachLine(club)} · 💰 ${T("구단 자금", "Club funds")} ${fmtFund(clubFund(club))}</p>${formationHTML(club, xi)}${race ? `<p class="small">${race.slots ? `${ROLE_KO[S.pos]} ${race.slots}자리` : `⚠️ ${race.form}엔 ${ROLE_KO[S.pos]} 자리가 없어요`} · 선발 가능성 <b>${Math.round(race.p * 100)}%</b>${race.kth ? ` · 넘어야 할 상대 <b>${esc(race.kth.n)} ${Math.round(pOvr(race.kth))}</b>` : ""}</p>` : `<p class="small">${LEAGUES[W.c[club].l].flag} ${LEAGUES[W.c[club].l].name} ${rankOf(club)}위</p>`}
       <table class="tbl"><tr><th>자리</th><th>선수</th><th>나이</th><th>능력</th><th>경기</th><th>⚽</th><th>🅰️</th><th>평점</th></tr>${ps.map((p) =>
         `<tr class="${p.id === "me" ? "me" : p.id === "rv" ? "rv" : ""}"><td>${ROLE_KO[p.r]}${xi.includes(p) ? (xi.roles[xi.indexOf(p)] !== p.r ? `→${ROLE_KO[xi.roles[xi.indexOf(p)]]}` : subOk(p) ? `<small>·${SUB_SHORT[p.sr]}</small>` : "") : " <small>후보</small>"}</td><td><small>${p.id === "me" ? S.look.number : p.id === "rv" ? S.rival.look.number : p.no || ""}</small> ${NATIONS[p.nat].flag}<a class="pl" data-pid="${p.id}">${esc(p.n)}</a>${p.inj > 0 ? " 🚑" : ""}</td><td>${ageOf(p)}</td><td><b>${Math.round(pOvr(p))}</b></td><td>${p.s.ap}</td><td>${p.s.g}</td><td>${p.s.a}</td><td>${p.s.ap ? pAvg(p).toFixed(1) : "-"}</td></tr>`).join("")}</table>`,
     buttons: [{ label: "닫기", value: 1, cls: "btn-primary" }],
