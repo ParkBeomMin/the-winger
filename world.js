@@ -491,10 +491,10 @@ function genMatch(H, A) {
 }
 /* 슈팅 결과 — 블록(수비 vs 드리블) → 득점 확률(xg × 슈팅 vs 키퍼) */
 function blockP(ev) { return clamp(.12 + (eff(ev.df, "def") - eff(ev.sh, "dri")) / 160, .03, .3); }
-function goalP(ev, bonus = 0) { return clamp((ev.xg + bonus) * (.75 + (eff(ev.sh, "sho") - eff(ev.gk, "def") * .92) / 70), .02, .85); }
+function goalP(ev, bonus = 0) { if (!ev.pen && typeof goalPSim === "function" && typeof ENG5 !== "undefined" && ENG5.on) return goalPSim(ev, bonus); return clamp((ev.xg + bonus) * (.75 + (eff(ev.sh, "sho") - eff(ev.gk, "def") * .92) / 70), .02, .85); }
 function rollShot(ev, bonus = 0, noBlock = false) {
   if (!noBlock && Math.random() < blockP(ev)) return "block";
-  return Math.random() < goalP(ev, bonus) ? "goal" : Math.random() < .6 ? "save" : "miss";
+  return Math.random() < goalP(ev, bonus) ? "goal" : Math.random() < (typeof ENGP !== "undefined" && ENGP.saveP ? ENGP.saveP : .6) ? "save" : "miss";
 }
 /* 내 승부처를 자동으로 풀 때 — AI와 같은 확률 */
 function autoMoment(ev) {

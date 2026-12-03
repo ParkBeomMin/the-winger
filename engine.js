@@ -8,9 +8,9 @@
  *  · 모든 경기(AI끼리 포함)가 같은 엔진. 경기 하나에 1~3ms 정도라 폰에서도 라운드 전체를 금방 돌려요 */
 const ENG5 = { on: true };
 /* 역할별 평점 보정: v5 기록 분포가 예전과 달라서 역할 평균 평점을 예전 수준에 맞춰요 */
-const RT_ADJ = { "df:cb": .12, "df:fb": .04, "df:wb": .13, "fw:ss": -.5, "fw:tg": -.49, gk: -.58, "mf:am": -.74, "mf:cm": -.33, "mf:dm": -.22, "wg:if": -.42, "wg:tw": -.29, df: 0, mf: -.3, wg: -.35, fw: -.45 };
+const RT_ADJ = { "df:cb": .14, "df:fb": .18, "df:wb": .38, "fw:ss": -.45, "fw:tg": -.4, gk: -.44, "mf:am": -.74, "mf:cm": -.26, "mf:dm": -.24, "wg:if": -.34, "wg:tw": -.18, df: 0, mf: -.3, wg: -.35, fw: -.45 };
 /* 조정값 (시뮬로 맞춘 값) */
-const ENGP = { shotMin: .055, shotK: 4.5, longShot: .06, clearP: .35, contestD: 4.2, dribP: .12, carryP: .08, dribS: 80, passS: 150, densP: .12, safeExp: 3, prog: 2, thrW: 3, crossW: 1, tackleP: .011, passT: 2.05, dead: 1.6, mk1: .65, mk2: .2, mk3: .12, pgMid: 3.5, pgHigh: 3, icP: .5, clrP: .6, passB: .86, defS: 150, recycle: 2.2, conv: 1, fwMax: .88, leadDamp: .45, spaceM: 1.8, spaceP: .06, fwRecv: .7, arrive: 1.2, homeP: .02, homeS: 1.12, dwCb: 3, dwFb: 1.3, dwDm: 1.4, dwZone: .45, dwDist: 8, dwReach: 16, dwLine: .66, dwPow: 1.5, dwIc: 1 };
+const ENGP = { shotMin: .055, shotK: 4.5, longShot: .06, clearP: .35, contestD: 4.2, dribP: .09, carryP: .08, dribS: 80, passS: 150, densP: .12, safeExp: 3, prog: 2, thrW: 3, crossW: 1, tackleP: .011, passT: 2.05, dead: 1.6, mk1: .65, mk2: .2, mk3: .12, pgMid: 3.5, pgHigh: 3, icP: .5, clrP: .6, passB: .86, defS: 150, recycle: 2.2, fwMax: .88, leadDamp: .45, spaceM: 1.8, spaceP: .06, fwRecv: .7, arrive: 1.2, homeP: .02, homeS: 1.12, dwCb: 3, dwFb: 1.3, dwDm: 1.4, dwZone: .45, dwDist: 8, dwReach: 16, dwLine: .66, dwPow: 1.5, dwIc: 1, tendPow: .5, amT: .35, mfT: 1, longU: .66, longMf: 2, penW: .035, penF: .15, cv0: .95, cvS: 160, saveP: .36, conv: 1.45, crossXg: .7, icAll: 1, cbHead: 3, ifT: 1.6, twT: 1.4, cnB: .55, cnS: .45, cnC: .3, amArr: .35, ifIn: .4, blk0: .12, cvMax: 1.2, bdDf: 2.6, bdGk: .8, shDecay: .15, xgRep: 1.17, gDecay: 3.5 };
 const PLM = 105, PWM = 68;
 const ENG_T = { pass: 2.6, carry: 2.4, drib: 2.6, shot: 2, cross: 3 };   // 액션 평균 시간(초). 공이 실제로 굴러가는 시간 ≈ 55~60분이 되게
 const lenM = (a, b) => { const dx = (a.x - b.x) * PLM, dy = (a.y - b.y) * PWM; return Math.sqrt(dx * dx + dy * dy); };
@@ -31,6 +31,12 @@ function xgAt(u, y) {
 /* 이 위치에서 공을 가지면 얼마나 위험한가 (패스 선택용 '위협도') */
 function threatAt(u, y) { return .004 + (u > .6 ? xgAt(u, y) * .9 : .005) + Math.max(0, u - .35) * .05; }
 
+/* 골 확률 (AI 경기·내 승부처 자동 판정 공통). 기록용 xG는 실제 득점과 평균이 맞게 xgRep배로 보여줘요 */
+function goalPSim(ev, bonus = 0) {
+  const sk = ev.head ? eff(ev.sh, "sho") * .45 + eff(ev.sh, "def") * .35 + eff(ev.sh, "sta") * .2 : eff(ev.sh, "sho");
+  const f = clamp(ENGP.cv0 + (sk - eff(ev.gk, "def") * .92) / ENGP.cvS, .55, ENGP.cvMax);
+  return clamp((ev.xg / ENGP.xgRep + bonus) * f * ENGP.conv, .01, .85);
+}
 function newSim(H, A, opt = {}) {
   /* --- 준비: 교체·반칙·부상은 지금과 같은 규칙으로 미리 (나간 선수는 그 뒤 액션에 못 끼어요) --- */
   H.subs = H.subs || planSubs(H.xi, H.bench || [], H.meBench);
@@ -94,8 +100,9 @@ function newSim(H, A, opt = {}) {
           u = clamp(f[0] * .95 + (bu - .35) * .55 + .06 + push, .05, o.role === "fw" ? ENGP.fwMax : .94); y = clamp(.5 + (f[1] - .5) * 1.12, .03, .97);
           // 마지막 3분의 1: 공격형·중앙 미드는 박스 쪽으로 올라오고, 인사이드 포워드는 안으로 좁혀 들어와요
           if (bu > .68) {
-            if (o.role === "mf" && o.p.sr !== "dm") u = Math.min(.88, u + (bu - .68) * ENGP.arrive * (o.p.sr === "am" ? .7 : .5));
-            if (o.role === "wg" && o.p.sr === "if") { y = .5 + (y - .5) * .55; u = Math.min(.9, u + .02); }
+            if (o.role === "mf" && o.p.sr !== "dm") u = Math.min(.88, u + (bu - .68) * ENGP.arrive * (o.p.sr === "am" ? ENGP.amArr : .5));
+            if (o.role === "wg" && o.p.sr === "if") { y = .5 + (y - .5) * ENGP.ifIn; u = Math.min(.9, u + .03); }
+            if (o.role === "wg" && o.p.sr === "tw" && bu > .78) { y = .5 + (y - .5) * .8; }
           }
         }
         else { u = clamp(.02 + f[0] * .8 + (bu - .45) * .4 + line + (push > 0 ? push * .3 : push), .04, .85); y = clamp(f[1] * .7 + ball.y * .3, .05, .95); }
@@ -190,8 +197,8 @@ function newSim(H, A, opt = {}) {
     // 1) 슈팅: 좋은 자리면 (기대값 × 슈팅 성향) 확률로
     if (bu > .62 && !gkSide) {
       const press = clamp(.6 + ndD / 8, .6, 1.1), xg = clamp(xgAt(bu, ball.y) * press, .01, .6);
-      const tend = clamp(rwt(G_W, c.p, "g") / 2.2, .35, 1.2) * ef(c.p, "sho") / 70;
-      const pS = xg > K.shotMin ? clamp(xg * K.shotK * gs * tend * (side === "home" ? K.homeS : 1), 0, .92) : K.longShot * tend * (bu > .72 ? 1 : 0);
+      const tend = clamp(rwt(G_W, c.p, "g") / 2.2, .35, 1.2) * Math.pow(ef(c.p, "sho") / 70, K.tendPow) * (c.p.sr === "am" ? K.amT : c.role === "mf" ? K.mfT : c.p.sr === "if" ? K.ifT : c.p.sr === "tw" ? K.twT : 1) / (1 + (all.get(c.p) ? all.get(c.p).sh + all.get(c.p).g * K.gDecay : 0) * K.shDecay);
+      const pS = xg > K.shotMin ? clamp(xg * K.shotK * gs * tend * (side === "home" ? K.homeS : 1), 0, .92) : K.longShot * tend * (bu > K.longU ? (c.role === "mf" || c.role === "df" ? K.longMf : 1) : 0);
       if (Math.random() < pS) return act({ k: "shot", xg }, c, nd, ndD, side, D, bu);
     }
     // 2) 걷어내기 (우리 골문 앞에서 압박받을 때)
@@ -217,7 +224,7 @@ function newSim(H, A, opt = {}) {
     // 압박 없는 우리 진영: 가까운 동료와 편하게 주고받기 (자세한 계산 생략 → 빠르게)
     if (bu < .48 && ndD > 5 && Math.random() < .75) {
       let ws = 0; const qq = [];
-      for (const q of mine) { if (q === c || q.role === "gk") continue; const L = lenM(c, q); if (L < 5 || L > 28) continue; const w = rwt(PASS_W, q.p, "p") * (q.role === "df" ? 1.5 : 1) * Math.exp((up(side, q.x) - bu) * K.prog); qq.push([q, w, L]); ws += w; }
+      for (const q of mine) { if (q === c || (q.role === "gk" && bu > .3)) continue; const L = lenM(c, q); if (L < 5 || L > 40) continue; const w = rwt(PASS_W, q.p, "p") * (q.role === "df" ? ENGP.bdDf : q.role === "gk" ? ENGP.bdGk : 1) * Math.exp((up(side, q.x) - bu) * K.prog); qq.push([q, w, L]); ws += w; }
       if (qq.length) { let r = Math.random() * ws, pk = qq[0]; for (const z of qq) { if ((r -= z[1]) <= 0) { pk = z; break; } } return act({ k: "pass", q: pk[0], ps: clamp(.955 + (pas0(c) - DEFAVG[D]) / 400, .85, .99), L: pk[2], lane: 9 }, c, nd, ndD, side, D, bu); }
     }
     // 후보 거르기: 가까운 동료와 앞쪽 동료 위주로 최대 6명만 자세히 따져요 (빠르게)
@@ -256,13 +263,14 @@ function newSim(H, A, opt = {}) {
     const gk = opp.find((q) => q.role === "gk") || opp[0];
     let df = null, dd = 99; for (const o of opp) { if (o === gk) continue; const d = segDistM(o, c, { x: side === "home" ? 1 : 0, y: .5 }); if (d < dd) { dd = d; df = o; } }
     const as = lastPass && lastPass.side === side && acts.length - lastPass.n <= 4 && lastPass.p !== c.p ? lastPass.p : null;
-    return { min: minute(), side, sh: c.p, as, df: (df || gk).p, gk: gk.p, xg: Math.round(xg * 100) / 100, dd, sx: ball.x, sy: ball.y, ...extra };
+    return { min: minute(), side, sh: c.p, as, df: (df || gk).p, gk: gk.p, xg: Math.round(xg * (extra.pen ? 1 : ENGP.xgRep) * 100) / 100, dd, sx: ball.x, sy: ball.y, ...extra };
   }
   function resolveShot(ev) {
-    const pBlock = clamp(.06 + (eff(ev.df, "def") - eff(ev.sh, "dri")) / 220 + Math.max(0, 2.5 - ev.dd) * .06, .02, .32);
+    const pBlock = clamp(ENGP.blk0 + (eff(ev.df, "def") - eff(ev.sh, "dri")) / 220 + Math.max(0, 2.5 - ev.dd) * .06, .02, .38);
     if (!ev.pen && Math.random() < pBlock) return "block";
-    return Math.random() < goalP(ev) * (ev.pen ? 1 : ENGP.conv) ? "goal" : Math.random() < .58 ? "save" : "miss";
+    return Math.random() < (ev.pen ? goalP(ev) : goalP5(ev)) ? "goal" : Math.random() < ENGP.saveP ? "save" : "miss";
   }
+  const goalP5 = (ev) => goalPSim(ev);
   /* 슈팅 마무리: 기록 + 다음 상황(골이면 킥오프, 선방이면 키퍼/코너, 막히면 흘러나온 공) */
   function finishShot(ev, c, side, D) {
     const xs = X(ev.sh, side); xs.sh++; xs.xg += ev.xg;
@@ -274,8 +282,8 @@ function newSim(H, A, opt = {}) {
       restart = "kickoff"; restartAt = D;
     } else {
       if (asX) asX.kp++;
-      if (ev.out === "block") { X(ev.df, D).blk++; if (Math.random() < .45) { restart = "corner"; restartAt = side; } else { const q = P[D].find((o) => o.p === ev.df); give(D, q); } }
-      else if (ev.out === "save") { X(ev.gk, D).sv++; if (Math.random() < .38) { restart = "corner"; restartAt = side; } else { const q = P[D].find((o) => o.p === ev.gk); give(D, q); } }
+      if (ev.out === "block") { X(ev.df, D).blk++; if (Math.random() < ENGP.cnB) { restart = "corner"; restartAt = side; } else { const q = P[D].find((o) => o.p === ev.df); give(D, q); } }
+      else if (ev.out === "save") { X(ev.gk, D).sv++; if (Math.random() < ENGP.cnS) { restart = "corner"; restartAt = side; } else { const q = P[D].find((o) => o.p === ev.gk); give(D, q); } }
       else { restart = "goalkick"; restartAt = D; }
     }
     evs.push(ev); lastPass = null;
@@ -299,7 +307,7 @@ function newSim(H, A, opt = {}) {
         xp.pc++; lastPass = { p: c.p, side, t, n: acts.length }; stall[side] = up(side, q.x) - up(side, x0) > .04 ? 0 : stall[side] + 1; give(side, q, { x: q.x + (side === "home" ? .012 : -.012), y: q.y });
         if (ch.k === "cross") { // 크로스는 받자마자 헤더·발리
           tick(a);
-          const xg = clamp(xgAt(up(side, ball.x), ball.y) * .55, .02, .25);
+          const xg = clamp(xgAt(up(side, ball.x), ball.y) * ENGP.crossXg, .02, .3);
           const ev = shotEv(carrier, side, D, xg, { head: true });
           const a2 = lg({ k: "shot", s: side, p: carrier.p, x0: ball.x, y0: ball.y, x1: side === "home" ? 1 : 0, y1: .5 + rand(-.06, .06), d: 1.6, ev, head: true });
           if (canMom(carrier.p)) { ev.mom = "shot"; a2.pending = true; momLast = minute(); momN++; return a2; }
@@ -307,13 +315,14 @@ function newSim(H, A, opt = {}) {
         }
       } else {
         // 가로채기: 길목에 가장 가까운 수비 / 아니면 밖으로
-        let best = null, bd = 99; for (const o of P[D]) { const d = segDistM(o, c, q) / (up(D, o.x) < ENGP.dwZone ? Math.pow(DEF_W(o) || .3, ENGP.dwIc) : 1); if (d < bd) { bd = d; best = o; } }
+        let best = null, bd = 99; for (const o of P[D]) { const d = segDistM(o, c, q) / Math.pow(DEF_W(o) || .3, up(D, o.x) < ENGP.dwZone ? ENGP.dwIc : ENGP.icAll); if (d < bd) { bd = d; best = o; } }
         const [rv, rvd] = up(D, q.x) < ENGP.dwZone ? pickDef(D, q, 10) : near(P[D], q);
         if (best && bd < 1.6 && Math.random() < ENGP.icP) {
           X(best.p, D).ic++; a.ok = false; a.to = best.p; a.x1 = best.x; a.y1 = best.y; give(D, best);
           if (up(D, best.x) < .2 && lenM(best, nearSide(best, side)) < 5 && best.role !== "gk") { X(best.p, D).cl++; a.clear = true; clearBall(D, best); }
         } else if (rv && up(D, q.x) < .33 && Math.random() < ENGP.clrP) {
-          X(rv.p, D).cl++; a.ok = false; a.to = rv.p; a.clear = true; ball = { x: q.x, y: q.y }; clearBall(D, rv, null);
+          X(rv.p, D).cl++; a.ok = false; a.to = rv.p; a.clear = true; ball = { x: q.x, y: q.y };
+          if (up(side, q.x) > .8 && Math.random() < ENGP.cnC) { restart = "corner"; restartAt = side; } else clearBall(D, rv, null);
         } else if (rv && rvd < 3 && Math.random() < .3) {
           X(rv.p, D).ta++; X(rv.p, D).tc++; a.ok = false; a.to = rv.p; a.duel = true; give(D, rv, { x: q.x, y: q.y });
         } else if (rv && Math.random() < .72) { a.ok = false; a.to = rv.p; a.loose = true; give(D, rv, { x: q.x, y: q.y });
@@ -330,10 +339,10 @@ function newSim(H, A, opt = {}) {
         const xd = X(c.p, side), xt = X(ch.nd.p, D); xd.da++; xt.ta++;
         const inBox = up(side, ch.to.x) > .84 && Math.abs(ch.to.y - .5) < .3;
         if (canMomDefDrib(ch.nd.p, bu)) { a.pending = true; a.ps = ch.ps; a.ev = { mom: "tackle", min: minute(), side, sh: c.p, df: ch.nd.p, gk: (P[D].find((o) => o.role === "gk") || P[D][0]).p, xg: xgAt(up(side, ch.to.x), ch.to.y), dd: 1 }; momLast = minute(); momN++; return a; }
-        if (Math.random() < ch.ps) { xd.dc++; a.ok = true; ball = { ...ch.to }; c.x = ball.x; c.y = ball.y; if (inBox && Math.random() < .07) { a.foul = true; tick(a); return penalty(c, side, D); } }
+        if (Math.random() < ch.ps) { xd.dc++; a.ok = true; ball = { ...ch.to }; c.x = ball.x; c.y = ball.y; if (inBox && Math.random() < ENGP.penW) { a.foul = true; tick(a); return penalty(c, side, D); } }
         else {
           a.ok = false; xt.tc++; a.to = ch.nd.p;
-          if (Math.random() < .09) { a.foul = true; if (inBox && Math.random() < .3) { tick(a); return penalty(c, side, D); } restart = "fk"; restartAt = side; }
+          if (Math.random() < .09) { a.foul = true; if (inBox && Math.random() < ENGP.penF) { tick(a); return penalty(c, side, D); } restart = "fk"; restartAt = side; }
           else give(D, ch.nd);
         }
       } else { ball = { ...ch.to }; a.ok = true; }
@@ -385,7 +394,7 @@ function newSim(H, A, opt = {}) {
       lg({ k: "corner", s: side, p: taker.p, x0: cx, y0: cy, x1: cx, y1: cy, d: 2 });
       X(taker.p, side).pa++;
       // 박스 안 헤더 경합: 키 큰(수비·공격수) 선수
-      const tgt = weighted(P[side].filter((q) => q.role !== "gk"), (q) => (q.role === "df" ? 1.4 : q.role === "fw" ? 1.6 : .6) * eff(q.p, "sho") / 70);
+      const tgt = weighted(P[side].filter((q) => q.role !== "gk"), (q) => (q.role === "df" ? (q.p.sr === "fb" || q.p.sr === "wb" ? .5 : ENGP.cbHead) : q.role === "fw" ? 1.6 : q.p.sr === "dm" ? .9 : .5) * (eff(q.p, "sho") * .4 + eff(q.p, "def") * .4 + eff(q.p, "sta") * .2) / 70);
       const dfn = weighted(P[side2(side)].filter((q) => q.role !== "gk"), (q) => (q.role === "df" ? 2 : .7) * eff(q.p, "def") / 70);
       const box = { x: side === "home" ? .93 : .07, y: .5 + rand(-.12, .12) };
       if (Math.random() < clamp(.32 + (eff(taker.p, "pas") - eff(dfn.p, "def")) / 300, .18, .45)) {
