@@ -1362,6 +1362,7 @@ const POS_F = { fw: .8, wg: .9, mf: 1.3, df: 2.6, gk: 2.6 };
 /* 발롱도르 점수 (v1.9.8): 기록과 우승 비중을 키우고 능력치 비중은 줄였어요 */
 /* 실제 발롱도르 기준(① 개인 활약 ② 팀 우승 ③ 페어플레이)에 맞춰: 큰 대회 우승·큰 경기 골 비중↑, 퇴장 감점, 능력치 비중↓ (v2.0) */
 const BALLON_W = { ovr: .3, tier: 5, rate: 8, ga: .75, big: .5, champ: 8, boot: 6, ast: 4, mvp: 5, red: 3 };
+const ballonDef = (o) => o.pos === "df" ? (o.dfa || 0) * .15 + (o.cs || 0) * 1 : o.pos === "gk" ? (o.cs || 0) * 1.5 : o.pos === "mf" ? (o.dfa || 0) * .05 + (o.kp || 0) * .05 : 0;
 const BALLON_SPLIT = [1, .6, .4, .3, .25];   // 같은 팀 n번째 후보가 받는 팀 성적 보너스 비율
 /* 발롱도르 계산식 보기: 항목별 점수 (1위와 나) */
 function ballonParts(o) {
@@ -1371,6 +1372,7 @@ function ballonParts(o) {
     [T("리그 수준", "League level"), `${o.tier} × ${B.tier}`, o.tier * B.tier],
     [T("평균 평점", "Avg rating"), `(${o.avg.toFixed(2)} − 6.5) × ${B.rate}`, (o.avg - 6.5) * B.rate],
     [T("골·도움 (큰 경기 골 1.5배)", "Goals·assists (big-game goals x1.5)"), `(${o.g}${o.bg ? ` + ${o.bg}×0.5` : ""} + ${o.a}×0.8) × ${pf} × ${B.ga}`, (o.g + (o.bg || 0) * B.big + o.a * .8) * pf * B.ga],
+    [T("자리 기여 (수비 기여·무실점·키패스)", "Role work (def. actions·clean sheets·key passes)"), o.pos === "df" ? `${o.dfa || 0}×0.15 + ${o.cs || 0}` : o.pos === "gk" ? `${o.cs || 0}×1.5` : o.pos === "mf" ? `(${o.dfa || 0} + ${o.kp || 0})×0.05` : "-", ballonDef(o)],
     [T("리그 우승", "League title"), o.champ ? `+${B.champ}` : "-", o.champ ? B.champ : 0],
     [T("득점왕 · 도움왕 · MVP", "Golden Boot · Assists · MVP"), [o.boot && "👟", o.ast && "🎯", o.mvp && "👑"].filter(Boolean).join(" ") || "-", (o.boot ? B.boot : 0) + (o.ast ? B.ast : 0) + (o.mvp ? B.mvp : 0)],
     [T("대륙컵 · 월드컵", "Cups · World Cup"), (o.cup || 0) + (o.wc || 0) ? "+" + ((o.cup || 0) + (o.wc || 0)).toFixed(1) : "-", (o.cup || 0) + (o.wc || 0)],
@@ -1390,7 +1392,7 @@ function openBallonInfo() {
       <tr class="me"><td><b>${T("합계", "Total")}</b></td>${cols.map((c) => `<td><b>${c.sc.toFixed(1)}</b></td>`).join("")}</tr></table></div>`,
     buttons: [{ label: T("닫기", "Close"), value: 1, cls: "btn-primary" }] });
 }
-function ballonScore(o) { const B = BALLON_W; return o.ovr * B.ovr + o.tier * B.tier + (o.avg - 6.5) * B.rate + (o.g + (o.bg || 0) * B.big + o.a * .8) * (POS_F[o.pos] || 1) * B.ga + (o.champ ? B.champ : 0) + (o.boot ? B.boot : 0) + (o.ast ? B.ast : 0) + (o.mvp ? B.mvp : 0) + (o.cup || 0) + (o.wc || 0) - (o.rc || 0) * B.red; }
+function ballonScore(o) { const B = BALLON_W; return o.ovr * B.ovr + o.tier * B.tier + (o.avg - 6.5) * B.rate + (o.g + (o.bg || 0) * B.big + o.a * .8) * (POS_F[o.pos] || 1) * B.ga + (o.champ ? B.champ : 0) + (o.boot ? B.boot : 0) + (o.ast ? B.ast : 0) + (o.mvp ? B.mvp : 0) + (o.cup || 0) + (o.wc || 0) + ballonDef(o) - (o.rc || 0) * B.red; }
 /* ---------- 🎖️ 포지션별 기여 ----------
  * 포지션마다 "잘한 것"이 달라요: 공격수는 골, 윙어는 공격 포인트·드리블, 미드는 키패스·패스·수비 가담, 수비는 수비 기여, 골키퍼는 선방·무실점.
  * 리그 순위와 함께 보여줘서 골·도움이 적어도 내 기여가 보이게 해요. */
@@ -1492,6 +1494,7 @@ async function seasonEnd() {
   const posAw = (A, id) => [A.pm && A.pm.id === id && (A.pm.s.kp || 0) >= 15 ? "🎩 Playmaker of the Season" : "", A.wall && A.wall.id === id && defAct(A.wall.s) >= 40 ? "🛡️ Defender of the Season" : "", A.glove && A.glove.id === id && (A.glove.s.cs || 0) >= 5 ? "🧤 Golden Glove" : ""].filter(Boolean);
   for (const n of posAw(mineAw, "me")) awards.push({ k: "pos", name: n, w: 5 * lg.prestige });
   if (rank === 1) { awards.push({ k: "title", name: `🏆 ${lg.name} champions`, w: 8 * lg.prestige }); S.career.trophies.push(`Season ${P.season} ${lg.name}`); }
+  for (const [k, c] of Object.entries(S.cups || {})) if (c.winner && c.winner === P.club) awards.push({ k: "cup", name: `${CUPS[k].emoji} ${CUPS[k].name} winner`, w: 0 });
   const rvAwards = [];
   const RA = rvp.l != null ? AW[rvp.l] : null;
   if (RA) {
@@ -1507,7 +1510,7 @@ async function seasonEnd() {
   const WCW = S.wcWinner && S.wcWinner.season === P.season ? S.wcWinner : null;
   const cands = Object.values(W.p).filter((p) => p.c && p.s.ap >= 9).map((p) => {
     const l = W.c[p.c].l;
-    return { id: p.id, name: p.n, nat: p.nat, club: p.c, pos: p.r, ovr: pOvr(p), tier: LEAGUES[l].tier, avg: pAvg(p), g: p.s.g + p.cs.g + ((WCW && WCW.goals && WCW.goals[p.id]) || 0), bg: p.cs.g + ((WCW && WCW.goals && WCW.goals[p.id]) || 0), rc: p.s.rc || 0, a: p.s.a + p.cs.a, champ: AW[l].champ === p.c, boot: !!AW[l].boot && AW[l].boot.id === p.id, ast: !!AW[l].ast && AW[l].ast.id === p.id, mvp: !!AW[l].mvp && AW[l].mvp.id === p.id, cup: cupBonus(p.c), wc: WCW ? (WCW.nat === p.nat ? 15 : WCW.runner === p.nat ? 6 : 0) : 0 };
+    return { id: p.id, name: p.n, nat: p.nat, club: p.c, pos: p.r, ovr: pOvr(p), tier: LEAGUES[l].tier, avg: pAvg(p), g: p.s.g + p.cs.g + ((WCW && WCW.goals && WCW.goals[p.id]) || 0), bg: p.cs.g + ((WCW && WCW.goals && WCW.goals[p.id]) || 0), rc: p.s.rc || 0, dfa: defAct(p.s), cs: p.s.cs || 0, kp: p.s.kp || 0, a: p.s.a + p.cs.a, champ: AW[l].champ === p.c, boot: !!AW[l].boot && AW[l].boot.id === p.id, ast: !!AW[l].ast && AW[l].ast.id === p.id, mvp: !!AW[l].mvp && AW[l].mvp.id === p.id, cup: cupBonus(p.c), wc: WCW ? (WCW.nat === p.nat ? 15 : WCW.runner === p.nat ? 6 : 0) : 0 };
   }).map((c) => ({ ...c, sc: ballonScore(c) })).sort((a, b) => b.sc - a.sc);
   // 같은 팀 표 나눔: 팀 성적 보너스(리그 우승 + 대륙컵)는 팀 1등 후보만 100%, 2등 60% · 3등 40% · 4등 30% · 그 아래 25% (실제 투표처럼 같은 팀 표가 갈려요)
   { const seen = {}; for (const c of cands) { const n = seen[c.club] = (seen[c.club] || 0) + 1; const tp = (c.champ ? BALLON_W.champ : 0) + (c.cup || 0); c.split = tp * (1 - (BALLON_SPLIT[n - 1] ?? BALLON_SPLIT[BALLON_SPLIT.length - 1])); c.sc -= c.split; } cands.sort((a, b) => b.sc - a.sc); }
@@ -1520,7 +1523,7 @@ async function seasonEnd() {
   rv.career.g += rs.g + rvp.cs.g; rv.career.a += rs.a + rvp.cs.a; rv.career.awards.push(...rvAwards);
 
   S.career.apps += P.s.apps + P.cup.ap; S.career.g += P.s.g + P.cup.g; S.career.a += P.s.a + P.cup.a; S.career.mom += P.s.mom;
-  S.career.awards.push(...awards.map((a) => `Season ${P.season} ${a.name}`));
+  S.career.awards.push(...awards.filter((a) => a.k !== "cup").map((a) => `Season ${P.season} ${a.name}`));
   S.career.awardScore = (S.career.awardScore || 0) + awards.reduce((x, a) => x + a.w, 0);
   S.career.peakOvr = Math.max(S.career.peakOvr, OVR());
   S.career.seasons.push({ season: P.season, age: S.age, club: P.club, league: P.league, rank, apps: P.s.apps, starts: P.s.starts, g: P.s.g, a: P.s.a, cup: { ...P.cup }, avg: Math.round(myAvg * 100) / 100, awards: awards.map((a) => a.name), ovr: OVR(), gpm: Math.round(Object.values(S.lgs[P.league].table).reduce((s, t) => s + t.gf, 0) / Math.max(1, Object.values(S.lgs[P.league].table).reduce((s, t) => s + t.p, 0)) * 200) / 100, lgTop: LEAGUES.map((l) => { const t = topBy(l.id, "g", 1)[0]; return t ? t.s.g : 0; }), rv: { club: rvp.c, g: rs.g, a: rs.a, avg: Math.round(rs.avg * 100) / 100, b: rvB }, ballon: myB, pp: passPct(W.p.me.s), kp: W.p.me.s.kp || 0, tc: W.p.me.s.tc || 0, ic: W.p.me.s.ic || 0, cl: W.p.me.s.cl || 0, bk: W.p.me.s.bk || 0, cs: W.p.me.s.cs || 0, sv: W.p.me.s.sv || 0, xg: Math.round((W.p.me.s.xg || 0) / 10) / 10 });
@@ -1801,7 +1804,7 @@ function openSquad(club = S.pro.club) {
 function openPlayer(id) {
   const p = W.p[id]; if (!p) return;
   const st = sOf(p);
-  const hist = [...(p.h || []).map(hObj), ...(p.s.ap || p.cs.ap ? [{ y: S.pro.season, c: p.c, ap: p.s.ap + p.cs.ap, g: p.s.g + p.cs.g, a: p.s.a + p.cs.a, r: Math.round(pAvg(p) * 100) / 100, now: true }] : [])];
+  const hist = [...(p.h || []).map(hObj), ...((p.s.ap || p.cs.ap) && !(p.h || []).some((x) => x[0] === S.pro.season) ? [{ y: S.pro.season, c: p.c, ap: p.s.ap + p.cs.ap, g: p.s.g + p.cs.g, a: p.s.a + p.cs.a, r: Math.round(pAvg(p) * 100) / 100, now: true }] : [])];
   if (id === "me") return openCareer();
   $("modal").hidden = true;
   modal({
