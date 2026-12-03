@@ -10,7 +10,7 @@ const ENG5 = { on: true };
 /* 역할별 평점 보정: v5 기록 분포가 예전과 달라서 역할 평균 평점을 예전 수준에 맞춰요 */
 const RT_ADJ = { "df:cb": .14, "df:fb": .18, "df:wb": .38, "fw:ss": -.45, "fw:tg": -.4, gk: -.44, "mf:am": -.74, "mf:cm": -.26, "mf:dm": -.24, "wg:if": -.34, "wg:tw": -.18, df: 0, mf: -.3, wg: -.35, fw: -.45 };
 /* 조정값 (시뮬로 맞춘 값) */
-const ENGP = { shotMin: .055, shotK: 4.5, longShot: .06, clearP: .35, contestD: 4.2, dribP: .09, carryP: .08, dribS: 80, passS: 150, densP: .12, safeExp: 3, prog: 2, thrW: 3, crossW: 1, tackleP: .011, passT: 1.65, dead: 1.6, mk1: .65, mk2: .2, mk3: .12, pgMid: 3.5, pgHigh: 3, icP: .5, clrP: .6, passB: .86, defS: 150, recycle: 2.2, fwMax: .88, leadDamp: .45, spaceM: 1.8, spaceP: .06, fwRecv: .7, arrive: 1.2, homeP: .02, homeS: 1.12, dwCb: 3, dwFb: 1.3, dwDm: 1.4, dwZone: .45, dwDist: 8, dwReach: 16, dwLine: .66, dwPow: 1.5, dwIc: 1, tendPow: .5, amT: .35, mfT: 1, longU: .66, longMf: 2, penW: .035, penF: .15, cv0: .95, cvS: 160, saveP: .36, conv: 1.6, crossXg: .7, icAll: 1, cbHead: 3, ifT: 1.6, twT: 1.4, cnB: .55, cnS: .45, cnC: .3, amArr: .35, ifIn: .4, blk0: .12, cvMax: 1.2, bdDf: 2.6, bdGk: .8, shDecay: .15, xgRep: 1.17, gDecay: 3.5, bkU: .7, recycle0: 2.2 };
+const ENGP = { shotMin: .055, shotK: 4.5, longShot: .06, clearP: .35, contestD: 4.2, dribP: .09, carryP: .08, dribS: 80, passS: 150, densP: .12, safeExp: 3, prog: 2, thrW: 3, crossW: 1, tackleP: .011, passT: 1.65, dead: 1.6, mk1: .65, mk2: .2, mk3: .12, pgMid: 3.5, pgHigh: 3, icP: .5, clrP: .6, passB: .86, defS: 150, recycle: 2.2, fwMax: .88, leadDamp: .45, spaceM: 1.8, spaceP: .06, fwRecv: .7, arrive: 1.2, homeP: .02, homeS: 1.12, dwCb: 3, dwFb: 1.3, dwDm: 1.4, dwZone: .45, dwDist: 8, dwReach: 16, dwLine: .66, dwPow: 1.5, dwIc: 1, tendPow: .8, amT: .35, mfT: 1, longU: .66, longMf: 2, penW: .035, penF: .15, cv0: .95, cvS: 115, saveP: .36, conv: 1.6, crossXg: .7, icAll: 1, cbHead: 3, ifT: 1.6, twT: 1.4, cnB: .55, cnS: .45, cnC: .3, amArr: .35, ifIn: .4, blk0: .12, cvMax: 1.4, bdDf: 2.6, bdGk: .8, shDecay: .15, xgRep: 1.17, gDecay: 3.5, bkU: .7, recycle0: 2.2 };
 const PLM = 105, PWM = 68;
 const ENG_T = { pass: 2.6, carry: 2.4, drib: 2.6, shot: 2, cross: 3 };   // 액션 평균 시간(초). 공이 실제로 굴러가는 시간 ≈ 55~60분이 되게
 const lenM = (a, b) => { const dx = (a.x - b.x) * PLM, dy = (a.y - b.y) * PWM; return Math.sqrt(dx * dx + dy * dy); };
@@ -33,7 +33,7 @@ function threatAt(u, y) { return .004 + (u > .6 ? xgAt(u, y) * .9 : .005) + Math
 
 /* 골 확률 (AI 경기·내 승부처 자동 판정 공통). 기록용 xG는 실제 득점과 평균이 맞게 xgRep배로 보여줘요 */
 function goalPSim(ev, bonus = 0) {
-  const sk = ev.head ? eff(ev.sh, "sho") * .45 + eff(ev.sh, "def") * .35 + eff(ev.sh, "sta") * .2 : eff(ev.sh, "sho");
+  const sk = ev.head ? eff(ev.sh, "sho") * .6 + eff(ev.sh, "def") * .2 + eff(ev.sh, "sta") * .2 : eff(ev.sh, "sho");   // 헤더: 마무리(슛) 위주 + 몸싸움(수비·체력)
   const f = clamp(ENGP.cv0 + (sk - eff(ev.gk, "def") * .92) / ENGP.cvS, .55, ENGP.cvMax);
   return clamp((ev.xg / ENGP.xgRep + bonus) * f * ENGP.conv, .01, .85);
 }
@@ -399,7 +399,7 @@ function newSim(H, A, opt = {}) {
       lg({ k: "corner", s: side, p: taker.p, x0: cx, y0: cy, x1: cx, y1: cy, d: 2 });
       X(taker.p, side).pa++;
       // 박스 안 헤더 경합: 키 큰(수비·공격수) 선수
-      const tgt = weighted(P[side].filter((q) => q.role !== "gk"), (q) => (q.role === "df" ? (q.p.sr === "fb" || q.p.sr === "wb" ? .5 : ENGP.cbHead) : q.role === "fw" ? 1.6 : q.p.sr === "dm" ? .9 : .5) * (eff(q.p, "sho") * .4 + eff(q.p, "def") * .4 + eff(q.p, "sta") * .2) / 70);
+      const tgt = weighted(P[side].filter((q) => q.role !== "gk"), (q) => (q.role === "df" ? (q.p.sr === "fb" || q.p.sr === "wb" ? .5 : ENGP.cbHead) : q.role === "fw" ? 1.6 : q.p.sr === "dm" ? .9 : .5) * (q.role === "fw" ? eff(q.p, "sho") * .6 + eff(q.p, "def") * .2 + eff(q.p, "sta") * .2 : eff(q.p, "sho") * .4 + eff(q.p, "def") * .4 + eff(q.p, "sta") * .2) / 70);
       const dfn = weighted(P[side2(side)].filter((q) => q.role !== "gk"), (q) => (q.role === "df" ? 2 : .7) * eff(q.p, "def") / 70);
       const box = { x: side === "home" ? .93 : .07, y: .5 + rand(-.12, .12) };
       if (Math.random() < clamp(.32 + (eff(taker.p, "pas") - eff(dfn.p, "def")) / 300, .18, .45)) {
