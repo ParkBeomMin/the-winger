@@ -57,20 +57,26 @@ function shopBuy(it, key) {
   const lv = G(it.id);
   if (it.cat === "item") {
     const c = Math.round(it.cost());
-    if (S.money < c) return toast("돈이 모자라요");
-    if (it.id === "cryo" && !(S.injured > 0)) return toast("지금은 다친 곳이 없어요");
+    // 결과는 상점 창 안(누른 줄 바로 아래)에 보여줘요: { ok, msg }
+    if (S.money < c) return { ok: false, msg: T(`💸 돈이 모자라요 (${fmtMoney(c - S.money)} 더 필요)`, `💸 Not enough money (${fmtMoney(c - S.money)} short)`) };
+    if (it.id === "cryo" && !(S.injured > 0)) return { ok: false, msg: T("🙆 지금은 다친 곳이 없어요", "🙆 You're not injured right now") };
+    if (it.id === "massage" && S.cond >= 100) return { ok: false, msg: T("🙆 컨디션이 이미 가득이에요", "🙆 Condition is already full") };
+    if (it.id === "camp" && (S.buff || 1) >= 2) return { ok: false, msg: T("🏕️ 다음 훈련 2배가 이미 걸려 있어요", "🏕️ Your next training is already doubled") };
     S.money -= c;
-    if (it.id === "massage") S.cond = clamp(S.cond + 30, 0, 100);
-    if (it.id === "camp") S.buff = Math.max(S.buff || 1, 2);
-    if (it.id === "cryo") S.injured = Math.max(0, S.injured - 1);
+    let eff = "";
+    if (it.id === "massage") { const b0 = S.cond; S.cond = clamp(S.cond + 30, 0, 100); eff = T(`컨디션 ${Math.round(b0)} → ${Math.round(S.cond)}`, `Condition ${Math.round(b0)} → ${Math.round(S.cond)}`); }
+    if (it.id === "camp") { S.buff = Math.max(S.buff || 1, 2); eff = T("다음 훈련 2배", "Next training ×2"); }
+    if (it.id === "cryo") { S.injured = Math.max(0, S.injured - 1); eff = S.injured > 0 ? T(`부상 ${S.injured}턴 남음`, `${S.injured} injury turn(s) left`) : T("부상 회복!", "Fully recovered!"); }
     if (it.id === "talentlab") { const o = addMast(key, 6); toast(o.length ? o.map((x) => x.msg).join(" · ") : `🧬 ${STAT_NAME[key]} 숙련 +6`, 3000); if (S.awake) S.awake.length = 0; }
-    addLog(`🛍️ ${it.name} (${fmtMoney(c)})`); Sfx.good(); return save();
+    addLog(`🛍️ ${it.name} (${fmtMoney(c)})`); Sfx.good(); save();
+    return { ok: true, msg: `✅ ${it.name}${eff ? " · " + eff : ""} · −${fmtMoney(c)}` };
   }
   const once = it.cat === "give" && !it.repeat;
-  if (once && lv) return;
-  if (it.repeat && S.flags["give_" + it.id] === (S.pro ? S.pro.season : S.year)) return toast("이번 시즌은 이미 후원했어요");
+  if (once && lv) return { ok: false, msg: T("이미 가지고 있어요", "Already owned") };
+  if (it.repeat && S.flags["give_" + it.id] === (S.pro ? S.pro.season : S.year)) return { ok: false, msg: T("🙆 이번 시즌은 이미 후원했어요", "🙆 Already sponsored this season") };
   const price = it.price[it.repeat ? 0 : lv];
-  if (price == null || S.money < price) return toast("돈이 모자라요");
+  if (price == null) return { ok: false, msg: T("최고 레벨이에요", "Already at max level") };
+  if (S.money < price) return { ok: false, msg: T(`💸 돈이 모자라요 (${fmtMoney(price - S.money)} 더 필요)`, `💸 Not enough money (${fmtMoney(price - S.money)} short)`) };
   S.money -= price;
   if (!it.repeat) S.gear[it.id] = lv + 1;
   if (it.id === "boots") { S.stats.sho = clamp(S.stats.sho + 2, 1, statCap("sho")); S.stats.dri = clamp(S.stats.dri + 2, 1, statCap("dri")); }
@@ -81,6 +87,7 @@ function shopBuy(it, key) {
   addLog(`🛍️ ${it.name}${it.cat === "gear" || it.cat === "staff" ? ` Lv.${S.gear[it.id]}` : ""} (${fmtMoney(price)})`);
   if (typeof track === "function") track("shop_buy", { item: it.id });
   Sfx.good(); save();
+  return { ok: true, msg: `✅ ${it.name}${it.cat === "gear" || it.cat === "staff" ? ` Lv.${S.gear[it.id]}` : ""}${fameAdd ? ` · ⭐ +${fameAdd}` : ""} · −${fmtMoney(price)}` };
 }
 async function openShop(cat = "gear") {
   const row = (it) => {
@@ -99,10 +106,26 @@ async function openShop(cat = "gear") {
     ${cat === "staff" ? `<p class="small">전담팀은 시즌이 시작될 때마다 유지비가 나가요. 돈이 모자라면 계약이 끝나요.</p>` : ""}
     ${SHOP2.filter((x) => x.cat === cat).map(row).join("")}`;
   const p = modal({ title: "🛍️ 상점", wide: true, html: `<div id="shop-in">${html()}</div>`, buttons: [{ label: "닫기", value: 1, cls: "btn-ghost" }] });
+  let last = null;
+  // 돈이 모자라도 누를 수 있게(이유를 알려줘요), 소모품은 지금 상태 표시, 방금 산 결과는 그 줄 바로 아래에
+  const decorate = () => {
+    const box = $("shop-in"); if (!box) return;
+    box.querySelectorAll("[data-buy]").forEach((b) => { if (b.disabled) { b.disabled = false; b.classList.add("lack"); } });
+    const st = { massage: T(`지금 ${Math.round(S.cond)}`, `now ${Math.round(S.cond)}`), camp: (S.buff || 1) >= 2 ? T("적용 중", "active") : "", cryo: S.injured > 0 ? T(`부상 ${S.injured}턴`, `injured ${S.injured}`) : T("다친 곳 없음", "not injured") };
+    for (const [id, t] of Object.entries(st)) { const b = box.querySelector(`[data-buy="${id}"]`), sm = b && b.closest(".shop-row") && b.closest(".shop-row").querySelector("small"); if (sm && t) sm.insertAdjacentHTML("beforeend", ` <i class="shop-st">${t}</i>`); }
+    if (last && last.msg) {
+      const row = box.querySelector(`[data-buy="${last.id}"]`), at = row ? row.closest(".shop-row") : null;
+      const el = `<div class="shop-msg ${last.ok ? "ok" : "no"}" role="status">${last.msg}</div>`;
+      if (at) at.insertAdjacentHTML("afterend", el); else box.insertAdjacentHTML("afterbegin", el);
+      const m = box.querySelector(".shop-msg"); if (m && m.scrollIntoView) m.scrollIntoView({ block: "nearest" });
+      if (row) { row.classList.add("hit"); setTimeout(() => row.classList.remove("hit"), 400); }
+    }
+  };
   const bind = () => {
-    document.querySelectorAll("#shop-in [data-cat]").forEach((b) => b.onclick = () => { cat = b.dataset.cat; $("shop-in").innerHTML = html(); bind(); });
+    decorate();
+    document.querySelectorAll("#shop-in [data-cat]").forEach((b) => b.onclick = () => { cat = b.dataset.cat; last = null; $("shop-in").innerHTML = html(); bind(); });
     document.querySelectorAll("#shop-in [data-tl]").forEach((b) => b.onclick = () => { const c = document.querySelector("#modal [data-i]"); if (c) c.click(); openTalentLab(null, "shop"); });
-    document.querySelectorAll("#shop-in [data-buy]").forEach((b) => b.onclick = () => { shopBuy(SHOP2.find((x) => x.id === b.dataset.buy), b.dataset.k); $("shop-in").innerHTML = html(); bind(); });
+    document.querySelectorAll("#shop-in [data-buy]").forEach((b) => b.onclick = () => { const r = shopBuy(SHOP2.find((x) => x.id === b.dataset.buy), b.dataset.k); last = r ? { ...r, id: b.dataset.buy } : null; if (last && !last.ok && typeof Sfx !== "undefined" && Sfx.bad) Sfx.bad(); $("shop-in").innerHTML = html(); bind(); });
   };
   bind();
   await p; renderMain();
