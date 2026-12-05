@@ -1372,7 +1372,9 @@ async function quickSeason(skipAsk) {
 
 /* ---------- 시즌 결산 ---------- */
 const avg = (a) => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
-const POS_F = { fw: .8, wg: .9, mf: 1.3, df: 2.6, gk: 2.6 };
+const POS_F = { fw: .8, wg: .9, mf: 1.3, df: 2.6, gk: 2.6 };   // 은퇴 점수(명예의 전당)용: 기존 기록과 비교가 맞게 그대로
+/* 발롱도르·활약 점수·리그 MVP용 포지션 배율 (v2.8.7: 현실 엔진 기준으로 공격수·윙어 1.0, 미드 1.1) */
+const POS_FB = { fw: 1, wg: 1, mf: 1.1, df: 2.6, gk: 2.6 };
 /* 발롱도르 점수 (v1.9.8): 기록과 우승 비중을 키우고 능력치 비중은 줄였어요 */
 /* 실제 발롱도르 기준(① 개인 활약 ② 팀 우승 ③ 페어플레이)에 맞춰: 큰 대회 우승·큰 경기 골 비중↑, 퇴장 감점, 능력치 비중↓ (v2.0) */
 const BALLON_W = { ovr: .3, tier: 5, rate: 8, ga: .75, big: .5, champ: 8, boot: 6, ast: 4, mvp: 5, red: 3 };
@@ -1380,7 +1382,7 @@ const ballonDef = (o) => o.pos === "df" ? (o.dfa || 0) * .15 + (o.cs || 0) * 1 :
 const BALLON_SPLIT = [1, .6, .4, .3, .25];   // 같은 팀 n번째 후보가 받는 팀 성적 보너스 비율
 /* 발롱도르 계산식 보기: 항목별 점수 (1위와 나) */
 function ballonParts(o) {
-  const B = BALLON_W, pf = POS_F[o.pos] || 1;
+  const B = BALLON_W, pf = POS_FB[o.pos] || 1;
   return [
     [T("종합 능력치", "Overall"), `${Math.round(o.ovr)} × ${B.ovr}`, o.ovr * B.ovr],
     [T("리그 수준", "League level"), `${o.tier} × ${B.tier}`, o.tier * B.tier],
@@ -1401,12 +1403,12 @@ function openBallonInfo() {
   const parts = cols.map(ballonParts);
   const rows = parts[0].map((r, i) => `<tr><td>${r[0]}</td>${parts.map((p) => `<td><small>${p[i][1]}</small><b>${p[i][2] ? (p[i][2] > 0 ? "+" : "") + p[i][2].toFixed(1) : "0"}</b></td>`).join("")}</tr>`).join("");
   modal({ title: T("🏅 발롱도르 계산식", "🏅 Ballon d'Or formula"), wide: true,
-    html: `<p class="small">${T("리그 9경기 이상 뛴 모든 선수를 아래 점수 합으로 줄 세워요. 포지션 배율: 공격수 0.8 · 윙어 0.9 · 미드 1.3 · 수비 2.6", "Every player with 9+ league games is ranked by this total. Position factor: FW 0.8 · WG 0.9 · MF 1.3 · DF 2.6")}</p>
+    html: `<p class="small">${T("리그 9경기 이상 뛴 모든 선수를 아래 점수 합으로 줄 세워요. 포지션 배율: 공격수 1.0 · 윙어 1.0 · 미드 1.1 · 수비 2.6", "Every player with 9+ league games is ranked by this total. Position factor: FW 1.0 · WG 1.0 · MF 1.1 · DF 2.6")}</p>
       <div class="hd-scroll"><table class="tbl bf"><tr><th></th>${cols.map((c, i) => `<th>${i === 0 ? "1. " : I.myRank + ". "}${nm(c)}</th>`).join("")}</tr>${rows}
       <tr class="me"><td><b>${T("합계", "Total")}</b></td>${cols.map((c) => `<td><b>${c.sc.toFixed(1)}</b></td>`).join("")}</tr></table></div>`,
     buttons: [{ label: T("닫기", "Close"), value: 1, cls: "btn-primary" }] });
 }
-function ballonScore(o) { const B = BALLON_W; return o.ovr * B.ovr + o.tier * B.tier + (o.avg - 6.5) * B.rate + (o.g + (o.bg || 0) * B.big + o.a * .8) * (POS_F[o.pos] || 1) * B.ga + (o.champ ? B.champ : 0) + (o.boot ? B.boot : 0) + (o.ast ? B.ast : 0) + (o.mvp ? B.mvp : 0) + (o.cup || 0) + (o.wc || 0) + ballonDef(o) - (o.rc || 0) * B.red; }
+function ballonScore(o) { const B = BALLON_W; return o.ovr * B.ovr + o.tier * B.tier + (o.avg - 6.5) * B.rate + (o.g + (o.bg || 0) * B.big + o.a * .8) * (POS_FB[o.pos] || 1) * B.ga + (o.champ ? B.champ : 0) + (o.boot ? B.boot : 0) + (o.ast ? B.ast : 0) + (o.mvp ? B.mvp : 0) + (o.cup || 0) + (o.wc || 0) + ballonDef(o) - (o.rc || 0) * B.red; }
 /* ---------- 🎖️ 포지션별 기여 ----------
  * 포지션마다 "잘한 것"이 달라요: 공격수는 골, 윙어는 공격 포인트·드리블, 미드는 키패스·패스·수비 가담, 수비는 수비 기여, 골키퍼는 선방·무실점.
  * 리그 순위와 함께 보여줘서 골·도움이 적어도 내 기여가 보이게 해요. */
@@ -1465,7 +1467,7 @@ function contribHTML(p) {
 /* 시즌 활약 점수: 평점 + 포지션 배율을 곱한 공격 포인트 + 도움이 안 된 키패스·수비 기여·무실점 (경기당) */
 function seasonImpact(p) {
   const s = p.s, ap = Math.max(1, s.ap);
-  const pf = subOk(p) && (p.sr === "fb" || p.sr === "wb") ? 1.6 : (POS_F[p.r] || 1);   // 풀백·윙백은 도움이 원래 많은 자리라 배율을 낮춰요
+  const pf = subOk(p) && (p.sr === "fb" || p.sr === "wb") ? 1.6 : (POS_FB[p.r] || 1);   // 풀백·윙백은 도움이 원래 많은 자리라 배율을 낮춰요
   return pAvg(p) + (s.g + s.a * .7) * pf / ap * .45 + (Math.max(0, (s.kp || 0) - s.a) * .12 + defAct(s) * .02 + (p.r === "gk" ? (s.cs || 0) * .3 : 0)) / ap;
 }
 function topByF(lgId, fn, n, only) {
