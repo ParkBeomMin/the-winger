@@ -264,12 +264,16 @@ function initWorld() {
   ensureCoaches();
 }
 /* 클럽 베스트11 평균을 기준 전력 쪽으로 (k=1이면 완전히, .5면 절반) */
+/* ⭐ AI 스타: 잠재력이 높은 선수는 팀 전력에 덜 묶여서 주력 능력치가 95 이상까지 클 수 있어요 (v2.8.8) */
+const STAR_POT = 7, STAR_ANCHOR = .4, STAR_GROW = [.3, 1];
+const isStar = (p) => p && p.id !== "me" && p.id !== "rv" && (p.pot || 0) >= STAR_POT;
 function anchorClub(name, k) {
   const c = W.c[name], diff = (c.base - xiAvg(name)) * k;
   c.ids.forEach((id) => {
     if (id === "me" || id === "rv") return;
     const p = W.p[id];
-    STAT_KEYS.forEach((s, i) => { p.st[s] = Math.round(clamp(p.st[s] + diff, 12, p.tr ? aiCap(p, i) : 99)); });
+    const d = diff < 0 && isStar(p) && k < 1 ? diff * STAR_ANCHOR : diff;   // 팀이 기준보다 강할 때 깎이는 몫을 스타는 조금만
+    STAT_KEYS.forEach((s, i) => { p.st[s] = Math.round(clamp(p.st[s] + d, 12, p.tr ? aiCap(p, i) : 99)); });
     refreshO(p);
   });
 }
@@ -772,6 +776,7 @@ function growAI(p) {
   STAT_KEYS.forEach((k, i) => {
     const kk = (w[k] || 0) >= .15 ? 1.15 : (k === "spd" || k === "sta") ? (a >= 30 ? 1.5 : .8) : .7;
     let delta = d * kk + rand(-.6, .6);
+    if (isStar(p) && a <= 28 && (w[k] || 0) >= .15) delta += rand(STAR_GROW[0], STAR_GROW[1]) * (a <= 24 ? 1 : .6);   // 스타의 주력 능력치는 전성기까지 더 자라요
     // 재능 별: 성장은 별 배율(평균 1.1에 맞춰), 초월: 떨어지는 폭 -25%씩
     delta = delta > 0 ? delta * talentMul(aiTal(p, i)) / 1.1 : delta * (1 - aiTr(p, i) * .25);
     p.st[k] = Math.round(clamp(p.st[k] + delta, 12, aiCap(p, i)));
