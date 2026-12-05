@@ -61,6 +61,14 @@ function goalsInit() {
   P.goals = goals.slice(0, 3);
   P.goals.forEach((g) => { g.hit = false; });
 }
+/* 감독 목표 보상: 항목별 칸 (단어 중간에서 줄이 안 끊기게) */
+function goalRewardChips(ok, fail, all, money, fame) {
+  const it = [];
+  if (ok) it.push(`💰 +${fmtMoney(money)}`, T(`⭐ 명성 +${fame}`, `⭐ Fame +${fame}`), T(`👔 감독 신뢰 +${4 * ok}`, `👔 Trust +${4 * ok}`));
+  if (fail) it.push(T(`❌ 못 채운 목표 ${fail}개`, `❌ ${fail} missed`), T(`👔 감독 신뢰 -${3 * fail}`, `👔 Trust -${3 * fail}`));
+  if (all) it.push(T("🎉 전부 달성 보너스!", "🎉 All-clear bonus!"));
+  return it.length ? `<div class="rd-chips gl-rw">${it.map((x) => `<span>${x}</span>`).join("")}</div>` : "";
+}
 function goalMet(g) { const v = GOAL_DEF[g.k].v(); return GOAL_DEF[g.k].low ? v > 0 && v <= g.t : v >= g.t; }
 function goalsCard() {
   const P = S.pro;
@@ -101,7 +109,7 @@ function goalsSettle() {
   P.prevGoal = { k: P.goals[0].k, v: GOAL_DEF[P.goals[0].k].v(), club: P.club };
   P.prevVals = { club: P.club }; for (const k of ["g", "ga", "a", "kp", "dc", "df", "ic", "tc", "cl"]) P.prevVals[k] = GOAL_DEF[k].v();
   P.goalsHTML = `<div class="ss-card goals-card"><h4>🎯 ${T("감독 목표", "Coach's goals")} ${ok}/${P.goals.length}</h4>${rows}
-    <p class="small">${ok ? T(`💰 +${fmtMoney(money + (all ? pay * 3 : 0))} · ⭐ 명성 +${fame} · 👔 감독 신뢰 +${4 * ok}`, `💰 +${fmtMoney(money + (all ? pay * 3 : 0))} · ⭐ Fame +${fame} · 👔 Trust +${4 * ok}`) : ""}${fail ? T(` · 못 채운 목표 ${fail}개, 감독 신뢰 -${3 * fail}`, ` · ${fail} missed, trust -${3 * fail}`) : ""}${all ? T(" · 🎉 전부 달성 보너스!", " · 🎉 All-clear bonus!") : ""}</p></div>`;
+    ${goalRewardChips(ok, fail, all, money + (all ? pay * 3 : 0), fame)}</div>`;
   return P.goalsHTML;
 }
 

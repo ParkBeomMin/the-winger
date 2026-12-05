@@ -200,7 +200,16 @@ function renderCreate() {
       <button class="btn btn-primary" id="b-next" ${C.origin ? "" : "disabled"}>입단하기 ⚽</button>
       <button class="btn btn-ghost" id="b-back">← 뒤로</button>`;
     el.querySelectorAll("[data-org]").forEach((b) => b.onclick = () => { C.origin = b.dataset.org; renderCreate(); });
-    $("b-next").onclick = () => { if (C.origin) newGame(); };
+    // 유스를 안 고르고 누르면 이유를 알려주고 카드를 강조해요 (예전엔 흐린 버튼이라 아무 반응이 없었어요)
+    const bn = $("b-next");
+    if (!C.origin) { bn.disabled = false; bn.classList.add("soft"); }
+    bn.onclick = () => {
+      if (C.origin) return newGame();
+      const grid = el.querySelector(".org-grid");
+      let hint = el.querySelector(".need-org");
+      if (!hint) { bn.insertAdjacentHTML("beforebegin", `<p class="need-org" role="status">${T("👆 위에서 시작할 유스를 먼저 골라 주세요", "👆 Pick a youth academy above first")}</p>`); hint = el.querySelector(".need-org"); }
+      if (grid) { grid.classList.remove("need"); void grid.offsetWidth; grid.classList.add("need"); grid.scrollIntoView({ behavior: "smooth", block: "center" }); }
+    };
     $("b-back").onclick = () => { C.step = 2; renderCreate(); };
   }
 }
