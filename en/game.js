@@ -2150,8 +2150,25 @@ async function resume() {
 /* ---------- 오류가 나도 멈춘 채로 두지 않아요 ---------- */
 /* 오류 내용을 짧게 보여주고(캡처로 알려 주실 수 있게), 통계에도 남겨요 */
 const errBrief = (x) => { const s = String((x && (x.stack || x.message)) || x || ""); const m = s.split("\n"); const at = (m.find((l) => /\.js/.test(l)) || "").replace(/^.*\/([^/]+\.js)[^:]*:(\d+):(\d+).*$/, "$1:$2"); return (m[0] || "").slice(0, 80) + (at ? " @" + at : ""); };
-window.addEventListener("unhandledrejection", (e) => { busy = false; console.error(e.reason); const b = errBrief(e.reason); if (typeof track === "function") track("js_error", { msg: b, ver: VERSION }); toast("⚠️ Something went wrong. Refresh to continue where you left off.<br/><small>" + esc(b) + "</small>", 6000); });
-window.addEventListener("error", (e) => { busy = false; console.error(e.error || e.message); const b = errBrief(e.error || e.message); if (typeof track === "function") track("js_error", { msg: b, ver: VERSION }); });
+/* 게임 코드가 아닌 오류는 거르기 (v2.9.0): 브라우저의 ResizeObserver 알림, 게임 파일이 아닌 곳(광고·확장 프로그램·다른 주소)에서 난 오류는
+ * 중복 누름 막기(busy)를 풀지 않고, 안내도 띄우지 않고, js_error로도 기록하지 않아요. 출처를 모르는 오류와 게임 파일 오류는 그대로 처리해요. */
+const GAME_JS = /\/(?:en\/)?(?:ads|data|avatar|match|sound|minigames|events|life|world|engine|game|cloud|online|nav|share|ach|en-patch)\.js$/;
+function errSrcKind(url) {   // "game" | "other" | "" (모름)
+  if (!url) return "";
+  try { const u = new URL(url, location.href); if (u.origin !== location.origin) return "other"; return GAME_JS.test(u.pathname) ? "game" : "other"; } catch { return ""; }
+}
+function errNoise(x, file) {
+  const msg = String((x && x.message) || x || "");
+  if (/ResizeObserver loop/i.test(msg)) return true;
+  const k = errSrcKind(file);
+  if (k) return k === "other";
+  // 파일 정보가 없으면 스택 맨 위 자리로 판단 (스택이 없으면 모름 → 기록)
+  const st = String((x && x.stack) || "");
+  const fr = st.split("\n").map((l) => (l.match(/((?:https?|blob|file|chrome-extension|moz-extension):\/\/[^\s)]+?)(?::\d+){1,2}\)?\s*$/) || [])[1]).filter(Boolean)[0];
+  return fr ? errSrcKind(fr.replace(/^blob:/, "")) === "other" || /^blob:|extension:/.test(fr) : false;
+}
+window.addEventListener("unhandledrejection", (e) => { if (errNoise(e.reason, "")) { console.warn("[ignored external error]", e.reason); return; } busy = false; console.error(e.reason); const b = errBrief(e.reason); if (typeof track === "function") track("js_error", { msg: b, ver: VERSION }); toast("⚠️ Something went wrong. Refresh to continue where you left off.<br/><small>" + esc(b) + "</small>", 6000); });
+window.addEventListener("error", (e) => { if (errNoise(e.error || e.message, e.filename)) { console.warn("[ignored external error]", e.message); return; } busy = false; console.error(e.error || e.message); const b = errBrief(e.error || e.message); if (typeof track === "function") track("js_error", { msg: b, ver: VERSION }); });
 
 /* ---------- 시작 ---------- */
 preloadFaces();
