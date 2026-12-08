@@ -154,8 +154,11 @@ const passPct = (s) => s && s.pa ? Math.round(s.pc / s.pa * 100) : 0;
 
 function natName(nat, used) {
   const one = () => nat === "kr" ? pick(KR_SUR) + pick([...KR_GIVEN, ...KR_GIVEN2]) : pick(NAME_POOL[nat][0]) + " " + pick(NAME_POOL[nat][1]);
-  for (let i = 0; i < 25; i++) { const n = one(); if (!used.has(n)) { used.add(n); return n; } }
-  return one() + " 주니어";
+  // 내 선수·라이벌과 같은 이름은 만들지 않아요 (팀 동료·상대·감독 모두, v2.9.1)
+  const mine = typeof S !== "undefined" && S ? [S.name, S.rival && S.rival.name].filter(Boolean) : [];
+  for (let i = 0; i < 25; i++) { const n = one(); if (!used.has(n) && !mine.includes(n)) { used.add(n); return n; } }
+  let b = one(); for (let j = 0; j < 25 && mine.includes(b); j++) b = one();   // "주니어"를 붙일 때도 내 이름 바탕은 피해요
+  return b + " 주니어";
 }
 function pickNat(mix) {
   let t = mix.reduce((a, [, w]) => a + w, 0) * Math.random();
