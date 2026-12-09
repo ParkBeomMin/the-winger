@@ -319,7 +319,18 @@ function trainGain(k, range = false) {
 /* 종합에 가장 많이 보탬이 되는 훈련 — 자동 진행·빠른 시즌이 써요 */
 /* 훈련 버튼 이름: 최대치면 🌌 초월 도전, 초월 III까지 끝났으면 🎯 감각 훈련 */
 function trainName(s) { return atCapOf(s.key) ? (S.talent[s.key] < 5 ? T(`${s.name} 각성 훈련`, `${s.name} Awakening`) : trOf(s.key) < 3 ? T(`${s.name} 초월 도전`, `${s.name} Breakthrough`) : T(`${s.name} 감각 훈련`, `${s.name} Sharpness`)) : T(`${s.name} 훈련`, `${s.name} Training`); }
+/* ⚖️ 포지션 균형: 포지션에 중요한 능력치(비중 10% 이상)를 비중만큼 돌아가며 훈련해요 (v2.9.3, issue-hub #15)
+ * 예) 미드필더 19턴 주기: 패스 7 · 체력 4 · 드리블 3 · 수비 3 · 슛 2. 예전엔 기대 상승치가 가장 큰 하나만 계속 골랐어요.
+ * 저장 형식은 그대로: 이미 있는 턴 수(S.turn)로 주기 안의 자리를 정해요. 최대치에 닿은 능력치는 건너뛰어요 */
+function balanceCycle(pos) {
+  const ks = Object.entries(POS[pos].w).filter(([, w]) => w >= .1).map(([k, w]) => [k, Math.max(1, Math.round(w * 20))]);
+  const tot = ks.reduce((s, [, n]) => s + n, 0), cur = ks.map(() => 0), out = [];
+  for (let t = 0; t < tot; t++) { let bi = 0; ks.forEach(([, n], i) => { cur[i] += n; if (cur[i] > cur[bi]) bi = i; }); cur[bi] -= tot; out.push(ks[bi][0]); }   // 고르게 섞인 가중 순번
+  return out;
+}
 function bestTrainKey() {
+  const cyc = balanceCycle(S.pos);
+  for (let j = 0; j < cyc.length; j++) { const k = cyc[((S.turn || 0) + j) % cyc.length]; if (S.stats[k] < statCap(k)) return k; }
   let best = null, bv = -1;
   for (const [k, w] of Object.entries(POS[S.pos].w)) {
     if (w <= 0 || S.stats[k] >= statCap(k)) continue;
