@@ -716,6 +716,7 @@ async function matchFlow(o) {
   if (v5 && choice === "watch") m = pmR;
   const res = finishMatch(m);
   if (S.sharp && [...res.all.values()].some((x) => x.p.id === "me")) S.sharp = null;   // 🎯 감각 버프는 뛴 경기 한 번만
+  if (S.video && [...res.all.values()].some((x) => x.p.id === "me")) S.video = 0;   // 🎬 분석 영상도 뛴 경기 한 번만
   const r = summarize(res, m, o.mySide, rvOpp);
   // 내 경고·퇴장·부상 — 프로에서는 징계가 다음 경기로 이어져요
   for (const i of res.cards.filter((x) => x.p.id === "me")) {
@@ -1462,6 +1463,8 @@ function statCells(p, opt = {}) {
   return `<div class="sc-grid">${cells.map((c) => `<span class="sc"><small>${c.e} ${c.n}</small><b>${c.v}${c.rk ? `<em class="rk${c.rk <= 3 ? " top" : ""}">${rankOrd(c.rk)}</em>` : ""}</b></span>`).join("")}</div>`;
 }
 /* 시즌 기록 한 줄: 세부 역할의 핵심 기여 3개 (리그 순위 함께) + 골·도움 */
+/* 🎄 연말 이벤트 기간: 12/20 ~ 1/3 (한국 시각) */
+function holidayOn(t = Date.now()) { const md = new Date(t + 9 * 3600e3).toISOString().slice(5, 10); return md >= "12-20" || md <= "01-03"; }
 function seasonLine(p) {
   if (!p || !p.s || !p.s.ap || p.l == null) return T("시즌 기록 없음", "no season stats");
   const keys = contribKeys(p), out = keys.map((k) => { const C = CONTRIB[k], r = contribRank(p, k); return `${C.e} ${C.n} ${C.f ? C.f(r.v) : r.v}${r.rank && r.rank <= 10 ? ` <small>(${rankOrd(r.rank)})</small>` : ""}`; });
@@ -1530,6 +1533,8 @@ async function seasonEnd() {
   const posAw = (A, id) => [A.pm && A.pm.id === id && (A.pm.s.kp || 0) >= 15 ? "🎩 Playmaker of the Season" : "", A.wall && A.wall.id === id && defAct(A.wall.s) >= 40 ? "🛡️ Defender of the Season" : "", A.glove && A.glove.id === id && (A.glove.s.cs || 0) >= 5 ? "🧤 Golden Glove" : ""].filter(Boolean);
   for (const n of posAw(mineAw, "me")) awards.push({ k: "pos", name: n, w: 5 * lg.prestige });
   if (rank === 1) { awards.push({ k: "title", name: `🏆 ${lg.name} champions`, w: 8 * lg.prestige }); S.career.trophies.push(`Season ${P.season} ${lg.name}`); }
+  // 🎄 연말 시상식 (12/20~1/3, 한국 시각): 평점 7.0 이상으로 시즌을 마치면 연말 특별상 + 리그 수당 3배 보너스 + 칭호
+  if (holidayOn() && P.s.apps >= 9 && myAvg >= 7) { awards.push({ k: "holiday", name: T("🎄 연말 특별상", "🎄 Holiday Special Award"), w: 6 }); S.flags.holiday = 1; S.money += lg.pay * 3; addLog(T(`🎄 연말 특별상 · 💰 +${fmtMoney(lg.pay * 3)}`, `🎄 Holiday Special Award · 💰 +${fmtMoney(lg.pay * 3)}`)); }
   for (const [k, c] of Object.entries(S.cups || {})) if (c.winner && c.winner === P.club) awards.push({ k: "cup", name: `${CUPS[k].emoji} ${CUPS[k].name} winner`, w: 0 });
   const rvAwards = [];
   const RA = rvp.l != null ? AW[rvp.l] : null;
@@ -1725,7 +1730,7 @@ async function offseason() {
   if (S.osDone !== P.season) {
   S.age++; S.rival.age++;
   if (S.age >= 31) {
-    for (const k of STAT_KEYS) { const d = (k === "spd" || k === "sta") ? rand(1.5, 3.5) : rand(.4, 1.8); S.stats[k] = clamp(S.stats[k] - d * (1 - trOf(k) * .25), 1, statCap(k)); }
+    for (const k of STAT_KEYS) { const d = (k === "spd" || k === "sta") ? rand(1.5, 3.5) : rand(.4, 1.8); S.stats[k] = clamp(S.stats[k] - d * (1 - trOf(k) * .25) * (G("chef") ? .85 : 1), 1, statCap(k)); }
     decl.push("Age is catching up: your Speed and Stamina dropped");
   }
   if (S.rival.age >= 31) for (const k of STAT_KEYS) S.rival.stats[k] = clamp(S.rival.stats[k] - ((k === "spd" || k === "sta") ? rand(1.5, 3.5) : rand(.4, 1.8)) * (1 - trOf(k, S.rival) * .25), 1, statCap(k, S.rival));

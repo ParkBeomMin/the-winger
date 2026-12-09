@@ -20,20 +20,27 @@ const SHOP2 = [
   { id: "insole", cat: "gear", emoji: "🦶", name: "Speed insoles", desc: "Speed +2", price: [200, 800, 3000, 10000] },
   { id: "shin", cat: "gear", emoji: "🛡️", name: "Carbon shin guards", desc: "Injury risk -20%", price: [300, 1200, 5000] },
   { id: "gps", cat: "gear", emoji: "📡", name: "GPS tracking vest", desc: "Training efficiency +6%", price: [400, 1500, 6000] },
+  { id: "jump", cat: "gear", emoji: "🦘", name: "Jump trainer", desc: "Heading finishing +4 · corner header chances +30% (per level)", price: [500, 2000, 7000] },
   { id: "trainer", cat: "staff", emoji: "🧑‍🏫", name: "Personal trainer team", desc: "Training efficiency +10%", price: [300, 1000, 3000] },
   { id: "recovery", cat: "staff", emoji: "🧊", name: "Rehab & recovery center", desc: "Rest +8 · Training fatigue -2", price: [200, 700, 2000] },
   { id: "nutrition", cat: "staff", emoji: "🥗", name: "Personal nutritionist", desc: "Condition +2 every turn", price: [250, 900, 3000] },
   { id: "mental", cat: "staff", emoji: "🧘", name: "Mental coach", desc: "25% chance to keep Form after bad games", price: [400, 1500, 5000] },
   { id: "analyst", cat: "staff", emoji: "📊", name: "Match analyst", desc: "Auto Key moment success +4%p", price: [600, 2500, 8000] },
   { id: "agent", cat: "staff", emoji: "💼", name: "Agent", desc: "Transfer offers +1 · Salary talks +8%", price: [300, 2000, 10000] },
+  { id: "chef", cat: "staff", emoji: "🍳", name: "Personal chef", desc: "Aging decline after 31 -15%", price: [3000] },
+  { id: "interp", cat: "staff", emoji: "🗣️", name: "Interpreter & settling manager", desc: "Start at a new club with +10 coach trust", price: [1500] },
   { id: "massage", cat: "item", emoji: "💆", name: "Sports massage", desc: "Condition +30", cost: () => Math.max(30, payRef() * 1.5) },
   { id: "camp", cat: "item", emoji: "🏕️", name: "Special personal camp", desc: "Next training x2", cost: () => Math.max(80, payRef() * 4) },
   { id: "cryo", cat: "item", emoji: "❄️", name: "Cryotherapy", desc: "Recover from injury 1 turn sooner", cost: () => Math.max(100, payRef() * 6) },
+  { id: "talk", cat: "item", emoji: "📋", name: "Talk with the coach", desc: "Coach trust +8 (twice per season)", cost: () => Math.max(60, payRef() * 3) },
+  { id: "mreset", cat: "item", emoji: "🧘", name: "Mental reset", desc: "Form up one step", cost: () => Math.max(50, payRef() * 2) },
+  { id: "video", cat: "item", emoji: "🎬", name: "Opponent video analysis", desc: "Next match: auto key moments +10%", cost: () => Math.max(60, payRef() * 2.5) },
   { id: "talentlab", cat: "item", emoji: "🧬", name: "Talent development program", desc: "Chosen stat Mastery +6 (pick a stat on the button)", cost: () => Math.max(150, payRef() * 8) },
   { id: "clinic", cat: "give", emoji: "⚽", name: "Sponsor a youth football school", desc: "Fame +30 (once per season)", price: [1000], repeat: true },
   { id: "car", cat: "give", emoji: "🏎️", name: "Supercar", desc: "Fame +15", price: [20000] },
   { id: "house", cat: "give", emoji: "🏠", name: "Beachfront mansion", desc: "Fame +25", price: [30000] },
   { id: "foundation", cat: "give", emoji: "🤝", name: "Found a charity", desc: "Fame +150 · Career score +20", price: [10000] },
+  { id: "scholar", cat: "give", emoji: "🎓", name: "Youth scholarship foundation", desc: "Fame +60 · Career score +10", price: [15000] },
   { id: "stadium", cat: "give", emoji: "🏟️", name: "Donate a hometown pitch", desc: "Fame +400 · Career score +40", price: [50000] },
 ];
 const SHOP_CAT = [["gear", "🎽 Gear"], ["staff", "👥 Staff"], ["item", "🧴 Consumables"], ["give", "💝 Giving & Life"]];
@@ -62,10 +69,18 @@ function shopBuy(it, key) {
     if (it.id === "cryo" && !(S.injured > 0)) return { ok: false, msg: T("🙆 지금은 다친 곳이 없어요", "🙆 You're not injured right now") };
     if (it.id === "massage" && S.cond >= 100) return { ok: false, msg: T("🙆 컨디션이 이미 가득이에요", "🙆 Condition is already full") };
     if (it.id === "camp" && (S.buff || 1) >= 2) return { ok: false, msg: T("🏕️ 다음 훈련 2배가 이미 걸려 있어요", "🏕️ Your next training is already doubled") };
+    const ssnK = S.pro ? "p" + S.pro.season : "y" + S.year;
+    if (it.id === "talk" && ((S.flags.talk || {})[ssnK] || 0) >= 2) return { ok: false, msg: T("📋 이번 시즌 면담은 2번 다 했어요", "📋 You've used both talks this season") };
+    if (it.id === "talk" && (S.trust ?? 50) >= 100) return { ok: false, msg: T("🙆 감독 신뢰가 이미 최고예요", "🙆 Coach trust is already maxed") };
+    if (it.id === "mreset" && (S.form || 0) >= 2) return { ok: false, msg: T("🙆 폼이 이미 좋아요", "🙆 Your form is already great") };
+    if (it.id === "video" && S.video) return { ok: false, msg: T("🎬 다음 경기 분석은 이미 준비돼 있어요", "🎬 Next match analysis is already ready") };
     S.money -= c;
     let eff = "";
     if (it.id === "massage") { const b0 = S.cond; S.cond = clamp(S.cond + 30, 0, 100); eff = T(`컨디션 ${Math.round(b0)} → ${Math.round(S.cond)}`, `Condition ${Math.round(b0)} → ${Math.round(S.cond)}`); }
     if (it.id === "camp") { S.buff = Math.max(S.buff || 1, 2); eff = T("다음 훈련 2배", "Next training ×2"); }
+    if (it.id === "talk") { S.flags.talk = { [ssnK]: ((S.flags.talk || {})[ssnK] || 0) + 1 }; const t0 = S.trust ?? 50; addTrust(8); eff = T(`감독 신뢰 ${Math.round(t0)} → ${Math.round(S.trust)} (이번 시즌 ${S.flags.talk[ssnK]}/2)`, `Trust ${Math.round(t0)} → ${Math.round(S.trust)} (${S.flags.talk[ssnK]}/2 this season)`); }
+    if (it.id === "mreset") { S.form = clamp((S.form || 0) + 1, -3, 3); eff = T(`폼 → ${formStr(S.form)}`, `Form → ${formStr(S.form)}`); }
+    if (it.id === "video") { S.video = 1; eff = T("다음 경기 자동 승부처 +10%", "Next match auto moments +10%"); }
     if (it.id === "cryo") { S.injured = Math.max(0, S.injured - 1); eff = S.injured > 0 ? T(`부상 ${S.injured}턴 남음`, `${S.injured} injury turn(s) left`) : T("부상 회복!", "Fully recovered!"); }
     if (it.id === "talentlab") { const o = addMast(key, 6); toast(o.length ? o.map((x) => x.msg).join(" · ") : `🧬 ${STAT_NAME[key]} Mastery +6`, 3000); if (S.awake) S.awake.length = 0; }
     addLog(`🛍️ ${it.name} (${fmtMoney(c)})`); Sfx.good(); save();
@@ -81,8 +96,8 @@ function shopBuy(it, key) {
   if (!it.repeat) S.gear[it.id] = lv + 1;
   if (it.id === "boots") { S.stats.sho = clamp(S.stats.sho + 2, 1, statCap("sho")); S.stats.dri = clamp(S.stats.dri + 2, 1, statCap("dri")); }
   if (it.id === "insole") S.stats.spd = clamp(S.stats.spd + 2, 1, statCap("spd"));
-  const fameAdd = { clinic: 30, car: 15, house: 25, foundation: 150, stadium: 400 }[it.id];
-  if (fameAdd) { S.fame += fameAdd; if (it.id === "foundation" || it.id === "stadium") S.career.awardScore = (S.career.awardScore || 0) + (it.id === "stadium" ? 40 : 20); news(`💝 ${S.name}, ${it.name}${it.id === "clinic" ? "" : "!"}`); }
+  const fameAdd = { clinic: 30, car: 15, house: 25, foundation: 150, stadium: 400, scholar: 60 }[it.id];
+  if (fameAdd) { S.fame += fameAdd; if (it.id === "foundation" || it.id === "stadium" || it.id === "scholar") S.career.awardScore = (S.career.awardScore || 0) + (it.id === "stadium" ? 40 : it.id === "scholar" ? 10 : 20); news(`💝 ${S.name}, ${it.name}${it.id === "clinic" ? "" : "!"}`); }
   if (it.repeat) S.flags["give_" + it.id] = S.pro ? S.pro.season : S.year;
   addLog(`🛍️ ${it.name}${it.cat === "gear" || it.cat === "staff" ? ` Lv.${S.gear[it.id]}` : ""} (${fmtMoney(price)})`);
   if (typeof track === "function") track("shop_buy", { item: it.id });
@@ -111,7 +126,8 @@ async function openShop(cat = "gear") {
   const decorate = () => {
     const box = $("shop-in"); if (!box) return;
     box.querySelectorAll("[data-buy]").forEach((b) => { if (b.disabled) { b.disabled = false; b.classList.add("lack"); } });
-    const st = { massage: T(`지금 ${Math.round(S.cond)}`, `now ${Math.round(S.cond)}`), camp: (S.buff || 1) >= 2 ? T("적용 중", "active") : "", cryo: S.injured > 0 ? T(`부상 ${S.injured}턴`, `injured ${S.injured}`) : T("다친 곳 없음", "not injured") };
+    const tk = ((S.flags.talk || {})[S.pro ? "p" + S.pro.season : "y" + S.year]) || 0;
+    const st = { massage: T(`지금 ${Math.round(S.cond)}`, `now ${Math.round(S.cond)}`), camp: (S.buff || 1) >= 2 ? T("적용 중", "active") : "", cryo: S.injured > 0 ? T(`부상 ${S.injured}턴`, `injured ${S.injured}`) : T("다친 곳 없음", "not injured"), talk: T(`신뢰 ${Math.round(S.trust ?? 50)} · ${tk}/2`, `trust ${Math.round(S.trust ?? 50)} · ${tk}/2`), mreset: T(`지금 ${formStr(S.form || 0)}`, `now ${formStr(S.form || 0)}`), video: S.video ? T("준비됨", "ready") : "" };
     for (const [id, t] of Object.entries(st)) { const b = box.querySelector(`[data-buy="${id}"]`), sm = b && b.closest(".shop-row") && b.closest(".shop-row").querySelector("small"); if (sm && t) sm.insertAdjacentHTML("beforeend", ` <i class="shop-st">${t}</i>`); }
     if (last && last.msg) {
       const row = box.querySelector(`[data-buy="${last.id}"]`), at = row ? row.closest(".shop-row") : null;
@@ -230,7 +246,8 @@ function syncTrust() {
   const co = coachOf(S.pro.club);
   if (S.trustCoach !== co.n) {
     const changed = !!S.trustCoach && S.trustClub === S.pro.club;
-    S.trustCoach = co.n; S.trustClub = S.pro.club; S.trust = changed ? 45 : 50;
+    const newClub = S.trustClub !== S.pro.club;
+    S.trustCoach = co.n; S.trustClub = S.pro.club; S.trust = (changed ? 45 : 50) + (newClub && G("interp") ? 10 : 0);
     return changed;
   }
   return false;
