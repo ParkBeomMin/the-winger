@@ -507,6 +507,7 @@ function rollShot(ev, bonus = 0, noBlock = false) {
 function autoMoment(ev) {
   const an = typeof S !== "undefined" && S && S.gear ? (S.gear.analyst || 0) * .04 : 0;
   if (an && ev.mom !== "pk" && Math.random() < an) { const r = autoMoment0(ev); if (!r.ok) return autoMoment0(ev); return r; }   // 전력 분석관: 한 번 더 기회
+  if (typeof S !== "undefined" && S && S.video && ev.mom !== "pk" && Math.random() < .1) { const r = autoMoment0(ev); if (!r.ok) return autoMoment0(ev); return r; }   // 🎬 상대 분석 영상 (다음 경기만)
   return autoMoment0(ev);
 }
 function autoMoment0(ev) {

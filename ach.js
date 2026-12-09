@@ -238,6 +238,7 @@ const TITLES = [
   ["perfect", "🎯", ["완벽주의자", "Perfectionist"], ["감독 목표 전부 달성 5시즌", "Clear all coach goals in 5 seasons"], () => (S.career.goalsAll || 0) >= 5],
   ["beyond", "🌌", ["초월자", "Transcendent"], ["초월 Ⅲ 능력치 2개", "Two stats at Transcend III"], () => Object.values(S.trans || {}).filter((t) => t >= 3).length >= 2],
   ["bad", "😈", ["악동", "Bad Boy"], ["한 시즌 퇴장 3번", "3 red cards in a season"], () => (meS().rc || 0) >= 3],
+  ["holiday", "🎄", ["연말의 주인공", "Holiday Star"], ["연말 이벤트(12/20~1/3) 시즌 결산에서 연말 특별상", "Win the Holiday Special Award (Dec 20 - Jan 3)"], () => S.flags && S.flags.holiday],
   ["fever", "🔥", ["피버 레전드", "Fever Legend"], ["피버 중에 발롱도르", "Win the Ballon d'Or during a Fever"], () => S.flags && S.flags.feverBallon],
 ];
 /* 칭호 효과: 달고 있는 칭호 하나만 적용돼요 (주간 보상보다 작게) */
@@ -247,7 +248,7 @@ const TITLE_FX = {
   machine: { money: .1 }, maker: { money: .1 }, treble: { money: .1 },
   iron: { inj: -.25 }, oneclub: { trust: -.5 }, perfect: { trust: -.5 }, journey: { offer: 1 }, bottom: { offer: 1 },
   rvkill: { rvRt: .2 }, rival: { rvRt: .2 }, beyond: { mast: .1 }, late: { mast: .1 }, fever: { fever: .2 },
-  bad: { fame: .15, trust: .5 }, hatmac: { goalFame: 1 },
+  bad: { fame: .15, trust: .5 }, hatmac: { goalFame: 1 }, holiday: { money: .1 },
 };
 let _tfxC = { id: null, t: 0, v: {} };
 function titleFx() { if (typeof S === "undefined" || !S || !S.title) return {}; const now = Date.now(); if (_tfxC.id === S.title && now - _tfxC.t < 2000) return _tfxC.v; const got = achRd(TITLE_KEY, {}); _tfxC = { id: S.title, t: now, v: got[S.title] ? (TITLE_FX[S.title] || {}) : {} }; return _tfxC.v; }
