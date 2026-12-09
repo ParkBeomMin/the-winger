@@ -1,0 +1,308 @@
+/* 더 윙어 2 - 온라인: 🎉 피버 타임 · 📢 공지사항 · 🏛️ 세계 명예의 전당
+ * 전부 TheWinger Firestore(cloud.js의 FB, FB_BASE, fbAuth, fbCommit, fsDoc)를 써요.
+ * 피버·공지는 누구나 읽고, 쓰기는 관리자(admin.html, 구글 로그인)만 돼요. */
+"use strict";
+
+const fv = (f) => !f ? null : "stringValue" in f ? f.stringValue : "integerValue" in f ? +f.integerValue : "doubleValue" in f ? f.doubleValue : "booleanValue" in f ? f.booleanValue : "timestampValue" in f ? Date.parse(f.timestampValue) : "mapValue" in f ? Object.fromEntries(Object.entries(f.mapValue.fields || {}).map(([k, x]) => [k, fv(x)])) : null;
+const docObj = (d) => { const o = {}; for (const k in d.fields || {}) o[k] = fv(d.fields[k]); o.id = d.name.split("/").pop(); return o; };
+async function fsList(col, n = 30) {
+  const r = await fbFetch(`${FB_BASE}/${col}?pageSize=${n}`, {}, 6000);
+  if (!r.ok) throw new Error(col + " " + r.status);
+  return ((await r.json()).documents || []).map(docObj);
+}
+const rdj = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+const wrj = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+
+/* ---------- 🎉 피버 타임 ----------
+ * 운영자가 기간과 효과를 열면 그동안 모두에게 붙는 보너스. 받은 구간은 저장해 두고,
+ * 화면이 바뀔 때마다 지금 시각으로 다시 판정해요(이미 켜 둔 화면에도 떠요).
+ * 운영 실수로 큰 값이 들어와도 게임이 무너지지 않게 읽는 쪽에서 상한을 걸어요. */
+const FEVER_CAP = { train: 1.0, mast: 1.0, fame: .5, money: .5, rate: .4 };
+const FEVER_LABEL = { train: "训练提升幅度", mast: "熟练度", fame: "名气获得", money: "出场费·奖金", rate: "比赛评分" };
+const FEVER_KEY = "w2-fever", FEVER_SEEN = "w2-fever-seen";
+function feverNorm(o) {
+  if (!o) return null;
+  const from = +o.from, to = +o.to;
+  if (!Number.isFinite(from) || !Number.isFinite(to) || to <= from) return null;
+  const eff = {};
+  for (const k in FEVER_CAP) { const v = Number(o.eff && o.eff[k]); if (Number.isFinite(v) && v > 0) eff[k] = Math.min(v, FEVER_CAP[k]); }
+  const rep = o.rep === "daily" || o.rep === "weekly" ? o.rep : "none";
+  const t0 = clamp(+o.t0 || 0, 0, 1440), t1 = clamp(+o.t1 || 0, 0, 1440);
+  const days = String(o.days || "0123456").replace(/[^0-6]/g, "");
+  return { id: String(o.id || "fever"), emoji: String(o.emoji || "🎉").slice(0, 4), title: String((o.title_en) || o.title || "狂热时间").slice(0, 40), note: String((window.W2_LANG === "en" && o.note_en) || o.note || "").slice(0, 120), from, to, eff, rep, t0, t1, days };
+}
+/* 반복 피버: 기간(from~to) 안에서 매일 또는 고른 요일의 t0~t1분(한국 시각)만 켜져요. 자정을 넘기는 구간(22:00~02:00)도 돼요.
+ * 돌려주는 값은 '이번 회차'의 시작·끝(알림을 회차마다 한 번 띄우려고) */
+const KST = 9 * 3600000;
+function occurrence(e, now) {
+  if (now < e.from || now >= e.to) return null;
+  if (e.rep === "none") return { from: e.from, to: e.to };
+  const k = new Date(now + KST), mins = k.getUTCHours() * 60 + k.getUTCMinutes();
+  const dayStart = Date.UTC(k.getUTCFullYear(), k.getUTCMonth(), k.getUTCDate()) - KST;   // 오늘 0시(KST)의 실제 시각
+  const wrap = e.t1 <= e.t0;
+  const tryDay = (d0, wd) => {
+    if (e.rep === "weekly" && !e.days.includes(String(wd))) return null;
+    const s = d0 + e.t0 * 60000, en = d0 + (wrap ? e.t1 + 1440 : e.t1) * 60000;
+    return now >= s && now < en ? { from: Math.max(s, e.from), to: Math.min(en, e.to) } : null;
+  };
+  return tryDay(dayStart, k.getUTCDay()) || (wrap && mins < e.t1 ? tryDay(dayStart - 86400000, (k.getUTCDay() + 6) % 7) : null);
+}
+/* 지금 켜진 피버 전부 (여러 개면 효과를 더하고, 상한은 그대로) */
+function feverAll() {
+  const box = rdj(FEVER_KEY), now = Date.now();
+  return ((box && box.rows) || []).map(feverNorm).filter(Boolean).map((e) => { const oc = occurrence(e, now); return oc ? { ...e, ocFrom: oc.from, ocTo: oc.to } : null; }).filter(Boolean);
+}
+function feverLive() {
+  const all = feverAll();
+  if (!all.length) return null;
+  const eff = {};
+  for (const e of all) for (const k in e.eff) eff[k] = Math.min(FEVER_CAP[k], (eff[k] || 0) + e.eff[k]);
+  return { ...all[0], eff, more: all.length - 1, to: Math.min(...all.map((e) => e.ocTo)), from: all[0].ocFrom };
+}
+/* 게임 로직이 부르는 값: 효과가 없으면 0 */
+function F(k) { const e = feverLive(); return e && e.eff[k] ? e.eff[k] * (1 + (typeof tfx === "function" ? tfx("fever") : 0)) : 0; }
+const feverEffText = (e) => Object.keys(e.eff).map((k) => k === "rate" ? `${FEVER_LABEL[k]} +${e.eff[k].toFixed(1)}` : `${FEVER_LABEL[k]} +${Math.round(e.eff[k] * 100)}%`).join(" · ");
+function leftText(to) {
+  let s = Math.max(0, Math.floor((to - Date.now()) / 1000));
+  const d = Math.floor(s / 86400); s -= d * 86400; const h = Math.floor(s / 3600); s -= h * 3600; const m = Math.floor(s / 60);
+  return d ? `剩余${d}天${h}小时` : h ? `剩余${h}小时${m}分钟` : m ? `剩余${m}分钟` : "即将结束";
+}
+async function feverRefresh() {
+  try {
+    const rows = await fsList("w2fever", 20), now = Date.now();
+    wrj(FEVER_KEY, { at: now, rows: rows.filter((r) => +r.to > now).map((r) => ({ id: r.id, emoji: r.emoji, title: r.title, note: r.note, title_en: r.title_en, note_en: r.note_en, from: r.from, to: r.to, eff: r.eff, rep: r.rep, t0: r.t0, t1: r.t1, days: r.days })) });
+  } catch {}
+  feverTick();
+}
+function feverTick() {
+  const e = feverLive();
+  let bar = document.getElementById("fever-bar");
+  if (!e) { if (bar) bar.remove(); document.body.classList.remove("fever-on"); return; }
+  if (!bar) { bar = document.createElement("div"); bar.id = "fever-bar"; document.body.prepend(bar); bar.onclick = () => feverAnnounce(e, true); }
+  document.body.classList.add("fever-on");
+  bar.innerHTML = `<span>${esc(e.emoji)}</span><b>${esc(e.title)}${e.more ? ` 等${e.more}项` : ""}</b><em>${feverEffText(e)}</em><small>${leftText(e.to)}</small>`;
+  feverAnnounce(e);
+}
+function feverAnnounce(e, force) {
+  const stamp = `${e.id}@${e.from}`;
+  if (!force && rdj(FEVER_SEEN) === stamp) return;
+  if (!force && !$("modal").hidden) return;   // 다른 창이 열려 있으면 다음 화면 전환 때
+  wrj(FEVER_SEEN, stamp);
+  modal({ emoji: esc(e.emoji), title: esc(e.title), html: `${e.note ? `<p>${esc(e.note)}</p>` : ""}<p class="fv-big">${feverEffText(e)}</p><p class="small">${leftText(e.to)} · 截至${new Date(e.to).toLocaleString("zh-CN")}</p>`, buttons: [{ label: "太好了！", value: 1, cls: "btn-primary" }] });
+}
+
+/* ---------- 📢 공지사항 ---------- */
+const NOTICE_KEY = "w2-notices", NOTICE_SEEN = "w2-notice-seen";
+async function noticeRefresh() {
+  try {
+    const rows = (await fsList("w2notices", 30)).filter((r) => !r.hide).sort((a, b) => (b.pin ? 1 : 0) - (a.pin ? 1 : 0) || (+b.at || 0) - (+a.at || 0));
+    wrj(NOTICE_KEY, rows.slice(0, 20).map((r) => ({ id: r.id, title: r.title, body: r.body, title_en: r.title_en || "", body_en: r.body_en || "", at: +r.at || 0, pin: !!r.pin })));
+  } catch {}
+  noticeBadge();
+}
+const notices = () => rdj(NOTICE_KEY) || [];
+function noticeUnread() { const seen = rdj(NOTICE_SEEN) || 0; return notices().filter((n) => n.at > seen).length; }
+function noticeBadge() {
+  const b = document.getElementById("btn-notice");
+  if (b) { b.classList.toggle("has-dot", noticeUnread() > 0); b.dataset.n = noticeUnread() || ""; }
+  const h = document.querySelector('[data-h="notice"]');
+  if (h) h.classList.toggle("has-dot", noticeUnread() > 0);
+}
+function openNotices() {
+  const list = notices().map((n) => n.title_en ? { ...n, title: n.title_en, body: n.body_en || n.body } : n);
+  wrj(NOTICE_SEEN, Math.max(0, ...list.map((n) => n.at)));
+  noticeBadge();
+  modal({ title: "📢 公告", wide: true,
+    html: list.length ? list.map((n) => `<details class="notice" ${n.pin ? "open" : ""}><summary>${n.pin ? "📌 " : ""}<b>${esc(n.title)}</b> <small>${n.at ? new Date(n.at).toLocaleDateString("zh-CN") : ""}</small></summary><div>${esc(n.body || "").replace(/\n/g, "<br/>")}</div></details>`).join("") : "<p>暂时没有公告。</p>",
+    buttons: [{ label: "关闭", value: 1, cls: "btn-primary" }] });
+}
+
+/* ---------- 🏛️ 세계 명예의 전당 ---------- */
+const HOF_SENT = "w2-hof-sent";
+async function hofSubmit(e) {
+  try {
+    const a = await fbAuth();
+    const doc = {
+      uid: a.uid, name: String(e.name).slice(0, 12), pos: e.pos, origin: S.origin, diff: S.diff || "normal",
+      score: Math.round(e.score), grade: String(e.grade).slice(0, 30), peak: Math.round(e.peak), apps: e.apps | 0, g: e.g | 0, a: e.a | 0,
+      ballon: e.ballon | 0, trophies: e.trophies | 0, club: String((S.career.clubs || []).slice(-1)[0] || "").slice(0, 20),
+      rival: String(e.rival).slice(0, 12), face: String(S.look.face || ""), kit0: String((e.kit || [])[0] || "#3b7fd6").slice(0, 9), v: VERSION,
+    };
+    try { if (e.d) { const ds = JSON.stringify(e.d); if (ds.length <= 6000) doc.d = ds; } } catch { /* 상세 없이 */ }
+    const id = `${a.uid.slice(0, 10)}_${Date.now().toString(36)}`;
+    const w = fsDoc(`w2hof/${id}`, doc); w.currentDocument = { exists: false };
+    let r = await fbCommit([w], a.tok);
+    if (!r.ok && doc.d) { delete doc.d; const w2 = fsDoc(`w2hof/${id}`, doc); w2.currentDocument = { exists: false }; r = await fbCommit([w2], a.tok); }
+    if (r.ok) { const s = rdj(HOF_SENT) || []; s.push(id); wrj(HOF_SENT, s); }
+    return r.ok;
+  } catch { return false; }
+}
+async function hofTop(n = 50) {
+  const body = { structuredQuery: { from: [{ collectionId: "w2hof" }], orderBy: [{ field: { fieldPath: "score" }, direction: "DESCENDING" }], limit: n } };
+  const r = await fbFetch(`${FB_BASE}:runQuery`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }, 8000);
+  if (!r.ok) throw new Error("hof " + r.status);
+  return (await r.json()).filter((x) => x.document).map((x) => docObj(x.document));
+}
+/* ---------- 🏛️ 세계 명예의 전당: 전체 · 이번 주 (더보기) ----------
+ * 점수는 서버에서 높은 순으로 50명씩 가져와요(더보기). 2026-11-21 이전 기록은 난이도 배율을 따로 곱해야 해서
+ * 그 기록들은 처음에 한 번 따로 가져와 같이 줄 세워요 → 배율 적용 점수 순서가 정확해요. */
+const HOF_ADJ_SINCE = Date.parse("2026-11-21T15:45:00Z"), HOF_PAGE = 50;
+const hofQ = async (sq) => {
+  const r = await fbFetch(`${FB_BASE}:runQuery`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ structuredQuery: { from: [{ collectionId: "w2hof" }], ...sq } }) }, 9000);
+  if (!r.ok) throw new Error("hof " + r.status);
+  return (await r.json()).filter((x) => x.document).map((x) => { const o = docObj(x.document); o._ref = x.document.name; o.sc = hofAdj(o); return o; });
+};
+const tsv = (ms) => ({ timestampValue: new Date(ms).toISOString() });
+/* 주간: 한국 시간 월요일 0시 ~ 다음 월요일 0시 */
+function weekStart(ms = Date.now()) { const k = new Date(ms + 9 * 3600e3); const dow = (k.getUTCDay() + 6) % 7; return Date.UTC(k.getUTCFullYear(), k.getUTCMonth(), k.getUTCDate() - dow) - 9 * 3600e3; }
+const weekId = (ws) => new Date(ws + 9 * 3600e3).toISOString().slice(0, 10);
+async function hofWeek(ws) { return (await hofQ({ where: { compositeFilter: { op: "AND", filters: [{ fieldFilter: { field: { fieldPath: "t" }, op: "GREATER_THAN_OR_EQUAL", value: tsv(ws) } }, { fieldFilter: { field: { fieldPath: "t" }, op: "LESS_THAN", value: tsv(ws + 7 * 864e5) } }] } }, orderBy: [{ field: { fieldPath: "t" }, direction: "DESCENDING" }], limit: 400 })).sort((a, b) => b.sc - a.sc); }
+/* 주간 랭킹 보상: 매주 테마가 바뀌어요 (주 번호로 정해서 모두에게 같은 보상) — 다음에 새로 키우는 선수에게 */
+const LEGACY = "w2-legacy", WK_CLAIM = "w2-wk-claim";
+const WK_TIER = [{ upto: 1, emoji: "🏆" }, { upto: 3, emoji: "🥈" }, { upto: 10, emoji: "🎖️" }];
+// 보상 조각: star(재능 ★+1, k=능력치 또는 "key"=주력), mast(숙련), money(시작 자금, 만), gear(장비 레벨), fame(시작 명성)
+const WK_THEMES = [
+  { id: "talent", emoji: "🧬", name: ["天赋周", "Talent week"], t: [{ star: "key", money: 300 }, { star: "key" }, { mast: "key", n: 12 }] },
+  { id: "speed", emoji: "⚡", name: ["速度周", "Speed week"], t: [{ star: "spd", gear: "insole", lv: 2 }, { star: "spd" }, { gear: "insole", lv: 1, mast: "spd", n: 8 }] },
+  { id: "rich", emoji: "💰", name: ["土豪周", "Rich week"], t: [{ money: 1500 }, { money: 800 }, { money: 400 }] },
+  { id: "gear", emoji: "🛍️", name: ["装备周", "Gear week"], t: [{ gear: "boots", lv: 2, gear2: "gps", lv2: 1 }, { gear: "boots", lv: 1, gear2: "gps", lv2: 1 }, { gear: "gps", lv: 1 }] },
+  { id: "star", emoji: "⭐", name: ["明星周", "Star week"], t: [{ fame: 100, money: 300 }, { fame: 60 }, { fame: 30 }] },
+  { id: "finisher", emoji: "🎯", name: ["终结周", "Finisher week"], t: [{ star: "sho", mast: "sho", n: 8 }, { star: "sho" }, { mast: "sho", n: 12 }] },
+  { id: "engine", emoji: "🫀", name: ["钢铁体能周", "Engine week"], t: [{ star: "sta", money: 300 }, { star: "sta" }, { mast: "sta", n: 12 }] },
+  { id: "wall", emoji: "🛡️", name: ["铜墙铁壁周", "Wall week"], t: [{ star: "def", gear: "shin", lv: 1 }, { star: "def" }, { mast: "def", n: 12 }] },
+];
+const hash32 = (s) => { let h = 2166136261; for (const ch of s) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
+function weekTheme(ws) {
+  const pick = (w) => WK_THEMES[hash32("w2wk" + weekId(w)) % WK_THEMES.length];
+  const a = pick(ws), b = pick(ws - 7 * 864e5);
+  return a === b ? WK_THEMES[(WK_THEMES.indexOf(a) + 1) % WK_THEMES.length] : a;   // 지난주와 같은 테마는 피해요
+}
+const wkTier = (rank) => WK_TIER.findIndex((r) => rank <= r.upto);
+const statN = (k) => k === "key" ? T("主力能力值", "key stat") : STAT_NAME[k];
+const gearN = (id) => { const g = SHOP2.find((x) => x.id === id); return g ? `${g.emoji}${g.name}` : id; };
+function wkRewardTxt(r) {
+  return [r.star ? T(`${statN(r.star)} 天赋★+1`, `+1★ ${statN(r.star)}`) : "", r.mast ? T(`${statN(r.mast)} 熟练度 +${r.n}`, `+${r.n} ${statN(r.mast)} mastery`) : "",
+    r.gear ? `${gearN(r.gear)} Lv.${r.lv}` : "", r.gear2 ? `${gearN(r.gear2)} Lv.${r.lv2}` : "", r.fame ? T(`初始名气 +${r.fame}`, `+${r.fame} starting fame`) : "", r.money ? T(`初始资金 +${r.money}万`, `+${r.money}0k starting money`) : ""].filter(Boolean).join(" · ");
+}
+async function weeklyClaimCheck() {
+  try {
+    const sent = rdj(HOF_SENT) || []; if (!sent.length) return;
+    const prev = weekStart() - 7 * 864e5, wid = weekId(prev);
+    if (localStorage.getItem(WK_CLAIM) === wid) return;
+    const rows = await hofWeek(prev), mine = new Set(sent);
+    localStorage.setItem(WK_CLAIM, wid);
+    const i = rows.findIndex((e) => mine.has(e.id)); if (i < 0 || i >= 10) return;
+    const th = weekTheme(prev), tier = wkTier(i + 1), rw = th.t[tier], L = rdj(LEGACY) || [];
+    L.push({ wk: wid, rank: i + 1, name: rows[i].name, theme: th.id }); wrj(LEGACY, L);
+    if (typeof track === "function") track("weekly_rank_reward", { rank: i + 1, theme: th.id });
+    modal({ emoji: WK_TIER[tier].emoji, title: T(`上周周排名第${i + 1}名！`, `#${i + 1} in last week's ranking!`), html: `<p>${th.emoji} <b>${T(th.name[0], th.name[1])}</b> · <b>${esc(rows[i].name)}</b>${T("的记录获得了奖励。", " earned you a reward.")}</p><p class="small">🎁 ${wkRewardTxt(rw)}<br/>${T("下次创建新球员时立即生效。", "Applied when you create your next player.")}</p>`, buttons: [{ label: T("不错", "Nice"), value: 1, cls: "btn-primary" }] });
+  } catch { /* 다음에 다시 */ }
+}
+/* 새 선수 시작 때: 쌓인 보상 중 가장 좋은 순위 것 하나를 써요 */
+function applyLegacy() {
+  const L = rdj(LEGACY) || []; if (!L.length) return null;
+  L.sort((a, b) => a.rank - b.rank); const it = L.shift(); wrj(LEGACY, L);
+  const th = WK_THEMES.find((x) => x.id === it.theme) || WK_THEMES[0], tier = wkTier(it.rank); if (tier < 0) return null;
+  const rw = th.t[tier];
+  const keys = Object.entries(POS[S.pos].w).sort((a, b) => b[1] - a[1]).map((x) => x[0]);
+  const kOf = (k) => k === "key" ? (keys.find((x) => S.talent[x] < 5) || keys[0]) : k;
+  if (rw.star) { const k = kOf(rw.star); if (S.talent[k] < 5) S.talent[k]++; }
+  if (rw.mast) { const k = kOf(rw.mast); S.mast = S.mast || {}; S.mast[k] = (S.mast[k] || 0) + rw.n; }
+  S.gear = S.gear || {};
+  if (rw.gear) S.gear[rw.gear] = Math.max(S.gear[rw.gear] || 0, rw.lv);
+  if (rw.gear2) S.gear[rw.gear2] = Math.max(S.gear[rw.gear2] || 0, rw.lv2);
+  if (rw.fame) S.fame += rw.fame;
+  if (rw.money) { S.money += rw.money; if (S.money >= 150) S.shopOpen = true; }
+  const nm = `${WK_TIER[tier].emoji} ${th.emoji} ${T(th.name[0], th.name[1])}`;
+  addLog(`🎁 ${nm} ${T("奖励", "reward")}: ${wkRewardTxt(rw)}`);
+  return { nm, txt: wkRewardTxt(rw) };
+}
+let HW = null;   // 세계 전체 목록 상태 (더보기)
+async function openHofWorld(mode = "all") {
+  const box = $("hof-list");
+  box.innerHTML = `<p class="hint">${T("加载中…", "Loading…")}</p>`;
+  const mine = new Set(rdj(HOF_SENT) || []);
+  const N = (x) => Number.isFinite(+x) ? Math.round(+x) : 0;
+  const row = (e, i) => `<div class="hof-row ${mine.has(e.id) ? "me" : ""}"><span>${i + 1}</span><div class="hav" data-w="${i}"></div><div><b>${esc(e.name)} ${hofTtl(e) ? `<i class="ttl">${esc(hofTtl(e))}</i> ` : ""}<small>${POS[e.pos] ? POS[e.pos].short : ""} · ${ORIGINS[e.origin] ? ORIGINS[e.origin].flag : ""} · ${T("最高", "peak")} ${N(e.peak)}${DIFF[e.diff] && e.diff !== "normal" ? ` · ${DIFF[e.diff].name}&nbsp;×${DIFF[e.diff].mult}` : ""}</small></b><span>${esc(gradeOf(e.sc))}</span><small>⚽${N(e.g)} 🅰️${N(e.a)} 🏆${N(e.trophies)} 🏅${N(e.ballon)} · ${esc(e.club)}</small></div><em>${N(e.sc)}</em></div>`;
+  const draw = (rows, head, more, foot) => {
+    box.innerHTML = head + (rows.length ? rows.map(row).join("") : `<p class="hint">${mode === "week" ? T("本周还没有退役的球员。来当第一个吧！", "No retirements this week yet. Be the first!") : T("还没有登记的球员。来当第一个传奇吧！", "No players yet. Be the first legend!")}</p>`)
+      + (more ? `<button class="btn btn-ghost" id="hof-more">${T("查看更多", "Show more")}</button>` : "") + (foot || "");
+    box.querySelectorAll("[data-w]").forEach((d) => { const r = d.closest(".hof-row"); if (r) r.onclick = () => hofDetailFetch(rows[+d.dataset.w], +d.dataset.w + 1); });
+    box.querySelectorAll("[data-w]").forEach((d) => { const e = rows[+d.dataset.w]; try { d.appendChild(avatarCanvas({ face: FACE_IDS.includes(e.face) ? e.face : FACE_IDS[0], skin: 0, hair: 0, hairColor: 0, number: 0 }, [/^#[0-9a-f]{3,8}$/i.test(e.kit0) ? e.kit0 : "#3b7fd6", "#ffffff"], 44)); } catch { d.textContent = "⚽"; } });
+  };
+  try {
+    if (mode === "week") {
+      const ws = weekStart(), rows = await hofWeek(ws), left = ws + 7 * 864e5 - Date.now(), th = weekTheme(ws);
+      let shown = HOF_PAGE;
+      const myI = rows.findIndex((e) => mine.has(e.id));
+      const head = `<div class="wk-info"><b>📅 ${T("本周排名", "This week")}</b> <small>${left < 36e5 ? T(`${Math.max(1, Math.ceil(left / 6e4))}分钟后截止`, `ends in ${Math.max(1, Math.ceil(left / 6e4))}m`) : T(`${Math.floor(left / 864e5)}天${Math.floor(left % 864e5 / 36e5)}小时后截止`, `ends in ${Math.floor(left / 864e5)}d ${Math.floor(left % 864e5 / 36e5)}h`)}</small>
+        <div class="small"><b>${th.emoji} ${T(`本周主题：${th.name[0]}`, `This week: ${th.name[1]}`)}</b><br/>${WK_TIER.map((r, i) => `${r.emoji} ${i ? `${WK_TIER[i - 1].upto + 1}~${r.upto}${T("名", "")}` : T("第1名", "#1")}: ${wkRewardTxt(th.t[i])}`).join("<br/>")}<br/>${T("奖励每周更换主题。", "Rewards change every week.")} ${T("下周打开应用时领取奖励，适用于新培养的球员。", "Claim when you open the app next week; applies to your next new player.")}</div>
+        ${myI >= 0 ? `<div class="wk-me">${T(`我的最高排名：第${myI + 1}名`, `Your best: #${myI + 1}`)}</div>` : ""}</div>`;
+      const go = () => { draw(rows.slice(0, shown), head, rows.length > shown); const b = $("hof-more"); if (b) b.onclick = () => { shown += HOF_PAGE; go(); }; };
+      return go();
+    }
+    // 전체: 옛 기록(배율 따로)은 한 번에, 나머지는 점수 순으로 50명씩
+    if (!HW || Date.now() - HW.at > 5 * 60e3) {
+      const old = await hofQ({ where: { fieldFilter: { field: { fieldPath: "t" }, op: "LESS_THAN", value: tsv(HOF_ADJ_SINCE) } }, orderBy: [{ field: { fieldPath: "t" }, direction: "DESCENDING" }], limit: 300 });
+      HW = { at: Date.now(), byId: new Map(old.map((e) => [e.id, e])), cursor: null, end: false, shown: HOF_PAGE };
+    }
+    const fetchPage = async () => {
+      const sq = { orderBy: [{ field: { fieldPath: "score" }, direction: "DESCENDING" }, { field: { fieldPath: "__name__" }, direction: "DESCENDING" }], limit: HOF_PAGE };
+      if (HW.cursor) sq.startAt = { values: [{ integerValue: String(HW.cursor.score) }, { referenceValue: HW.cursor._ref }], before: false };
+      const page = await hofQ(sq);
+      for (const e of page) HW.byId.set(e.id, e);
+      if (page.length < HOF_PAGE) HW.end = true; else HW.cursor = page[page.length - 1];
+    };
+    const ready = () => { const cut = HW.end ? -1 : (HW.cursor ? Math.round(+HW.cursor.score) : Infinity); return [...HW.byId.values()].filter((e) => HW.end || e.sc >= cut).sort((a, b) => b.sc - a.sc); };
+    while (!HW.end && ready().length < HW.shown) await fetchPage();
+    const go = () => {
+      const all = ready(), rows = all.slice(0, HW.shown);
+      const myBest = [...HW.byId.values()].filter((e) => mine.has(e.id)).sort((a, b) => b.sc - a.sc)[0];
+      const myRank = myBest ? all.findIndex((e) => e.id === myBest.id) + 1 : 0;
+      const foot = myBest && (!myRank || myRank > HW.shown) ? `<p class="small wk-me">${T(`我的最高记录 ${esc(myBest.name)} · ${N(myBest.sc)}分${myRank ? ` · 世界第${myRank}名` : ""}`, `Your best ${esc(myBest.name)} · ${N(myBest.sc)}${myRank ? ` · #${myRank}` : ""}`)}</p>` : "";
+      draw(rows, "", all.length > HW.shown || !HW.end, foot);
+      const b = $("hof-more"); if (b) b.onclick = async () => { b.disabled = true; b.textContent = T("加载中…", "Loading…"); HW.shown += HOF_PAGE; while (!HW.end && ready().length < HW.shown) await fetchPage(); go(); };
+    };
+    go();
+  } catch { box.innerHTML = `<p class="hint">${T("连接失败了。请稍后再试。", "Couldn't connect. Please try again later.")}</p>`; }
+}
+/* 자세히 보기: 목록엔 상세가 다 있어서 그대로 열어요 */
+function hofDetailFetch(e, rank) { openHofDetail(e, rank); }
+
+/* ---------- 📮 광고 문의 ----------
+ * 이메일을 화면에 드러내지 않고, 문의는 Firestore(w2contact)에만 쌓여요. 읽기는 운영 페이지(관리자)만 돼요. */
+const INQ_LAST = "w2-inq-last";
+async function openAdInquiry() {
+  const last = +(localStorage.getItem(INQ_LAST) || 0);
+  if (Date.now() - last < 3600 * 1000) { toast(T("📮 已经发送过了。1小时后可以再发。", "📮 Already sent. You can send again in an hour.")); return; }
+  const f = { name: "", contact: "", msg: "" };
+  const p = modal({ emoji: "📮", title: T("广告 · 合作咨询", "Advertising inquiry"), html: `<p class="small">${T("边锋2底部横幅、游戏内活动·道具赞助等,什么都可以留言。确认后会通过您留下的联系方式回复。", "Banner ads, in-game sponsorship, anything. We will reply to the contact you leave.")}</p>
+    <div class="inq"><input id="inq-name" maxlength="40" placeholder="${T("公司 · 姓名(选填)", "Company / name (optional)")}"/>
+    <input id="inq-contact" maxlength="80" placeholder="${T("回复联系方式(邮箱等)", "Reply contact (email etc.)")}"/>
+    <textarea id="inq-msg" maxlength="1000" rows="5" placeholder="${T("咨询内容", "Your message")}"></textarea></div>`,
+    buttons: [{ label: T("发送", "Send"), value: "send", cls: "btn-primary" }, { label: T("取消", "Cancel"), value: null }] });
+  setTimeout(() => { for (const k of ["name", "contact", "msg"]) { const el = document.getElementById("inq-" + k); if (el) el.oninput = () => (f[k] = el.value); } }, 0);
+  if ((await p) !== "send") return;
+  const name = f.name.trim().slice(0, 40), contact = f.contact.trim().slice(0, 80), msg = f.msg.trim().slice(0, 1000);
+  if (contact.length < 3 || msg.length < 5) { toast(T("⚠️ 请填写联系方式和咨询内容", "⚠️ Please add a contact and a message")); return openAdInquiry(); }
+  try {
+    const a = await fbAuth();
+    const id = `q${Date.now().toString(36)}${a.uid.slice(0, 6)}`;
+    const w = fsDoc(`w2contact/${id}`, { uid: a.uid, name, contact, msg, lang: "zh", v: String(VERSION).slice(0, 20) }); w.currentDocument = { exists: false };
+    const r = await fbCommit([w], a.tok);
+    if (!r.ok) throw new Error(r.status);
+    localStorage.setItem(INQ_LAST, String(Date.now()));
+    track("ad_inquiry_sent");
+    toast(T("📮 已发送。谢谢!", "📮 Sent. Thank you!"), 3000);
+  } catch { toast(T("⚠️ 发送失败。请稍后再试。", "⚠️ Could not send. Please try again later.")); }
+}
+
+/* ---------- 시작 ---------- */
+function onlineStart() {
+  feverRefresh(); noticeRefresh();
+  setTimeout(weeklyClaimCheck, 2500);   // 지난주 주간 랭킹 보상
+  setInterval(() => { if (!document.hidden) { feverRefresh(); noticeRefresh(); } }, 10 * 60 * 1000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) feverTick(); });
+}
+
+onlineStart();

@@ -1,0 +1,2208 @@
+/* 더 윙어 2 : 라이벌 - 게임 본체 */
+"use strict";
+
+const $ = (id) => document.getElementById(id);
+const SAVE_KEY = "w2zh-save-v1", HOF_KEY = "w2zh-hof-v1", TIP_KEY = "w2zh-tips";
+const SET = JSON.parse(localStorage.getItem("w2-set") || "{}");
+const saveSet = () => localStorage.setItem("w2-set", JSON.stringify(SET));
+let S = null, busy = false;
+
+const YOUTH_OPP = [["青海青训", "#2b7bd6", "#fff"], ["北港青训", "#222", "#ffd23f"], ["东林学院", "#7a2b4a", "#fff"],
+                   ["西江青训", "#e4572e", "#fff"], ["里贝拉青训", "#0b5b3a", "#fff"], ["港谷学院", "#5a2a82", "#ffd23f"]];
+const DIFF = {
+  easy: { name: "简单", train: 1.15, inj: .6, rival: .92, offer: 3, shot: 1.2, mult: .8 },
+  normal: { name: "普通", train: 1, inj: 1, rival: 1, offer: 0, shot: 1, mult: 1 },
+  hard: { name: "困难", train: .88, inj: 1.3, rival: 1.08, offer: -2, shot: .88, mult: 1.2 },
+};
+const DF = () => DIFF[(S && S.diff) || "normal"];
+
+/* ---------- 기본 계산 ---------- */
+function ovrOf(stats, pos) { const w = POS[pos].w; let s = 0; for (const k in w) s += stats[k] * w[k]; return s; }
+const OVR = () => Math.round(ovrOf(S.stats, S.pos));
+const ROVR = () => Math.round(ovrOf(S.rival.stats, S.rival.pos));
+const talentMul = (stars) => .7 + stars * .15;
+const starStr = (n) => "★".repeat(n) + "☆".repeat(5 - n);
+function randomName(origin) {
+  return origin === "kr" ? pick(KR_GIVEN) + " " + pick(KR_SUR) : pick(EU_FIRST) + " " + pick(EU_LAST);
+}
+function rollStats(pos) {
+  const st = {}, tal = {};
+  for (const k of STAT_KEYS) { st[k] = randi(26, 36); tal[k] = rollTalent(); }
+  const top = Object.entries(POS[pos].w).sort((a, b) => b[1] - a[1]).slice(0, 2).map((x) => x[0]);
+  top.forEach((k) => { st[k] += randi(6, 10); });
+  if (!STAT_KEYS.some((k) => tal[k] >= 4)) tal[pick(top)] = 4;
+  return { stats: st, talent: tal };
+}
+function relLabel(rel) {
+  return rel <= -40 ? "😡 死对头" : rel <= -10 ? "😒 提防" : rel < 10 ? "⚔️ 宿敌" : rel < 40 ? "🤝 良性竞争者" : "🫂 球场兄弟";
+}
+function fmtMoney(m) { return m >= 10000 ? (m / 10000).toFixed(1) + "亿" : Math.round(m) + "万"; }
+function formStr(f) { return f >= 2 ? "🔥 巅峰" : f === 1 ? "😊 良好" : f === 0 ? "😐 一般" : f === -1 ? "😓 糟糕" : "🥶 最差"; }
+function myKit() { return S.phase === "pro" ? S.pro.kit : ORIGINS[S.origin].kit; }
+function rivalKit() {
+  if (S.rival.club) { const c = clubData(S.rival.league, S.rival.club); if (c) return [c[2], c[3]]; }
+  return ORIGINS[S.rival.origin].kit;
+}
+function clubData(lg, name) { return LEAGUES[lg].clubs.find((c) => c[0] === name); }
+
+/* ---------- 저장 ---------- */
+/* 저장은 같은 순간에 여러 번 불려도 한 번만 써요(1MB 가까운 세이브라 폰에서 무거워요). 화면을 떠날 때는 바로 써요 */
+let saveTimer = 0;
+function save() { if (!S) return; S._ts = Date.now(); if (!saveTimer) saveTimer = setTimeout(flushSave, 0); }
+function flushSave() { clearTimeout(saveTimer); saveTimer = 0; if (!S) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch {} if (typeof cloudAuto === "function") cloudAuto(); }
+addEventListener("pagehide", () => { if (saveTimer) flushSave(); });
+document.addEventListener("visibilitychange", () => { if (document.hidden && saveTimer) flushSave(); });
+function load() { try { return JSON.parse(localStorage.getItem(SAVE_KEY)); } catch { return null; } }
+
+/* ---------- 화면 / 모달 / 토스트 ---------- */
+/* 로딩: 화면을 어둡게 하고 가운데에 엠블럼이 흘러가고 내 선수가 공을 몰고 달려요.
+ * 무거운 계산 중에도 멈추지 않게 transform 애니메이션(CSS)만 써요. 다음 창(modal)이나 이적 화면이 뜨면 자동으로 꺼져요 */
+function loadingOn(text) {
+  let el = document.getElementById("loading");
+  if (!el) { el = document.createElement("div"); el.id = "loading"; document.body.appendChild(el); }
+  const pool = Object.keys(CREST_ID).filter((n) => CREST_READY.has(CREST_ID[n])).sort(() => Math.random() - .5).slice(0, 9);
+  const strip = pool.map((n) => `<span>${crestHTML(n, 40)}</span>`).join("");
+  el.innerHTML = `<div class="ld-box"><div class="ld-crests"><div class="ld-strip">${strip}${strip}</div></div>
+    <div class="ld-run"><div class="ld-runner"><i class="ld-av"></i><b class="ld-ball">⚽</b></div></div>
+    <p class="ld-txt">${text}<em>.</em><em>.</em><em>.</em></p></div>`;
+  const av = el.querySelector && el.querySelector(".ld-av");
+  if (av) { try { if (S && S.look) av.appendChild(avatarCanvas(S.look, myKit(), 40)); } catch { av.textContent = "🏃"; } }
+  el.hidden = false;
+  // 화면에 한 번 그려질 때까지 기다려요. 백그라운드 탭처럼 그리기가 멈춰도 0.15초 뒤엔 넘어가요
+  return new Promise((r) => { let done = false; const fin = () => { if (!done) { done = true; r(); } }; requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(fin, 30))); setTimeout(fin, 150); });
+}
+function loadingOff() { const el = document.getElementById("loading"); if (el) el.hidden = true; }
+function show(id) {
+  document.querySelectorAll(".screen").forEach((s) => s.classList.toggle("active", s.id === id));
+  window.scrollTo(0, 0);
+  if (typeof Bgm !== "undefined") Bgm.set(id === "scr-match" ? "match" : "menu");
+  if (typeof feverTick === "function") feverTick();
+  if (typeof adBanner === "function") adBanner(id);
+}
+function modal({ emoji = "", title = "", html = "", buttons = [{ label: "确认", value: true, cls: "btn-primary" }], wide = false, img = "", grid = false }) {
+  return new Promise((resolve) => {
+    const m = $("modal");
+    loadingOff();
+    // 이미 떠 있는 창을 다시 그리면(탭 전환 등) 깜빡이지 않게: 애니메이션 없이, 스크롤 위치 유지
+    const keep = !m.hidden && m.querySelector(".mbox");
+    const prevTop = keep ? m.querySelector(".mbox").scrollTop : 0, prevLeft = keep ? [...m.querySelectorAll(".seg")].map((s) => s.scrollLeft) : [];
+    m.innerHTML = `<div class="mbox ${wide ? "wide" : ""}">${img ? `<img class="m-img" src="${img}" alt="" />` : emoji ? `<div class="m-emoji">${emoji}</div>` : ""}${title ? `<h3>${title}</h3>` : ""}<div class="m-html">${html}</div>
+      <div class="m-btns${grid ? " grid" : ""}">${buttons.map((b, i) => `<button class="btn ${b.cls || "btn-ghost"}" data-i="${i}">${b.label}${b.hint ? `<small>${b.hint}</small>` : ""}</button>`).join("")}</div></div>`;
+    m.hidden = false;
+    if (keep) { const bx = m.querySelector(".mbox"); bx.classList.add("still"); bx.scrollTop = prevTop; m.querySelectorAll(".seg").forEach((s, i) => { if (prevLeft[i]) s.scrollLeft = prevLeft[i]; }); }
+    m.querySelectorAll("[data-i]").forEach((b) => b.onclick = () => { Sfx.tap(); m.hidden = true; m.innerHTML = ""; resolve(buttons[+b.dataset.i].value); });
+  });
+}
+let toastTimer = null;
+function toast(msg, ms = 2600) {
+  const t = $("toast"); t.innerHTML = msg; t.hidden = false; t.onclick = () => (t.hidden = true);
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.hidden = true), ms);
+}
+/* 처음 한 번만 뜨는 코치 한마디 — 시스템을 한꺼번에 설명하지 않고 필요할 때 하나씩 */
+function tip(id, text) {
+  const seen = JSON.parse(localStorage.getItem(TIP_KEY) || "{}");
+  if (seen[id]) return Promise.resolve();
+  seen[id] = 1; localStorage.setItem(TIP_KEY, JSON.stringify(seen));
+  // 줄(<br/>)과 문장 끝마다 한 칸씩 나눠 카드 목록으로 보여줘요 (가운데 정렬 긴 문단은 폰에서 읽기 힘듦)
+  const items = text.split(/<br\s*\/?>/).map(s => s.trim()).filter(Boolean)
+    .flatMap(s => s.split(/(?<=[.!?。])\s+(?=\S)/)).map(s => s.trim()).filter(Boolean);
+  return modal({ emoji: "🧑‍🏫", title: "教练一句话", html: `<ul class="tip-list">${items.map(s => `<li>${s}</li>`).join("")}</ul>`, buttons: [{ label: "知道了", value: 1, cls: "btn-primary" }] });
+}
+function addLog(msg) {
+  const when = S.phase === "youth" ? `第${S.year}年 ${S.month}月` : `第${S.pro.season}赛季 R${Math.min(S.pro.round + 1, ROUNDS)}`;
+  S.log.unshift(`<span>${when}</span> ${msg}`); if (S.log.length > 40) S.log.length = 40;
+}
+
+/* ---------- 타이틀 ---------- */
+function initTitle() {
+  if (saveTimer) flushSave();
+  const sv = load();
+  $("btn-continue").hidden = !sv || sv.phase === "retired";
+  if (sv && sv.phase !== "retired") {
+    $("btn-continue").innerHTML = `继续游戏 <small>${esc(sv.name)} · ${sv.phase === "youth" ? `青训第${sv.year}年` : `${sv.pro.club} 第${sv.pro.season}赛季`}</small>`;
+  }
+  // 이어할 진행이 있으면 이어하기가 주 버튼, 새로 만들기는 아래로
+  const hasSave = !$("btn-continue").hidden, bn = $("btn-new"), bc = $("btn-continue");
+  bc.className = `btn ${hasSave ? "btn-primary" : "btn-ghost"}`; bn.className = `btn ${hasSave ? "btn-ghost" : "btn-primary"}`;
+  if (hasSave && bn.nextElementSibling === bc) bn.parentNode.insertBefore(bc, bn);
+  if (!hasSave && bc.nextElementSibling === bn) bc.parentNode.insertBefore(bn, bc);
+  $("ver").textContent = VERSION;
+  show("scr-title");
+}
+function drawTitleArt() {
+  const c = $("title-art"), ctx = c.getContext("2d");
+  const dpr = Math.min(2, devicePixelRatio || 1);
+  c.width = 300 * dpr; c.height = 150 * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, 300, 150);
+  drawAvatar(ctx, 85, 8, 136, { skin: 1, hair: 1, hairColor: 0, number: 7 }, ["#2a62c9", "#fff"], { mood: "joy" });
+  drawAvatar(ctx, 215, 8, 136, { skin: 2, hair: 4, hairColor: 4, number: 9 }, ["#c62f3a", "#111"], { mood: "smug" });
+  ctx.font = "bold 30px Jua, sans-serif"; ctx.fillStyle = "#ffe45a"; ctx.textAlign = "center";
+  ctx.strokeStyle = "#0b1e14"; ctx.lineWidth = 5; ctx.strokeText("VS", 150, 92); ctx.fillText("VS", 150, 92);
+}
+
+/* ---------- 선수 만들기 ---------- */
+const C = { step: 1, diff: "normal", name: "", pos: "wg", foot: "R", look: { skin: 1, hair: 0, hairColor: 0, number: 11 }, origin: null, roll: null };
+function startCreate() {
+  C.step = 1; C.name = randomName("kr"); C.pos = "wg"; C.foot = "R";
+  C.look = { skin: randi(0, 3), hair: randi(0, 4), hairColor: randi(0, 2), number: 11, face: pick(FACE_IDS.slice(0, 6)) };
+  C.origin = null; C.roll = rollStats(C.pos);
+  renderCreate(); show("scr-create");
+}
+function renderCreate() {
+  const el = $("create-body");
+  $("create-step").textContent = `${C.step} / 3`;
+  if (C.step === 1) {
+    el.innerHTML = `
+      <h2>✏️ 球员注册</h2>
+      <div class="name-row"><input id="in-name" maxlength="8" value="${esc(C.name)}" placeholder="姓名"/><button class="btn btn-ghost sm" id="b-rname">🎲</button></div>
+      <p class="label">位置</p>
+      <div class="pos-grid">${Object.entries(POS).map(([k, p]) => `<button class="card ${C.pos === k ? "on" : ""}" data-pos="${k}"><b>${p.emoji} ${p.name}</b><small>${p.desc}</small></button>`).join("")}</div>
+      <p class="label">惯用脚</p>
+      <div class="seg">${[["L", "左脚"], ["R", "右脚"]].map(([k, n]) => `<button class="${C.foot === k ? "on" : ""}" data-foot="${k}">${n}</button>`).join("")}</div>
+      <p class="label">难度</p>
+      <div class="seg">${Object.entries(DIFF).map(([k, d]) => `<button class="${C.diff === k ? "on" : ""}" data-diff="${k}">${d.name}</button>`).join("")}</div>
+      <p class="small">${C.diff === "easy" ? "成长快，受伤少。新手推荐" : C.diff === "hard" ? "成长慢，宿敌更强。登顶世界真的很难" : "和真实足球一样，努力和选择决定成长"}</p>
+      <p class="label">先天天赋 <small>(星越多，该能力值成长越快)</small></p>
+      <div class="roll">${STATS.map((s) => `<div><span>${s.emoji} ${s.name}</span><b>${C.roll.stats[s.key]}</b><i class="${C.roll.talent[s.key] === 5 ? "t5" : ""}">${starStr(C.roll.talent[s.key])}</i></div>`).join("")}</div>
+      <button class="btn btn-ghost" id="b-reroll">🎲 重抽天赋</button>
+      <button class="btn btn-primary" id="b-next">下一步：外貌设计 →</button>`;
+    $("in-name").oninput = (e) => (C.name = e.target.value.trim());
+    $("b-rname").onclick = () => { C.name = randomName("kr"); renderCreate(); };
+    el.querySelectorAll("[data-pos]").forEach((b) => b.onclick = () => { C.pos = b.dataset.pos; C.roll = rollStats(C.pos); renderCreate(); });
+    el.querySelectorAll("[data-foot]").forEach((b) => b.onclick = () => { C.foot = b.dataset.foot; renderCreate(); });
+    el.querySelectorAll("[data-diff]").forEach((b) => b.onclick = () => { C.diff = b.dataset.diff; renderCreate(); });
+    $("b-reroll").onclick = () => { C.roll = rollStats(C.pos); Sfx.tap(); renderCreate(); };
+    $("b-next").onclick = () => { if (!C.name) { toast("请输入姓名"); return; } C.step = 2; renderCreate(); };
+  } else if (C.step === 2) {
+    el.innerHTML = `
+      <h2>🎨 我的球员脸型</h2>
+      <div class="av-preview" id="av-prev"></div>
+      <p class="label">选择脸型 <small>(球衣会变成所属球队的颜色)</small></p>
+      <div class="face-grid">${FACE_IDS.map((id) => `<button class="face-pick ${C.look.face === id ? "on" : ""}" data-face="${id}"></button>`).join("")}</div>
+      <p class="label">球衣号码</p><div class="num-row"><button class="btn btn-ghost sm" id="n-m">－</button><b id="n-v">${C.look.number}</b><button class="btn btn-ghost sm" id="n-p">＋</button></div>
+      <button class="btn btn-primary" id="b-next">下一步：选择青训 →</button>
+      <button class="btn btn-ghost" id="b-back">← 返回</button>`;
+    $("av-prev").appendChild(avatarCanvas(C.look, ["#2a62c9", "#fff"], 150, { mood: "joy" }));
+    el.querySelectorAll("[data-face]").forEach((b) => b.appendChild(avatarCanvas({ ...C.look, face: b.dataset.face }, ["#2a62c9", "#fff"], 64)));
+    el.querySelectorAll("[data-face]").forEach((b) => b.onclick = () => { C.look.face = b.dataset.face; Sfx.tap(); renderCreate(); });
+    $("n-m").onclick = () => { C.look.number = C.look.number <= 1 ? 99 : C.look.number - 1; renderCreate(); };
+    $("n-p").onclick = () => { C.look.number = C.look.number >= 99 ? 1 : C.look.number + 1; renderCreate(); };
+    $("b-next").onclick = () => { C.step = 3; renderCreate(); };
+    $("b-back").onclick = () => { C.step = 1; renderCreate(); };
+  } else {
+    el.innerHTML = `
+      <h2>🏟️ 从哪里开始？</h2>
+      <p class="hint">每个青训擅长成长的能力值不同。</p>
+      <div class="org-grid">${Object.entries(ORIGINS).map(([k, o]) => {
+        const best = Object.entries(o.mul).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([s]) => STAT_NAME[s]).join("·");
+        return `<button class="card org ${C.origin === k ? "on" : ""}" data-org="${k}"><span class="flag">${o.flag}</span><b>${o.name}</b><em>${o.tag}</em><small>${o.desc}</small><i>擅长成长：${best}</i></button>`;
+      }).join("")}</div>
+      <button class="btn btn-primary" id="b-next" ${C.origin ? "" : "disabled"}>加入球队 ⚽</button>
+      <button class="btn btn-ghost" id="b-back">← 返回</button>`;
+    el.querySelectorAll("[data-org]").forEach((b) => b.onclick = () => { C.origin = b.dataset.org; renderCreate(); });
+    // 유스를 안 고르고 누르면 이유를 알려주고 카드를 강조해요 (예전엔 흐린 버튼이라 아무 반응이 없었어요)
+    const bn = $("b-next");
+    if (!C.origin) { bn.disabled = false; bn.classList.add("soft"); }
+    bn.onclick = () => {
+      if (C.origin) return newGame();
+      const grid = el.querySelector(".org-grid");
+      let hint = el.querySelector(".need-org");
+      if (!hint) { bn.insertAdjacentHTML("beforebegin", `<p class="need-org" role="status">${T("👆 请先在上面选择出发的青训", "👆 Pick a youth academy above first")}</p>`); hint = el.querySelector(".need-org"); }
+      if (grid) { grid.classList.remove("need"); void grid.offsetWidth; grid.classList.add("need"); grid.scrollIntoView({ behavior: "smooth", block: "center" }); }
+    };
+    $("b-back").onclick = () => { C.step = 2; renderCreate(); };
+  }
+}
+
+function makeRival() {
+  const origin = pick(Object.keys(ORIGINS).filter((k) => k !== C.origin));
+  const pos = Math.random() < .6 ? C.pos : pick(Object.keys(POS).filter((k) => k !== C.pos));
+  const r = rollStats(pos);
+  // 시작 실력은 나보다 살짝 위 — 첫 목표가 생겨요
+  const myO = ovrOf(C.roll.stats, C.pos);
+  for (let i = 0; i < 40 && ovrOf(r.stats, pos) < myO + 2; i++) r.stats[mainStatOf(pos)] += 1;
+  const type = pick(RIVAL_TYPES);
+  return {
+    name: randomName(origin), origin, pos, type: type.id, stats: r.stats, talent: r.talent,
+    look: { skin: randi(0, 4), hair: randi(0, 5), hairColor: randi(0, 6), number: pick([7, 9, 10, 17, 19, 23]), face: pick(FACE_IDS.filter((f) => f !== C.look.face && (origin === "kr" ? true : !["p01", "p02", "p14", "p18"].includes(f)))) },
+    rel: 0, age: 16, league: null, club: null, season: { g: 0, a: 0, r: [], apps: 0 },
+    career: { g: 0, a: 0, trophies: 0, ballon: 0, awards: [] }, hurt: 0,
+  };
+}
+
+function newGame() {
+  applyMem(null);
+  S = {
+    v: 4, diff: C.diff, name: C.name, pos: C.pos, foot: C.foot, look: { ...C.look }, origin: C.origin,
+    stats: { ...C.roll.stats }, talent: { ...C.roll.talent },
+    cond: 85, form: 0, fame: 0, money: 0, age: 16, phase: "youth", year: 1, month: 1, turn: 0,
+    buff: 1, injured: 0, gear: Object.fromEntries(SHOP2.map((x) => [x.id, 0])), shopOpen: false, trust: 50,
+    log: [], ev: {}, flags: {}, pending: null,
+    youth: { trophies: 0, apps: 0, g: 0, a: 0, ratings: [] },
+    rival: makeRival(), h2h: { w: 0, d: 0, l: 0 },
+    pro: null, clubStr: null,
+    career: { apps: 0, g: 0, a: 0, mom: 0, trophies: [], awards: [], seasons: [], peakOvr: 0, peakTier: 0, ballon: 0, ballonTop3: 0, caps: 0 },
+    stars: WORLD_STARS.map(([n, o, a]) => ({ name: n, ovr: o, age: a })),
+  };
+  W = null;
+  addLog(`⚽ 加入${ORIGINS[S.origin].name}！${S.name}的足球人生开始了。`);
+  if (typeof track === "function") track("game_start", { pos: S.pos, origin: S.origin, diff: S.diff });
+  const lg0 = typeof applyLegacy === "function" ? applyLegacy() : null;   // 🎁 주간 랭킹 보상
+  save();
+  if (lg0) toast(`🎁 ${lg0.nm} ${T("奖励已生效", "reward applied")}: ${lg0.txt}`, 5000);
+  showRivalIntro();
+}
+
+/* ---------- 라이벌 등장 ---------- */
+function showRivalIntro() {
+  const rv = S.rival, t = RIVAL_TYPES.find((x) => x.id === rv.type);
+  const el = $("rival-body");
+  el.innerHTML = `
+    <p class="kicker">入队第一天，在训练赛中遇到…</p>
+    <h2 class="rv-h">⚔️ 命运的宿敌</h2>
+    <div class="vs-row"><div id="rv-me"></div><b class="vs">VS</b><div id="rv-them"></div></div>
+    <div class="rv-card">
+      <b>${t.mood} ${esc(rv.name)}</b>
+      <span>${ORIGINS[rv.origin].flag} ${ORIGINS[rv.origin].name} · ${POS[rv.pos].name} · ${t.name}</span>
+      <q>${t.quote}</q>
+      <div class="cmp"><span>我 ${OVR()}</span><span>综合</span><span>${ROVR()} ${esc(rv.name)}</span></div>
+    </div>
+    <p class="hint">这名球员会陪你成长到退役。<br/>你们会在赛事、联赛、金球奖上不断相遇。</p>
+    <button class="btn btn-primary" id="b-accept">🔥 接受挑战</button>`;
+  $("rv-me").appendChild(avatarCanvas(S.look, myKit(), 110, { mood: "angry" }));
+  $("rv-them").appendChild(avatarCanvas(rv.look, ORIGINS[rv.origin].kit, 110, { mood: "smug" }));
+  $("b-accept").onclick = async () => {
+    show("scr-main"); renderMain();
+    await tip("t-start", "每个月选择一项训练。训练会提升能力值，但<b>状态会下降</b>。<br/>状态低时训练效率下降，<b>低于30就有受伤风险</b>。<br/>在上方📅日程里查看距离下一场赛事还剩几个月。");
+  };
+  show("scr-rival");
+}
+
+/* ---------- 메인 화면 ---------- */
+function nextScheduleText() {
+  if (S.phase === "youth") {
+    const left = S.month <= 6 ? 6 - S.month : 12 - S.month;
+    const name = S.month <= 6 ? "上半年青训联赛" : (S.year === 3 ? "青训锦标赛 (职业球探云集)" : "青训锦标赛");
+    return { left, name, text: left === 0 ? `🏆 本月训练后马上进行<b>${name}</b>` : `📅 距<b>${name}</b>还有${left}个月` };
+  }
+  const opp = S.pro.schedule[S.pro.round];
+  const rivalMatch = S.rival.club === opp;
+  return { left: 0, name: opp, text: `📅 R${S.pro.round + 1}/${ROUNDS} 下一个对手 <b>${esc(opp)}</b> (实力 ${Math.round(clubStr(S.pro.league, opp))})${rivalMatch ? ` <em class="rv">⚔️ 宿敌对决</em>` : ""}` };
+}
+function trainPreview(k) {
+  if (atCapOf(k) && S.talent[k] < 5) return T(`🧬 熟练度 ×2 → ★${S.talent[k] + 1}`, `🧬 Mastery x2 → ★${S.talent[k] + 1}`);
+  if (atCapOf(k)) return trOf(k) < 3 ? (S.bold ? T(`🔥 ${boldCh(transChance(k))}% · 失败 −1`, `🔥 ${boldCh(transChance(k))}% · fail −1`) : T(`🌌 成功率 ${transChance(k)}%`, `🌌 ${transChance(k)}% chance`)) : T("下场比赛 +5", "+5 next match");
+  const g = trainGain(k, true);
+  return `+${g[0].toFixed(1)}~${g[1].toFixed(1)}`;
+}
+function injuryRisk() {
+  if (S.phase === "youth" && S.turn < 6) return 0;
+  const c = S.cond - trainCost();
+  return c >= 30 ? 0 : Math.round(clamp((30 - c) * 1.6 * ORIGINS[S.origin].injury * DF().inj, 0, 60));
+}
+function trainCost() { return Math.round(14 - S.stats.sta / 25 - S.gear.recovery * 2); }
+function ageMul() {
+  if (S.phase === "youth") return 1;
+  return S.age <= 22 ? .9 : S.age <= 25 ? .7 : S.age <= 28 ? .45 : S.age <= 30 ? .3 : .15;
+}
+function trainGain(k, range = false) {
+  const base = talentMul(S.talent[k]) * (S.phase === "youth" ? ORIGINS[S.origin].mul[k] : 1 + (ORIGINS[S.origin].mul[k] - 1) * .5)
+    * ageMul() * (1 + S.gear.trainer * .1 + G("gps") * .06) * (S.cond >= 50 ? 1 : S.cond >= 25 ? .8 : .6) * (S.buff || 1)
+    * DF().train * (S.phase === "pro" ? .65 : 1) * (1 + (typeof F === "function" ? F("train") : 0)) * (1 + ((typeof titleFx === "function" && titleFx().tr && titleFx().tr[k]) || 0));
+  const v = S.stats[k], dim = v >= 95 ? .25 : v >= 88 ? .4 : v >= 80 ? .6 : v >= 72 ? .85 : 1;
+  // 한 능력치만 너무 앞서 나가면 잘 안 늘어요 (기초가 받쳐줘야 해요)
+  const rel = v - ovrOf(S.stats, S.pos), relDim = rel > 25 ? .3 : rel > 15 ? .6 : 1;
+  if (range) return [2.2 * base * dim * relDim, 3.8 * base * dim * relDim];
+  return rand(2.2, 3.8) * base * dim * relDim;
+}
+
+/* 종합에 가장 많이 보탬이 되는 훈련 — 자동 진행·빠른 시즌이 써요 */
+/* 훈련 버튼 이름: 최대치면 🌌 초월 도전, 초월 III까지 끝났으면 🎯 감각 훈련 */
+function trainName(s) { return atCapOf(s.key) ? (S.talent[s.key] < 5 ? T(`${s.name} 觉醒训练`, `${s.name} Awakening`) : trOf(s.key) < 3 ? T(`${s.name} 超越挑战`, `${s.name} Breakthrough`) : T(`${s.name} 手感训练`, `${s.name} Sharpness`)) : T(`${s.name} 训练`, `${s.name} Training`); }
+/* ⚖️ 포지션 균형: 포지션에 중요한 능력치(비중 10% 이상)를 비중만큼 돌아가며 훈련해요 (v2.9.3, issue-hub #15)
+ * 예) 미드필더 19턴 주기: 패스 7 · 체력 4 · 드리블 3 · 수비 3 · 슛 2. 예전엔 기대 상승치가 가장 큰 하나만 계속 골랐어요.
+ * 저장 형식은 그대로: 이미 있는 턴 수(S.turn)로 주기 안의 자리를 정해요. 최대치에 닿은 능력치는 건너뛰어요 */
+function balanceCycle(pos) {
+  const ks = Object.entries(POS[pos].w).filter(([, w]) => w >= .1).map(([k, w]) => [k, Math.max(1, Math.round(w * 20))]);
+  const tot = ks.reduce((s, [, n]) => s + n, 0), cur = ks.map(() => 0), out = [];
+  for (let t = 0; t < tot; t++) { let bi = 0; ks.forEach(([, n], i) => { cur[i] += n; if (cur[i] > cur[bi]) bi = i; }); cur[bi] -= tot; out.push(ks[bi][0]); }   // 고르게 섞인 가중 순번
+  return out;
+}
+function bestTrainKey() {
+  const cyc = balanceCycle(S.pos);
+  for (let j = 0; j < cyc.length; j++) { const k = cyc[((S.turn || 0) + j) % cyc.length]; if (S.stats[k] < statCap(k)) return k; }
+  let best = null, bv = -1;
+  for (const [k, w] of Object.entries(POS[S.pos].w)) {
+    if (w <= 0 || S.stats[k] >= statCap(k)) continue;
+    const g = trainGain(k, true), v = w * (g[0] + g[1]) / 2;
+    if (v > bv) { bv = v; best = k; }
+  }
+  if (best) return best;
+  const tk = Object.entries(POS[S.pos].w).filter(([k, w]) => w > 0 && trOf(k) < 3).sort((a, b) => b[1] - a[1])[0];
+  return tk ? tk[0] : mainStatOf(S.pos);
+}
+
+function renderMain() {
+  const pro = S.phase === "pro";
+  const hud = $("hud");
+  hud.innerHTML = `
+    <div class="hud-av" id="hud-av"></div>
+    <div class="hud-id"><b>${esc(S.name)} ${typeof titleTag === "function" ? titleTag() : ""}<small>${POS[S.pos].short}${S.phase === "pro" && W && W.p.me && subOk(W.p.me) ? "·" + SUB_SHORT[W.p.me.sr] : ""} · ${S.age}岁</small></b>
+      <span>${pro ? `${crestHTML(S.pro.club, 15)} ${esc(S.pro.club)}` : `${ORIGINS[S.origin].flag} ${ORIGINS[S.origin].team}`} · 综合 <em>${OVR()}</em></span></div>
+    <div class="hud-r"><b>${pro ? `第${S.pro.season}赛季` : `第${S.year}年 ${S.month}月`}</b><span>💰 ${fmtMoney(S.money)}</span></div>`;
+  $("hud-av").appendChild(avatarCanvas(S.look, myKit(), 48));
+  const ns = nextScheduleText();
+  const warn = (S.phase === "youth" && ns.left <= 1 && S.cond < 55) || (pro && S.cond < 45);
+  $("sched").innerHTML = ns.text + (warn ? `<div class="warn">⚠️ 比赛在即，状态偏低 (${Math.round(S.cond)})。本回合建议<b>休息</b>。</div>` : "");
+  $("sched").classList.toggle("warn-on", warn);
+
+  $("gauges").innerHTML = `
+    <div class="g"><span>🩹 状态</span><div class="bar"><i class="${S.cond < 30 ? "low" : S.cond < 55 ? "mid" : ""}" style="width:${S.cond}%"></i></div><b>${Math.round(S.cond)}</b></div>
+    <div class="g2"><span>手感 ${formStr(S.form)}</span><span title="名气 ${Math.round(S.fame)}">${fameGrade(S.fame).name}${fameGrade(S.fame).next ? ` <small>${Math.round(fameGrade(S.fame).pct * 100)}%</small>` : ""}</span>${pro && S.trust != null ? `<span>👔 ${trustLabel()}</span>` : ""}${S.buff > 1 ? `<span class="buff">🔥 下次训练 ×${S.buff}</span>` : ""}${S.injured ? `<span class="inj">🤕 受伤 ${S.injured}回合</span>` : ""}</div>${pro && contractLine() ? `<div class="g3">${contractLine()}</div>` : ""}`;
+  checkFameUp();
+
+  // 라이벌 카드
+  const rv = S.rival, my = OVR(), ro = ROVR(), diff = my - ro;
+  const rvLine = pro && rv.club
+    ? `${LEAGUES[rv.league].flag} ${esc(rv.club)} · 赛季 ⚽${rvS().g} 🅰️${rvS().a} <small>(我 ⚽${S.pro.s.g} 🅰️${S.pro.s.a}${W && W.p.me && ["mf", "df", "gk"].includes(S.pos) ? ` ${CONTRIB[contribKeys(W.p.me)[0]].e}${CONTRIB[contribKeys(W.p.me)[0]].v(W.p.me.s)}` : ""})</small>`
+    : `${ORIGINS[rv.origin].flag} ${ORIGINS[rv.origin].team} · ${POS[rv.pos].name}`;
+  $("rival-card").innerHTML = `
+    <div class="rc-av" id="rc-av"></div>
+    <div class="rc-mid"><b>${esc(rv.name)} <small>${relLabel(rv.rel)}</small></b><span>${rvLine}</span>
+      <div class="rc-bar"><i class="me" style="width:${clamp(50 + diff * 3, 8, 92)}%"></i></div>
+      <span class="rc-cmp">我 <b>${my}</b> : <b>${ro}</b> 宿敌 ${diff > 0 ? `<em class="up">+${diff} 领先</em>` : diff < 0 ? `<em class="dn">${diff} 落后</em>` : "<em>持平</em>"}</span></div>
+    <span class="rc-more">›</span>`;
+  $("rc-av").appendChild(avatarCanvas(rv.look, rivalKit(), 46, { mood: diff > 0 ? "angry" : "smug" }));
+  const gEl = $("goals"); if (gEl) { const gh = pro && typeof goalsCard === "function" ? goalsCard() : ""; gEl.innerHTML = gh; gEl.hidden = !gh; }
+  $("rival-card").onclick = openRival;
+
+  // 능력치
+  $("stats").innerHTML = STATS.map((s) => {
+    const v = S.stats[s.key], w = POS[S.pos].w[s.key];
+    const need = mastNeed(s.key), tgMode = !need && trOf(s.key) < 3;   // ★5부터 초월 게이지
+    const mp = tgMode ? Math.round(tgOf(s.key)) : need ? Math.round(((S.mast && S.mast[s.key]) || 0) / need * 100) : 100;
+    const ttl = tgMode ? T(`超越进度 ${mp}% · 成功率 ${transChance(s.key)}%`, `Breakthrough gauge ${mp}% · ${transChance(s.key)}% chance`) : need ? T(`熟练度 ${(S.mast && S.mast[s.key]) || 0}/${need} (下一级：★${S.talent[s.key] + 1})`, `Mastery ${(S.mast && S.mast[s.key]) || 0}/${need} (next: ★${S.talent[s.key] + 1})`) : T("超越 III 完成", "Transcendence III");
+    return `<div class="st ${w >= .2 ? "key" : ""}${tgMode ? " tgm" : ""}" title="${ttl} · ${T("上限", "max")} ${statCap(s.key)}"><span>${s.emoji} ${s.name}</span><div class="bar"><i style="width:${Math.min(100, v)}%"></i><u style="width:${mp}%"></u></div><b class="${v > 99 ? "over" : ""}">${Math.round(v)}</b><em class="${S.talent[s.key] === 5 ? "t5" : ""}">${talentStr(s.key)}</em></div>`;
+  }).join("");
+  $("stats").querySelectorAll(".st").forEach((el, i) => el.onclick = () => openMast(STATS[i].key));
+
+  // 행동
+  const risk = injuryRisk(), inj = S.injured > 0;
+  let html = STATS.map((s) => `<button class="act" data-train="${s.key}" ${inj ? "disabled" : ""}><span>${s.emoji}</span><b>${trainName(s)}</b><small>${trainPreview(s.key)}</small>${risk ? `<i class="risk">受伤 ${risk}%</i>` : ""}</button>`).join("");
+  html += `<button class="act rest" data-rest="1"><span>${inj ? "🏥" : "🛌"}</span><b>${inj ? "康复" : "休息"}</b><small>状态 +${32 + S.gear.recovery * 8}</small></button>`;
+  if (S.phase === "youth") html += `<button class="act auto" data-auto="1" ${inj ? "disabled" : ""}><span>⏩</span><b>自动进行</b><small>直到赛事前</small></button>`;
+  else html += `<button class="act auto" data-auto="1"><span>⏩</span><b>自动进行</b><small>直到比赛前</small></button>`;
+  const canTr = !inj && STATS.some((s) => atCapOf(s.key) && S.talent[s.key] >= 5 && trOf(s.key) < 3);
+  if (canTr) html = `<div class="bold-tg"><span>${T("超越挑战方式", "Breakthrough mode")}</span><button data-bold="0" class="${S.bold ? "" : "on"}">🌌 ${T("稳妥", "Safe")}<small>${T("失败也没损失", "no loss on fail")}</small></button><button data-bold="1" class="${S.bold ? "on bold" : ""}">🔥 ${T("冒险", "Bold")}<small>${T("概率2倍 · 失败 −1", "2x odds · −1 on fail")}</small></button></div>` + html;
+  const ready = pro && S.pending === "match";
+  if (ready) {
+    const opp = S.pro.schedule[S.pro.round], home = S.pro.home[S.pro.round];
+    html = `<div class="ready"><div class="ready-done">✅ 本轮准备完毕${readyChips(S.lastAct && S.lastAct.txt, S.cond)}</div>
+      <button class="btn btn-primary" id="b-kick">⚽ 前往球场<small>R${S.pro.round + 1} vs ${esc(opp)} · ${home ? "主场" : "客场"}</small></button></div>`;
+  }
+  $("actions").innerHTML = html;
+  if (ready) $("b-kick").onclick = (e) => { if (busy) return; e.currentTarget.disabled = true; proRound(); };
+  const yReady = !pro && S.pending === "tournament";
+  if (yReady) {
+    $("actions").innerHTML = `<div class="ready"><div class="ready-done">${T("✅ 本月准备完毕", "✅ Ready for this month")}${readyChips(S.lastAct && S.lastAct.txt, S.cond)}</div>
+      <button class="btn btn-primary" id="b-tour">${T("🏆 前往赛场", "🏆 To the tournament")}<small>${esc(tourName())}</small></button></div>`;
+    $("b-tour").onclick = (e) => { if (busy) return; e.currentTarget.disabled = true; runTournament(); };
+    if (S.lastAct && S.lastAct.key) { const i = STATS.findIndex((s) => s.key === S.lastAct.key); const row = $("stats").querySelectorAll(".st")[i]; if (row) row.classList.add("up"); }
+  }
+  if (ready && S.lastAct && S.lastAct.key) { const i = STATS.findIndex((s) => s.key === S.lastAct.key); const row = $("stats").querySelectorAll(".st")[i]; if (row) row.classList.add("up"); }
+  $("actions").querySelectorAll("[data-train]").forEach((b) => b.onclick = () => turn({ kind: "train", key: b.dataset.train }, b));
+  $("actions").querySelectorAll("[data-bold]").forEach((b) => b.onclick = () => { S.bold = b.dataset.bold === "1"; if (typeof Sfx !== "undefined") Sfx.tap(); renderMain(); });
+  const rs = $("actions").querySelector("[data-rest]"); if (rs) rs.onclick = (e) => turn({ kind: "rest" }, e.currentTarget);
+  const au = $("actions").querySelector("[data-auto]"); if (au) au.onclick = openAuto;
+  const qk = $("actions").querySelector("[data-quick]"); if (qk) qk.onclick = quickSeason;
+  $("actions-title").textContent = ready || yReady ? `准备开球` : pro ? `准备本轮 (比赛前1次)` : `这个月做什么？`;
+
+  const hb = [...(pro ? [["league", "🏆", "世界"], ["squad", "👥", "阵容"], ["news", "📰", "新闻"]] : []), ["career", "📊", "生涯"], ["rival", "🆚", "宿敌"], ...(S.shopOpen ? [["shop", "🛍️", "商店"]] : []), ["notice", "📢", "公告"], ["menu", "⚙️", "菜单"]];
+  $("hud-btns").style.setProperty("--n", hb.length);
+  $("hud-btns").innerHTML = hb.map(([k, ic, nm]) => `<button data-h="${k}" class="${k === "notice" && typeof noticeUnread === "function" && noticeUnread() ? "has-dot" : ""}"><i>${ic}</i><span>${nm}</span></button>`).join("");
+  const nb = $("newsbox");
+  if (nb) { nb.hidden = !pro || !(S.news && S.news.length); nb.innerHTML = pro && S.news ? `<b>📰 足球资讯</b>${S.news.slice(0, 3).map((n) => `<div>${esc(n.m)}</div>`).join("")}` : ""; nb.onclick = openNews; }
+  $("hud-btns").querySelectorAll("[data-h]").forEach((b) => b.onclick = () => hudBtn(b.dataset.h));
+  $("log").innerHTML = S.log.slice(0, 14).map((l) => `<div>${l}</div>`).join("");
+}
+function hudBtn(h) {
+  if (h === "league") openLeague();
+  else if (h === "news") openNews();
+  else if (h === "menu") modal({ title: "⚙️ 菜单", html: `<p class="small">难度：${DF().name} · ${VERSION}</p>`, grid: true, buttons: [{ label: "❓ 帮助", value: "help" }, { label: Sfx.muted ? "🔇 开启声音" : "🔊 关闭声音", value: "snd" }, { label: typeof Bgm !== "undefined" && Bgm.on ? "🎵 关闭背景音乐" : "🎵 开启背景音乐", value: "bgm" }, { label: "📢 公告", value: "notice" }, { label: "🏅 成就", value: "ach" }, { label: T("🎖️ 称号", "🎖️ Titles"), value: "titles" }, { label: T("🔗 分享给朋友", "🔗 Share with friends"), value: "share" }, { label: T("🔒 隐私政策", "🔒 Privacy Policy"), value: "privacy" }, { label: "☁️ 存档 · 换机", value: "cloud" }, { label: "🏠 返回标题", value: "home" }, { label: "关闭", value: null, cls: "btn-primary" }] }).then((v) => v && hudBtn(v));
+  else if (h === "ach") openAch();
+  else if (h === "titles") openTitles();
+  else if (h === "cloud") openCloud();
+  else if (h === "squad") openSquad();
+  else if (h === "career") openCareer();
+  else if (h === "rival") openRival();
+  else if (h === "shop") openShop();
+  else if (h === "help") openHelp();
+  else if (h === "snd") { Sfx.toggle(); if (typeof Bgm !== "undefined") Bgm.refresh(); renderMain(); }
+  else if (h === "bgm") { Bgm.toggle(); toast(Bgm.on ? "🎵 背景音乐已开启" : "🎵 背景音乐已关闭"); }
+  else if (h === "notice") openNotices();
+  else if (h === "share") shareGame();
+  else if (h === "privacy") window.open("privacy.html#en", "_blank");
+  else if (h === "home") { save(); initTitle(); }
+}
+function floatFx(btn, text, bad) {
+  if (!btn) return;
+  const r = btn.getBoundingClientRect(), d = document.createElement("div");
+  d.className = "float" + (bad ? " bad" : ""); d.textContent = text;
+  d.style.left = r.left + r.width / 2 + "px"; d.style.top = r.top + window.scrollY + "px";
+  document.body.appendChild(d); setTimeout(() => d.remove(), 1100);
+}
+
+/* ---------- 한 턴 ---------- */
+function applyAction(a, btn) {
+  if (a.kind === "rest") {
+    const v = 32 + S.gear.recovery * 8;
+    S.cond = clamp(S.cond + v, 0, 100);
+    addLog(S.injured ? `🏥 康复治疗。状态 +${v}` : `🛌 好好休息了一下。状态 +${v}`);
+    S.lastAct = { key: null, txt: S.injured ? `🏥 康复治疗 · 状态 +${v}` : `🛌 休息 · 状态 +${v}` };
+    floatFx(btn, `状态 +${v}`);
+    return;
+  }
+  const k = a.key, risk = injuryRisk();
+  const used = S.buff > 1 ? ` (🔥×${S.buff})` : "", em = STATS.find((s) => s.key === k).emoji;
+  if (atCapOf(k) && S.talent[k] >= 5 && trOf(k) < 3) {
+    // 🌌 초월 도전: 실패하면 게이지가 차서 다음 확률이 올라가요 (🔥버프는 게이지 2배, 피버 숙련 보너스도 게이지에)
+    const bold = !!S.bold, r = transAttempt(k, S, (S.buff > 1 ? 2 : 1) * (1 + (typeof F === "function" ? F("mast") : 0)), bold);
+    S.cond = clamp(S.cond - trainCost() * .5, 0, 100);
+    S.buff = 1;
+    const txt = r.ok ? T(`🌌 ${STAT_NAME[k]} 超越成功！(${r.ch}%) ${TRANS_NAME[trOf(k)]} · 上限 ${statCap(k)}`, `🌌 ${STAT_NAME[k]} breakthrough! (${r.ch}%) ${TRANS_NAME[trOf(k)]} · max ${statCap(k)}`)
+      : bold ? T(`🔥 ${STAT_NAME[k]} 冒险失败 (${r.ch}%) · ${STAT_NAME[k]} −1 → ${Math.round(S.stats[k])} · 进度 ${Math.round(tgOf(k))}%`, `🔥 ${STAT_NAME[k]} bold try failed (${r.ch}%) · ${STAT_NAME[k]} −1 → ${Math.round(S.stats[k])} · gauge ${Math.round(tgOf(k))}%`)
+      : T(`${em} ${STAT_NAME[k]} 超越挑战失败 (${r.ch}%) · 下次 ${r.next}% · 进度 ${Math.round(tgOf(k))}%`, `${em} ${STAT_NAME[k]} breakthrough failed (${r.ch}%) · next ${r.next}% · gauge ${Math.round(tgOf(k))}%`);
+    if (!r.ok) addLog(txt + used);
+    S.lastAct = { key: k, txt: txt + used };
+    floatFx(btn, r.ok ? T("🌌 超越成功！", "🌌 Breakthrough!") : bold ? T(`🔥 失败！${STAT_NAME[k]} −1`, `🔥 Failed! ${STAT_NAME[k]} −1`) : T(`差一点！下次 ${r.next}%`, `So close! Next ${r.next}%`));
+    if (r.ok && typeof Sfx !== "undefined" && Sfx.goal) Sfx.goal();
+  } else if (atCapOf(k) && S.talent[k] < 5) {
+    // 🧬 각성 훈련: ★5 전에 최대치에 닿은 능력치는 숙련이 2배로 쌓여 별부터 채워요 (피로 절반)
+    const m0 = (S.mast && S.mast[k]) || 0, t0 = S.talent[k];
+    addMast(k, (S.buff > 1 ? 2 : 1) * 2);
+    S.cond = clamp(S.cond - trainCost() * .5, 0, 100);
+    S.buff = 1;
+    const need = mastNeed(k), up = S.talent[k] > t0;
+    const txt = up ? T(`🧬 ${STAT_NAME[k]} 天赋觉醒！★${S.talent[k]}`, `🧬 ${STAT_NAME[k]} talent awakened! ★${S.talent[k]}`)
+      : T(`🧬 ${STAT_NAME[k]} 觉醒训练 · 熟练度 ${(S.mast[k] || 0)}/${need} (+${(S.mast[k] || 0) - m0})`, `🧬 ${STAT_NAME[k]} awakening · mastery ${(S.mast[k] || 0)}/${need} (+${(S.mast[k] || 0) - m0})`);
+    if (!up) addLog(txt + used);
+    S.lastAct = { key: k, txt: txt + used };
+    floatFx(btn, up ? T("🧬 觉醒！", "🧬 Awakened!") : T(`熟练度 +${(S.mast[k] || 0) - m0}`, `Mastery +${(S.mast[k] || 0) - m0}`));
+  } else if (atCapOf(k)) {
+    // 🎯 감각 훈련: 초월 III까지 끝난 능력치는 다음 경기에서만 +5
+    S.sharp = S.sharp || {}; S.sharp[k] = 5;
+    S.cond = clamp(S.cond - trainCost() * .5, 0, 100);
+    S.buff = 1;
+    const txt = T(`🎯 ${STAT_NAME[k]} 手感训练 · 下场比赛 ${STAT_NAME[k]} +5`, `🎯 ${STAT_NAME[k]} sharpness · +5 ${STAT_NAME[k]} next match`);
+    addLog(txt); S.lastAct = { key: k, txt };
+    floatFx(btn, T("🎯 下场比赛 +5", "🎯 +5 next match"));
+  } else {
+    const g = trainGain(k);
+    const before = S.stats[k];
+    S.stats[k] = clamp(S.stats[k] + g, 1, statCap(k));
+    addMast(k, S.buff > 1 ? 2 : 1);
+    S.cond = clamp(S.cond - trainCost(), 0, 100);
+    S.buff = 1;
+    addLog(`${em} ${STAT_NAME[k]} 训练 +${(S.stats[k] - before).toFixed(1)} → ${Math.round(S.stats[k])}${used}`);
+    S.lastAct = { key: k, txt: `${em} ${STAT_NAME[k]} +${(S.stats[k] - before).toFixed(1)} → ${Math.round(S.stats[k])}${used}` };
+    floatFx(btn, `${STAT_NAME[k]} +${(S.stats[k] - before).toFixed(1)}`);
+  }
+  if (risk && Math.random() * 100 < risk * (1 - G("shin") * .2) * (1 + (typeof tfx === "function" ? tfx("inj") : 0))) {
+    S.injured = randi(1, 2);
+    S.cond = clamp(S.cond - 10, 0, 100);
+    addLog(`🤕 训练过度导致受伤！${S.injured}回合内只能康复。`);
+    if (S.lastAct) S.lastAct.txt += " · 🤕 受伤";
+  }
+}
+function rivalGrow(scale = 1) {
+  const rv = S.rival;
+  if (rv.hurt > 0) { if (S.phase !== "pro") rv.hurt--; return; }   // 프로: 부상 결장은 경기 수로 줄어요(tickAvailability)
+  const my = OVR(), ro = ROVR();
+  const rubber = clamp(1 + (my - ro) / 12, .6, 1.5) * DF().rival * (S.phase === "pro" ? .55 : 1);
+  const age = S.phase === "youth" ? 1 : rv.age <= 23 ? .85 : rv.age <= 27 ? .6 : rv.age <= 30 ? .4 : .2;
+  const keys = Object.entries(POS[rv.pos].w).filter(([, w]) => w > 0).map(([k]) => k);
+  for (let i = 0; i < 2; i++) {
+    const k = Math.random() < .7 ? pickWeighted(rv.pos) : pick(keys);
+    if (atCapOf(k, rv)) { if (rv.talent[k] < 5) { if (Math.random() < .5 * scale) addMast(k, 2, rv); } else if (trOf(k, rv) < 3 && Math.random() < .5 * scale) transAttempt(k, rv); continue; }   // 나와 같은 규칙: ★5 전엔 각성, ★5면 초월 도전
+    const v = rv.stats[k], dim = v >= 92 ? .3 : v >= 85 ? .5 : v >= 75 ? .7 : 1;
+    rv.stats[k] = clamp(v + rand(1.6, 3) * talentMul(rv.talent[k]) * rubber * age * dim * scale * .8, 1, statCap(k, rv));
+    if (Math.random() < .5 * scale) addMast(k, 1, rv);   // 라이벌도 훈련한 만큼 숙련이 쌓여요
+  }
+}
+function pickWeighted(pos) {
+  const ent = Object.entries(POS[pos].w).filter(([, w]) => w > 0);
+  let r = Math.random() * ent.reduce((a, [, w]) => a + w, 0);
+  for (const [k, w] of ent) { if ((r -= w) <= 0) return k; }
+  return ent[0][0];
+}
+
+async function maybeEvent() {
+  if (S.turn < 1) return false;
+  const sig = takeSig();
+  let ev, d = {};
+  if (sig) { ev = { id: sig.k, ...SIG_EVENTS[sig.k] }; d = sig.d || {}; S.ev["sig_" + sig.k] = S.turn; }
+  else {
+    if (Math.random() > (S.phase === "youth" ? .22 : .17)) return false;
+    ev = pickEvent(S);
+    if (!ev) return false;
+    S.ev[ev.id] = S.turn;
+  }
+  const choice = await modal({
+    emoji: ev.emoji, img: evImg(ev.id), title: `${ev.emoji} ${ev.title}`, html: `${sig ? `<p class="sig-tag">📡 刚刚发生的事</p>` : ""}<p class="ev-text">${esc(ev.text(S, d)).replace(/\n/g, "<br/>")}</p>`,
+    buttons: ev.choices.map((c, i) => ({ label: c.label, hint: c.hint, value: i, cls: "btn-choice" })),
+  });
+  S._d = d;
+  const out = ev.choices[choice].fx(S);
+  delete S._d;
+  addLog(`${ev.emoji} ${ev.title}: ${ev.choices[choice].label.replace(/^\S+\s/, "")} → ${out}`);
+  await modal({ emoji: ev.emoji, title: "结果", html: `<p class="ev-out">${out.split(" · ").join("<br/>")}</p>`, buttons: [{ label: "继续", value: 1, cls: "btn-primary" }] });
+  return true;
+}
+
+/* 행동 하나 → 결과 → (이벤트) → 다음 단계. 반환: "ok" | "stop" (자동 진행이 멈출 이유) */
+async function turn(a, btn, fromAuto = false) {
+  if (busy) return "stop";
+  busy = true;
+  try {
+    if (S.injured > 0 && a.kind === "train") a = { kind: "rest" };
+    const wasInjured = S.injured;
+    applyAction(a, btn);
+    S.turn++;
+    if (!fromAuto) await showAwake(); else if (S.awake) S.awake.length = 0;
+    rivalGrow();
+    if (G("nutrition")) S.cond = clamp(S.cond + G("nutrition") * 2, 0, 100);
+    if (S.money >= 150 && !S.shopOpen) { S.shopOpen = true; addLog("🛍️ 商店开放了!"); }
+    renderMain();
+    if (!fromAuto) await sleepMs(250);
+    let hadEvent = false;
+    try { hadEvent = await maybeEvent(); } catch (e) { console.warn("event", e); }   // 이벤트에 문제가 있어도 진행은 막히지 않게
+    const newInjury = !wasInjured && S.injured > 0;
+    if (S.phase === "youth") {
+      const left = S.month <= 6 ? 6 - S.month : 12 - S.month;
+      if (left === 0) {
+        // 대회 달: 바로 대회로 넘어가지 않고 메인에 "대회장으로" 버튼 (프로의 "경기장으로"와 같은 흐름)
+        S.pending = "tournament"; save(); busy = false;
+        renderMain(); window.scrollTo({ top: Math.max(0, $("actions").getBoundingClientRect().top + window.scrollY - 220), behavior: "smooth" });
+        return "stop";
+      }
+      nextMonth();
+    } else {
+      S.pending = "match"; save(); busy = false;
+      if (fromAuto) { await proRound(); return "stop"; }
+      renderMain(); window.scrollTo({ top: Math.max(0, $("actions").getBoundingClientRect().top + window.scrollY - 220), behavior: "smooth" });
+      return "stop";
+    }
+    save(); renderMain();
+    if (S.shopOpen && !S.flags.shopTip) { S.flags.shopTip = 1; await tip("t-shop", "用攒下的钱可以逛🛍️ <b>商店</b>。装备是永久效果。"); }
+    return hadEvent || newInjury ? "stop" : "ok";
+  } finally { busy = false; }
+}
+function nextMonth() {
+  S.month++;
+  if (S.month > 12) { S.month = 1; S.year++; S.age++; S.rival.age++; }
+  S.cond = clamp(S.cond + 4, 0, 100);
+  S.money += 5;
+  if (S.injured > 0) S.injured--;
+}
+
+/* ---------- 자동 진행 (유스) ---------- */
+async function openAuto() {
+  const keys = Object.entries(POS[S.pos].w).sort((a, b) => b[1] - a[1]).filter(([, w]) => w > 0).map(([k]) => k);
+  const v = await modal({
+    emoji: "⏩", title: "自动进行",
+    html: S.phase === "pro" ? `<p>自动选好这一轮的训练,直接进入比赛。<br/>状态低或受伤时会休息。</p>` : `<p>自动训练和休息,直到下一场大赛前。<br/>状态低时休息,发生事件时会暂停。</p>`,
+    buttons: [{ label: "⚖️ 位置均衡", value: "bal", cls: "btn-primary" }, ...keys.slice(0, 4).map((k) => ({ label: `${STATS.find((s) => s.key === k).emoji} ${STAT_NAME[k]} 专项`, value: k })), ...(S.phase === "pro" ? [{ label: `⚡ 快速跳过剩余 ${ROUNDS - S.pro.round} 轮 (只看结果)`, value: "quick" }] : []), { label: "取消", value: null }],
+  });
+  if (!v) return;
+  if (v === "quick") return quickSeason(true);
+  if (S.phase === "pro") {
+    let a;
+    if (S.injured > 0 || S.cond < 45) a = { kind: "rest" };
+    else { let k = v; if (v === "bal" || S.stats[v] >= statCap(v)) k = bestTrainKey(); a = { kind: "train", key: k }; }
+    const btn = $("actions").querySelector(a.kind === "rest" ? "[data-rest]" : `[data-train="${a.key}"]`);
+    return turn(a, btn, true);
+  }
+  for (let guard = 0; guard < 13; guard++) {
+    if (S.phase !== "youth" || !$("scr-main").classList.contains("active")) break;
+    const left = S.month <= 6 ? 6 - S.month : 12 - S.month;
+    let a;
+    if (S.injured > 0 || S.cond < 42 || (left <= 1 && S.cond < 62)) a = { kind: "rest" };
+    else {
+      let k = v;
+      if (v === "bal" || S.stats[v] >= statCap(v)) k = bestTrainKey();
+      a = { kind: "train", key: k };
+    }
+    const btn = $("actions").querySelector(a.kind === "rest" ? "[data-rest]" : `[data-train="${a.key}"]`);
+    const r = await turn(a, btn, true);
+    if (r !== "ok") break;
+    await sleepMs(320);
+  }
+}
+
+/* ---------- 경기 공통 ---------- */
+/* ---------- 경기 공통 (모든 경기가 world.js 엔진으로) ---------- */
+/* 원정 유니폼: 주색·보조색·흰색·검정 중 우리 팀 색과 잔디색에서 가장 먼 걸로 */
+function awayKit(home, away) {
+  const h = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+  const d = (a, b) => { const [x, y] = [h(a), h(b)]; return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]); };
+  if (d(home[0], away[0]) >= 150) return away;
+  const cands = [[away[1], away[0]], ["#f2f2f2", away[0]], ["#111111", away[0]], ["#f6d23a", "#111111"]];
+  return cands.map((k) => [k, Math.min(d(k[0], home[0]), d(k[0], "#2a7f44") * 1.2)]).sort((x, y) => y[1] - x[1])[0][0];
+}
+function kitClash(a, b) {
+  const h = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+  const [x, y] = [h(a), h(b)];
+  return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]) < 110;
+}
+function teamBadge(T, kit) {
+  if (crestId(T.name)) return `<div class="crest-big">${crestHTML(T.name, 66)}</div>`;
+  if (T.nat) return `<div class="crest nat">${NATIONS[T.nat].flag}</div>`;
+  return `<div class="crest" style="background:${kit[0]};border-color:${kit[1]}">${esc(T.name.slice(0, 1))}</div>`;
+}
+const tStr = (T) => T.xi.reduce((s, p) => s + pOvr(p), 0) / Math.max(1, T.xi.length);
+/* o = { title, sub, mine:팀, opp:팀, mySide:"home"|"away", forceQuick } → { r(내 기준 요약), res(엔진 결과), m } */
+async function matchFlow(o) {
+  show("scr-match");
+  $("mt-title").innerHTML = o.title; $("mt-sub").innerHTML = o.sub || "";
+  const meP = o.mine.xi.find((p) => p.id === "me") || o.mine.bench.find((p) => p.id === "me");
+  const starter = o.mine.xi.some((p) => p.id === "me");
+  const absent = !meP;
+  const rvOpp = [...o.opp.xi, ...(o.opp.bench || [])].some((p) => p.id === "rv");
+  const rvMate = o.mine.xi.some((p) => p.id === "rv");
+  const oppKit = awayKit(o.mine.kit, o.opp.kit);
+  const body = $("mt-body");
+  const race = o.race;
+  body.innerHTML = `
+    <div class="pre">
+      <div class="pre-vs">
+        <div class="pre-team"><div id="pre-me"></div><b>${esc(o.mine.name)}</b><small>${o.mine.form ? `${o.mine.form} · ${STYLES[o.mine.style || "bal"].name} · ` : ""}实力 ${Math.round(tStr(o.mine))}</small></div>
+        <div class="pre-mid"><b>VS</b></div>
+        <div class="pre-team"><div id="pre-opp"></div><b>${esc(o.opp.name)}</b><small>${o.opp.form ? `${o.opp.form} · ${STYLES[o.opp.style || "bal"].name} · ` : ""}实力 ${Math.round(tStr(o.opp))}</small></div>
+      </div>
+      ${rvOpp ? `<div class="pre-rv">⚔️ 宿敌 <b>${esc(S.rival.name)}</b> ${o.opp.xi.some((p) => p.id === "rv") ? "首发" : "替补"}!交手 ${S.h2h.w}胜 ${S.h2h.d}平 ${S.h2h.l}负</div>` : rvMate ? `<div class="pre-rv">🤝 宿敌 <b>${esc(S.rival.name)}</b> 与你同队</div>` : ""}
+      ${race && !absent ? `<div class="pre-race">${race.slots ? `${race.form}的${ROLE_KO[S.pos]} ${race.slots}个首发位置竞争` : `⚠️ 教练的${race.form}阵型没有${ROLE_KO[S.pos]}位置 · 改争其他位置`} (首发概率 ${Math.round(race.p * 100)}%)<b>${race.rivals.slice(0, 3).map((p) => `${esc(p.n)} ${Math.round(pOvr(p))}`).join(" · ")}</b></div>` : ""}
+      <div class="pre-info"><div>${absent ? (S.ban > 0 && S.injured <= 0 ? "⛔ 因停赛无法出场" : "🤕 本场比赛无法出场") : starter ? "✅ 首发出场" : "🪑 替补待命 · 等待换人上场的机会"}</div><div>🩹 状态 ${Math.round(S.cond)} · 手感 ${formStr(S.form)}</div></div>
+      <div class="pre-xi">${o.mine.xi.map((p) => `<span class="${p.id === "me" ? "me" : p.id === "rv" ? "rv" : ""}">${ROLE_KO[p.r]} ${esc(p.n)}</span>`).join("")}</div>
+      ${S.cond < 45 && !absent ? `<div class="warn">⚠️ 状态低,能力值下降地出战</div>` : ""}
+      ${absent ? "" : `<div class="mode-pick"><span>关键时刻</span><button data-mode="0" class="${SET.auto ? "" : "on"}">🎮 亲自操作</button><button data-mode="1" class="${SET.auto ? "on" : ""}">🤖 自动</button></div>`}
+      <button class="btn btn-primary" id="b-watch">${absent ? "📺 查看结果" : "▶️ 观看比赛"}</button>
+      ${absent ? "" : `<button class="btn btn-ghost" id="b-quick">⚡ 只看结果</button>`}
+    </div>`;
+  // 양쪽 모두 팀 엠블럼 (대표팀은 국기, 유스팀은 유니폼 색). 나·라이벌 얼굴은 엠블럼 옆 작은 배지로
+  $("pre-me").innerHTML = teamBadge(o.mine, o.mine.kit);
+  $("pre-opp").innerHTML = teamBadge(o.opp, oppKit);
+  const meB = document.createElement("div"); meB.className = "pre-face"; meB.appendChild(avatarCanvas(S.look, o.mine.kit, 30, { mood: "angry" })); $("pre-me").appendChild(meB);
+  if (rvOpp) { const rB = document.createElement("div"); rB.className = "pre-face rv"; rB.appendChild(avatarCanvas(S.rival.look, oppKit, 30, { mood: "smug" })); $("pre-opp").appendChild(rB); }
+  body.querySelectorAll("[data-mode]").forEach((b) => b.onclick = () => { SET.auto = b.dataset.mode === "1"; saveSet(); Sfx.tap(); body.querySelectorAll("[data-mode]").forEach((x) => x.classList.toggle("on", x === b)); });
+  const choice = o.forceQuick ? "quick" : await new Promise((res) => {
+    $("b-watch").onclick = () => res(absent ? "quick" : "watch");
+    const q = $("b-quick"); if (q) q.onclick = () => res("quick");
+  });
+  const H = o.mySide === "home" ? o.mine : o.opp, A = o.mySide === "home" ? o.opp : o.mine;
+  // v5 엔진: 모든 경기를 실제로 시뮬레이션해요. 결과만 보기는 내 승부처를 자동(같은 확률)으로 풀어요
+  const v5 = typeof ENG5 !== "undefined" && ENG5.on;
+  let m = v5 ? null : genMatch(H, A);
+  if (v5) { H.subs = H.subs || planSubs(H.xi, H.bench || [], H.meBench); A.subs = A.subs || planSubs(A.xi, A.bench || [], A.meBench); }   // 경기 보기 화면이 교체 계획을 먼저 써요
+  if (v5 && choice !== "watch") m = runSim(H, A, { moments: true, auto: autoMoment });
+  let pmR = null;
+  if (choice === "watch") {
+    body.innerHTML = `<div id="match-root"></div>`;
+    if (!SET.seenMini) { SET.seenMini = 1; saveSet(); await tip("t-mini", "比赛中出现<b>🔥 关键时刻</b>时,画面会放大到你的球员身上。<br/><br/>⚽ 射门:瞄准门将的另一侧 → 力度条停在绿区<br/>🏃 突破:朝防守压过来的反方向<br/>🎯 传球:越位前,传给空位的队友<br/>🛡️ 抢断:球被带出太远的瞬间<br/><br/>嫌麻烦就开启<b>🤖 关键时刻自动</b>吧。"); }
+    const mySubs = o.mine.subs.find((s) => s.in.id === "me");
+    const rvSide = rvOpp ? "away" : rvMate ? "home" : null;
+    try { pmR = await playMatch($("match-root"), {
+      home: { name: o.mine.name, kit: o.mine.kit, str: tStr(o.mine) }, away: { name: o.opp.name, kit: oppKit, str: tStr(o.opp) },
+      m, live: v5 ? { H, A } : null, mySide: o.mySide, auto: !!SET.auto, diffShot: DIFF[S.diff || "normal"].shot,
+      me: { name: S.name, look: S.look, pos: S.pos, stats: S.sharp ? Object.fromEntries(Object.entries(S.stats).map(([k, v]) => [k, v + (S.sharp[k] || 0)])) : S.stats, starter, subMin: mySubs ? mySubs.min : null },
+      rival: rvSide ? { name: S.rival.name, pos: S.rival.pos, side: rvSide, number: S.rival.look.number } : null,
+      onAutoChange: (v) => { SET.auto = v; saveSet(); },
+    });
+    } catch (err) {
+      console.error(err); const b = errBrief(err);
+      if (typeof track === "function") track("js_error", { msg: "watch: " + b, ver: VERSION });
+      toast("⚠️ 比赛画面出了问题,已改为只看结果<br/><small>" + esc(b) + "</small>", 6000);
+      if (v5) pmR = runSim(H, A, { moments: true, auto: autoMoment }); else resolveAuto(m);
+    }
+  } else if (!v5) resolveAuto(m);
+  if (v5 && choice === "watch") m = pmR;
+  const res = finishMatch(m);
+  if (S.sharp && [...res.all.values()].some((x) => x.p.id === "me")) S.sharp = null;   // 🎯 감각 버프는 뛴 경기 한 번만
+  if (S.video && [...res.all.values()].some((x) => x.p.id === "me")) S.video = 0;   // 🎬 분석 영상도 뛴 경기 한 번만
+  const r = summarize(res, m, o.mySide, rvOpp);
+  // 내 경고·퇴장·부상 — 프로에서는 징계가 다음 경기로 이어져요
+  for (const i of res.cards.filter((x) => x.p.id === "me")) {
+    if (i.kind === "inj") { const n = randi(1, 3); S.injured = Math.max(S.injured, n); r.cards.push(`🚑 比赛中受伤,缺阵${n}场`); addLog(`🚑 比赛中受伤,缺阵${n}场`); }
+    else if (S.phase === "pro") {
+      if (i.kind === "yc") { S.ycount = (S.ycount || 0) + 1; r.cards.push(`🟨 黄牌 (赛季累计${S.ycount}张)`); if (S.ycount % 5 === 0) { S.ban = Math.max(S.ban || 0, 1); r.cards.push("⛔ 累计5张黄牌,下一场停赛"); } }
+      else { S.ban = i.kind === "rc" ? 2 : 1; r.sentOff = true; r.cards.push(`🟥 红牌!接下来${S.ban}场停赛`); addLog(`🟥 红牌,停赛${S.ban}场`); }
+    } else r.cards.push(i.kind === "yc" ? "🟨 黄牌" : "🟥 红牌");
+  }
+  return { res, m, r };
+}
+function summarize(res, m, mySide, rvOpp) {
+  const meX = [...res.all.values()].find((x) => x.p.id === "me");
+  const gf = mySide === "home" ? res.hg : res.ag, ga = mySide === "home" ? res.ag : res.hg;
+  return {
+    gf, ga, res: gf > ga ? "W" : gf < ga ? "L" : "D",
+    rating: meX ? res.ratings.get(meX.p) : 0, mom: !!meX && res.mom === meX.p, played: !!meX, mins: meX ? meX.mins : 0,
+    goals: meX ? meX.g : 0, assists: meX ? meX.a : 0, saves: meX ? meX.blk : 0,
+    moments: m.evs.filter((e) => e.mom && e.res).map((e) => ({ type: e.mom, ok: e.res.ok })),
+    rivalGoal: rvOpp && res.goals.some((g) => g.sh.id === "rv"), rvX: [...res.all.values()].find((x) => x.p.id === "rv"),
+    goalsList: res.goals, mySide, cards: [],
+    my: meX ? { pa: meX.pa, pc: meX.pc, sh: meX.sh, sot: meX.sot, xg: meX.xg, kp: meX.kp + meX.a, da: meX.da, dc: meX.dc, ta: meX.ta, tc: meX.tc, ic: meX.ic, cl: meX.cl, bk: meX.blk, sv: meX.sv, r: meX.p.r, sr: typeof subOk === "function" && subOk(meX.p) ? meX.p.sr : null, cs: ga === 0, g: meX.g, a: meX.a } : null,
+    tm: res.team ? (mySide === "home" ? [res.team.home, res.team.away] : [res.team.away, res.team.home]) : null,
+  };
+}
+/* 경기 리포트 표 — 우리 / 상대 */
+function teamStatsHTML(tm) {
+  if (!tm) return "";
+  const [a, b] = tm, pct = (t) => t.pa ? Math.round(t.pc / t.pa * 100) : 0;
+  const row = (l, x, y, hi) => `<div class="ts-row"><b class="${hi === 1 ? "hi" : ""}">${x}</b><span>${l}</span><b class="${hi === -1 ? "hi" : ""}">${y}</b></div>`;
+  const cmp = (x, y) => x > y ? 1 : x < y ? -1 : 0;
+  return `<div class="tstats">${row("控球率", a.pos + "%", b.pos + "%", cmp(a.pos, b.pos))}${row("射门 (射正)", `${a.sh} (${a.sot})`, `${b.sh} (${b.sot})`, cmp(a.sh, b.sh))}${row("预期进球 xG", a.xg.toFixed(1), b.xg.toFixed(1), cmp(a.xg, b.xg))}${row("传球 (成功率)", `${a.pa} (${pct(a)}%)`, `${b.pa} (${pct(b)}%)`, cmp(pct(a), pct(b)))}${row("抢断", a.ta, b.ta, cmp(a.ta, b.ta))}</div>`;
+}
+/* 경기 기록 칸 순서: 세부 역할마다 중요한 것부터 */
+const MATCH_LAY = {
+  tg: ["shot", "xg", "kp", "dri", "pass", "tack"], ss: ["kp", "shot", "dri", "pass", "xg", "tack"], fw: ["shot", "xg", "kp", "dri", "pass", "tack"],
+  if: ["shot", "dri", "kp", "xg", "pass", "tack"], tw: ["kp", "dri", "pass", "shot", "tack", "xg"], wg: ["dri", "kp", "shot", "pass", "xg", "tack"],
+  am: ["kp", "shot", "dri", "pass", "xg", "tack"], cm: ["pass", "kp", "tack", "ic", "dri", "shot"], dm: ["tack", "ic", "pass", "cl", "bk", "kp"], mf: ["pass", "kp", "tack", "ic", "shot", "dri"],
+  cb: ["tack", "ic", "cl", "bk", "pass", "cs"], fb: ["tack", "ic", "kp", "dri", "pass", "cs"], wb: ["kp", "dri", "tack", "ic", "pass", "cs"], df: ["tack", "ic", "cl", "bk", "pass", "cs"],
+  gk: ["sv", "cs", "cl", "pass", "ic", "kp"],
+};
+/* 경기 결과 한 줄: 포지션(세부 역할)에 맞는 핵심 기록 3개 + 골·도움 */
+const MATCH_KEY = { tg: ["g", "sh", "a"], ss: ["g", "a", "kp"], fw: ["g", "sh", "a"], if: ["g", "a", "dc"], tw: ["a", "kp", "dc"], wg: ["g", "a", "dc"], am: ["g", "a", "kp"], cm: ["kp", "pp", "tc"], dm: ["tc", "ic", "pp"], mf: ["kp", "pp", "tc"], cb: ["tc", "cl", "ic"], fb: ["tc", "kp", "dc"], wb: ["kp", "dc", "tc"], df: ["tc", "cl", "ic"], gk: ["sv", "cs"] };
+function matchKeyLine(s) {
+  if (!s) return "";
+  const pp = s.pa ? Math.round(s.pc / s.pa * 100) : 0;
+  const F = {
+    g: () => `⚽ ${s.g || 0}${T("进球", "G")}`, a: () => `🅰️ ${s.a || 0}${T("助攻", "A")}`, kp: () => `🎩 ${T("关键传球", "KP")} ${s.kp || 0}`,
+    sh: () => `🎯 ${T("射门", "Shots")} ${s.sh || 0}(${s.sot || 0})`, dc: () => `💨 ${T("盘带", "Dribbles")} ${s.dc || 0}/${s.da || 0}`,
+    tc: () => `🦵 ${T("抢断", "Tackles")} ${s.tc || 0}/${s.ta || 0}`, ic: () => `✋ ${T("拦截", "Int")} ${s.ic || 0}`, cl: () => `🧹 ${T("解围", "Clr")} ${s.cl || 0}`,
+    pp: () => `🧭 ${T("传球", "Pass")} ${pp}%`, sv: () => `🧤 ${T("扑救", "Saves")} ${s.sv || 0}`, cs: () => s.cs ? T("🧱 零封", "🧱 Clean sheet") : "",
+  };
+  const keys = [...(MATCH_KEY[s.sr] || MATCH_KEY[s.r] || MATCH_KEY.fw)];
+  if ((s.g || 0) > 0 && !keys.includes("g")) keys.push("g");
+  if ((s.a || 0) > 0 && !keys.includes("a")) keys.push("a");
+  return keys.map((k) => F[k]()).filter(Boolean).join(" · ");
+}
+function myStatsHTML(s) {
+  if (!s) return "";
+  const c = (v, l) => `<span><b>${v}</b><small>${l}</small></span>`, pp = s.pa ? Math.round(s.pc / s.pa * 100) : 0;
+  const cells = {
+    pass: c(`${s.pc}/${s.pa}`, `传球 ${pp}%`), shot: c(`${s.sh} (${s.sot})`, "射门 (射正)"), xg: c(s.xg.toFixed(2), "xG"), kp: c(s.kp, "关键传球"),
+    dri: c(`${s.dc}/${s.da}`, "盘带"), tack: c(`${s.tc}/${s.ta}`, "抢断"), ic: c(s.ic || 0, "拦截"), cl: c(s.cl || 0, "解围"), bk: c(s.bk || 0, "封堵"),
+    sv: c(s.sv || 0, "扑救"), cs: c(s.cs ? "✅" : "-", "零封"),
+  };
+  const lay = MATCH_LAY[s.sr] || MATCH_LAY[s.r] || MATCH_LAY.fw;
+  return `<div class="mystats">${lay.map((k) => cells[k]).join("")}</div>`;
+}
+
+/* 시즌 상세 스탯 한 줄 */
+function seasonStatHTML(s, role = S.pos) {
+  if (!s || !s.ap) return "";
+  if (role === "df" || role === "gk") {
+    const pp = s.pa ? Math.round(s.pc / s.pa * 100) : 0;
+    return `<div class="mystats"><span><b>${s.tc || 0}/${s.ta || 0}</b><small>抢断</small></span><span><b>${s.ic || 0}</b><small>拦截</small></span><span><b>${s.cl || 0}</b><small>解围</small></span><span><b>${s.bk || 0}</b><small>封堵</small></span><span><b>${s.cs || 0}</b><small>零封场次</small></span><span><b>${pp}%</b><small>传球成功率 (${s.pa || 0})</small></span>${s.sv ? `<span><b>${s.sv}</b><small>扑救</small></span>` : ""}</div>`;
+  }
+  const pp = s.pa ? Math.round(s.pc / s.pa * 100) : 0;
+  return `<div class="mystats"><span><b>${pp}%</b><small>传球成功率 (${s.pa})</small></span><span><b>${s.kp || 0}</b><small>关键传球</small></span><span><b>${s.sh || 0} (${s.sot || 0})</b><small>射门 (射正)</small></span><span><b>${((s.xg || 0) / 100).toFixed(1)}</b><small>xG</small></span><span><b>${s.dc || 0}/${s.da || 0}</b><small>盘带</small></span><span><b>${s.tc || 0}/${s.ta || 0}</b><small>抢断</small></span>${s.sv ? `<span><b>${s.sv}</b><small>扑救</small></span>` : ""}</div>`;
+}
+async function showResult(r, lines, btnLabel = "继续") {
+  const box = document.createElement("div");
+  box.className = "result";
+  const cls = r.rating >= 8 ? "s" : r.rating >= 7 ? "a" : r.rating >= 6 ? "b" : "c";
+  box.innerHTML = `
+    <div class="r-score">${r.gf} : ${r.ga} <span>${r.res === "W" ? "胜利 🎉" : r.res === "D" ? "平局 🤝" : "失利 💧"}</span></div>
+    ${r.played ? `<div class="r-rating ${cls}">评分 <b>${r.rating.toFixed(1)}</b>${r.mom ? ` <em>⭐ MOM</em>` : ""}</div>
+    <div class="r-stats">${r.mins}${T("分钟", "min")}${r.my ? ` · <b>${esc(typeof roleName === "function" ? roleName({ r: r.my.r, sr: r.my.sr, p: null }) : ROLE_KO[r.my.r])}</b>` : ""} · ${T("关键时刻", "Moments")} ${r.moments.filter((m) => m.ok).length}/${r.moments.length}</div>${r.my ? `<div class="r-key">${matchKeyLine(r.my)}</div>` : ""}` : `<div class="r-stats">未能出场</div>`}
+    ${myStatsHTML(r.my)}
+    ${teamStatsHTML(r.tm)}
+    ${r.goalsList.length ? `<div class="r-goals">${r.goalsList.map((g) => { const us = !r.mySide || g.side === r.mySide; return `<div class="gl ${us ? "us" : "them"}"><em>${g.min}'</em><span><i>⚽ ${g.sh.id === "me" ? "<b>" + esc(g.sh.n) + "</b>" : esc(g.sh.n)}</i>${g.as ? `<small>助攻 ${g.as.id === "me" ? "<b>" + esc(g.as.n) + "</b>" : esc(g.as.n)}</small>` : ""}</span></div>`; }).join("")}</div>` : ""}
+    <div class="r-lines">${lines.map((l) => `<div>${l}</div>`).join("")}</div>
+    <button class="btn btn-primary" id="b-res">${btnLabel}</button>`;
+  const body = $("mt-body");
+  const old = body.querySelector(".result"); if (old) old.remove();
+  body.appendChild(box);
+  box.scrollIntoView({ behavior: "smooth", block: "start" });
+  if (r.mom) Sfx.good();
+  await new Promise((res) => ($("b-res").onclick = res));
+}
+/* ⭐ 경기 명성: 지금 명성 등급에 걸맞은 활약을 해야 올라요.
+ * 기대 평점 = 6.3 + 등급×0.07 (+ 리그 수준보다 높은 등급이면 등급마다 0.4씩 더 엄격하게)
+ * 그보다 못하면 명성이 깎이고, 팀이 지면 조금 더 깎여요. 유명할수록 비판도 커요. */
+const FAME_RES = { W: 1, D: 0, L: -1.5 };
+function fameCapG(prestige) { return Math.round(3 + prestige * 2.7); }   // K리그1 6(국가대표급) · 네덜란드·포르투갈 8(월드스타) · 스페인·프리미어 11
+function fameDelta(r, prestige) {
+  const gi = fameGrade(S.fame).i, cap = fameCapG(prestige), ov = Math.max(0, gi - cap);
+  const bar = 6.3 + gi * .07 + ov * .4;
+  let d = (r.rating - bar) * 3 + r.goals * 2 + r.assists * 1.5 + (r.mom ? 3 : 0) + (S.phase === "pro" ? FAME_RES[r.res] || 0 : 0);
+  if (d < 0) d *= 1 + gi * .06;                        // 유명할수록 부진에 대한 비판이 커요
+  else d *= Math.pow(.5, Math.max(0, gi - cap + 1));    // 리그 수준에 닿으면 더 오르기 어려워요
+  return d - ov * 3;                                    // 리그 수준보다 높은 명성은 서서히 내려와요
+}
+function applyMatch(r, opts = {}) {
+  const lines = [];
+  if (opts.rival) {
+    if (r.res === "W") S.h2h.w++; else if (r.res === "D") S.h2h.d++; else S.h2h.l++;
+    lines.push(`⚔️ 宿敌交手 ${S.h2h.w}胜 ${S.h2h.d}平 ${S.h2h.l}负${r.rvX ? ` · ${esc(S.rival.name)} 评分 ${opts.rvRating ?? "-"}` : ""}`);
+    if (r.rivalGoal) lines.push(`😤 被${esc(S.rival.name)}进球了`);
+  }
+  lines.push(...(r.cards || []));
+  const prestige = opts.prestige || 1;
+  if (!r.played) {
+    /* 유명한 선수가 계속 못 뛰면 조금씩 잊혀요 (리그의 얼굴 이상) */
+    const gi = fameGrade(S.fame).i;
+    if (S.phase === "pro" && gi >= 7 && !opts.big) { const d = Math.round(gi * .4); S.fame = Math.max(0, S.fame - d); lines.push(`⭐ 名气 -${d} (缺阵)`); }
+    return lines;
+  }
+  const f = Math.round(fameDelta(r, prestige) * ORIGINS[S.origin].fame * (S.phase === "youth" ? .6 : .6 + prestige * .2) * (opts.big || 1));
+  const fb = typeof F === "function" ? F("fame") : 0;
+  const tf = (typeof tfx === "function" ? tfx("fame") : 0), gF = r.goals > 0 ? (typeof tfx === "function" ? tfx("goalFame") : 0) : 0;
+  const f2 = (f > 0 && (fb || tf) ? Math.round(f * (1 + fb + tf)) : f) + gF;
+  S.fame = Math.max(0, S.fame + f2);
+  lines.push(`⭐ 名气 ${f2 >= 0 ? "+" : ""}${f2}${f2 !== f ? " 🎉" : ""}`);
+  if (r.mom && S.phase === "pro") addMast(mainStatOf(S.pos), 2);
+  const pf = S.form;
+  if (r.rating >= 7.6) S.form = clamp(S.form + 1, -3, 3); else if (r.rating <= 5.7) S.form = clamp(S.form - 1, -3, 3);
+  if (S.form < pf && G("mental") && Math.random() < G("mental") * .25) { S.form = pf; lines.push("🧘 多亏心理教练,手感得以保持"); }
+  if (S.form !== pf) lines.push(`手感 ${S.form > pf ? "▲" : "▼"} ${formStr(S.form)}`);
+  S.cond = clamp(S.cond - (r.mins >= 60 ? 10 : 4), 0, 100);
+  if (typeof achAfterMatch === "function") lines.push(...achAfterMatch(r));
+  return lines;
+}
+
+/* ---------- 🥅 승부차기 — 내가 키커 명단에 들면 직접 차요 ---------- */
+const onAt90 = (T) => onPitchAt(T.xi, T.subs || [], 90, T.off || []);
+async function shootoutUI(myOn, oppOn, myName, oppName) {
+  const A = pkTakers(myOn), B = pkTakers(oppOn);
+  const gA = myOn.find((p) => p.r === "gk") || myOn[0], gB = oppOn.find((p) => p.r === "gk") || oppOn[0];
+  const m = $("modal"); m.hidden = false;
+  let a = 0, b = 0, drawn = 0; const ra = [], rb = [];
+  const dots = (arr) => arr.map((x) => x ? "⚽" : "❌").join(" ") || "·";
+  const draw = (msg) => {
+    m.innerHTML = `<div class="mbox wide${drawn++ ? " still" : ""}"><h3>🥅 点球大战</h3>
+      <div class="so"><div class="so-row"><b>${esc(myName)}</b><em>${a}</em><span>${dots(ra)}</span></div>
+      <div class="so-row"><b>${esc(oppName)}</b><em>${b}</em><span>${dots(rb)}</span></div></div>
+      <p class="so-msg">${msg}</p><div id="so-mg"></div></div>`;
+  };
+  const decided = (i) => i < 4 ? (a > b + (4 - i) || b > a + (4 - i)) : a !== b;
+  for (let i = 0; i < 30; i++) {
+    const sh = A[i % A.length];
+    draw(`第${i + 1}位罚球手 · <b>${esc(sh.n)}</b>${sh.id === "me" ? " (我!)" : ""}`);
+    await sleepMs(sh.id === "me" ? 200 : 700);
+    let ok;
+    if (sh.id === "me") { const x = await MG.shot($("so-mg"), { sho: S.stats.sho, gk: eff(gB, "def"), smart: clamp(.36 / DF().shot, .22, .5), pk: true }); ok = x.ok; }
+    else ok = Math.random() < pkP(sh, gB);
+    ra.push(ok); if (ok) a++; (ok ? Sfx.good : Sfx.bad)();
+    const sb = B[i % B.length], okb = Math.random() < pkP(sb, gA);
+    draw(`${esc(sh.n)} ${ok ? "命中 ⚽" : "罚失 ❌"}<br/>${esc(sb.n)} 走上点球点…`);
+    await sleepMs(800);
+    rb.push(okb); if (okb) b++;
+    draw(`${esc(sb.n)} ${okb ? "命中 ⚽" : "罚失 ❌"}`);
+    await sleepMs(600);
+    if (decided(i)) break;
+  }
+  draw(a > b ? "🎉 点球大战获胜!" : "💧 点球大战失利…");
+  await new Promise((res) => { const bt = document.createElement("button"); bt.className = "btn btn-primary"; bt.textContent = "继续"; bt.onclick = res; m.querySelector(".mbox").appendChild(bt); });
+  m.hidden = true; m.innerHTML = "";
+  return { aWin: a > b, a, b };
+}
+
+/* ---------- 유스 대회 (유스 팀도 실제 선수들로) ---------- */
+function youthSquad(name, kit, nat, base, extra = []) {
+  const used = new Set(), ps = [];
+  ROLE_SQUAD.forEach((role, i) => {
+    if (extra.some((e) => e.r === role) && i < 11 && ps.filter((p) => p.r === role).length + extra.filter((e) => e.r === role).length >= SLOTS[role]) return;
+    const o = base + (i < 11 ? rand(-4, 4) : rand(-9, -3));
+    const p = { id: "y" + name + i, n: natName(nat, used), nat, r: role, st: genStats(role, o), a: randi(16, 18), fm: 0, inj: 0 };
+    refreshO(p); ps.push(p);
+  });
+  const all = [...extra, ...ps];
+  const xi = bestXI(all), bench = benchOf(all, xi);
+  return { name, kit, xi, bench, form: "4-3-3", style: "bal", adv: 0, meBench: bench.some((p) => p.id === "me") };
+}
+/* 유스 대회: 8팀, 2개 조 풀리그(3경기) → 조 1·2위 4강 → 결승.
+ * 조 추첨도, 다른 팀 경기도 전부 같은 엔진으로 돌려요. 라이벌 팀과는 조별리그·4강·결승 어디서든 만날 수 있고, 못 만날 수도 있어요. */
+/* 🔭 스카우트 관심도 — 유스 졸업 때 프로 제안을 정하는 점수와 같은 식이에요 (지금 실력 기준) */
+function scoutScore() { return OVR() + Math.min(S.fame, 120) / 24 + S.youth.trophies * 1.5 + (S.youth.deep || 0) * .8 + DIFF[S.diff || "normal"].offer; }
+function scoutInfo() {
+  const sc = scoutScore();
+  const all = LEAGUES.flatMap((l) => l.clubs.map((c) => ({ lg: l, club: c[0], str: clubStr(l.id, c[0]) })));
+  const watch = all.filter((x) => x.str <= sc + 3 && x.str >= sc - 12).sort((a, b) => b.str - a.str).slice(0, 3);
+  const next = all.filter((x) => x.str > sc + 3).sort((a, b) => a.str - b.str)[0];
+  return { sc, pct: Math.round(clamp((sc - 40) / 50 * 100, 0, 100)), watch, next, need: next ? Math.max(1, Math.ceil(next.str - 3 - sc)) : 0 };
+}
+function scoutHTML() {
+  const s = scoutInfo(), prev = S.youth.scoutPrev, d = prev == null ? null : s.pct - prev;
+  S.youth.scoutPrev = s.pct;
+  return `<div class="scout"><div class="sc-h">🔭 球探关注度 <b>${s.pct}</b>${d == null ? "" : d > 0 ? `<em class="up">▲ ${d}</em>` : d < 0 ? `<em class="dn">▼ ${-d}</em>` : `<em>-</em>`}</div>
+    <div class="sc-bar"><i style="width:${s.pct}%"></i></div>
+    <div class="sc-w">${s.watch.length ? "关注的球队: " + s.watch.map((x) => `${x.lg.flag} ${esc(x.club)}`).join(" · ") : "暂时还没有球队关注"}</div>
+    ${s.next ? `<div class="sc-n">综合再提升约 +${s.need},${s.next.lg.flag} <b>${esc(s.next.club)}</b> (${s.next.lg.name})也会开始关注你</div>` : ""}
+    <div class="sc-t">${S.year === 3 && S.month === 12 ? "凭这个关注度,很快会收到职业球队的邀请" : "实力、名气和比赛成绩越高关注度越高,青训毕业时的职业邀请由它决定"}</div></div>`;
+}
+function tourName() { return S.month === 12 ? (S.year === 3 ? "青训冠军赛 · 职业球探云集" : "青训锦标赛") : "上半年青训联赛"; }
+async function runTournament() {
+  const final = S.month === 12;
+  const name = tourName();
+  const base = 38 + S.year * 6;
+  const me = { id: "me", n: S.name, r: S.pos }, rv = { id: "rv", n: S.rival.name, r: S.rival.pos };
+  const myName = ORIGINS[S.origin].team;
+  let rvName = ORIGINS[S.rival.origin].team;
+  if (rvName === myName) rvName += " B";
+  const info = { [myName]: { kit: ORIGINS[S.origin].kit, nat: ORIGINS[S.origin].nat, o: base + 1, ex: [me] },
+    [rvName]: { kit: ORIGINS[S.rival.origin].kit, nat: ORIGINS[S.rival.origin].nat, o: base + 1, ex: [rv] } };
+  for (const o of YOUTH_OPP) info[o[0]] = { kit: [o[1], o[2]], nat: pick(["kr", "kr", "jp", "br", "es"]), o: base + rand(-3, 3), ex: [] };
+  const pool = {};
+  const team = (n) => {
+    if (!pool[n]) { const t = youthSquad(n, info[n].kit, info[n].nat, info[n].o, info[n].ex); pool[n] = [...t.xi, ...t.bench]; }
+    const xi = bestXI(pool[n]), bench = benchOf(pool[n], xi);
+    return { name: n, kit: info[n].kit, xi, bench, form: "4-3-3", style: "bal", adv: 0, meBench: bench.some((p) => p.id === "me") };
+  };
+  const names = Object.keys(info).sort(() => Math.random() - .5);
+  const groups = [names.slice(0, 4), names.slice(4, 8)];
+  const myG = groups.findIndex((gp) => gp.includes(myName));
+  const tbl = Object.fromEntries(names.map((n) => [n, { p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 }]));
+  const rec = (h, a, hg, ag) => {
+    for (const [x, f, c] of [[h, hg, ag], [a, ag, hg]]) { const t = tbl[x]; t.p++; t.gf += f; t.ga += c; if (f > c) { t.w++; t.pts += 3; } else if (f === c) { t.d++; t.pts++; } else t.l++; }
+  };
+  const results = [], log = [];
+  let metRival = 0;
+  /* 한 경기 — 내 경기면 직접, 아니면 시뮬. ko면 비겼을 때 승부차기 */
+  const play = async (h, a, label, ko, last) => {
+    const mineH = h === myName, mineA = a === myName;
+    if (!mineH && !mineA) {
+      const H = team(h), A = team(a), res = playAI(H, A);
+      let win = res.hg > res.ag ? h : res.ag > res.hg ? a : null, pk = "";
+      if (!win && ko) { const so = shootoutAuto(onAt90(res.m.H), onAt90(res.m.A)); win = so.aWin ? h : a; pk = ` (PK ${so.a}:${so.b})`; }
+      log.push(`${label} ${h} ${res.hg}:${res.ag} ${a}${pk}`);
+      return { hg: res.hg, ag: res.ag, win, pk };
+    }
+    const opp = mineH ? a : h, rival = opp === rvName;
+    if (rival) metRival++;
+    const mine = team(myName), oppT = team(opp);
+    const { r, res, m } = await matchFlow({ title: `🏆 第${S.year}年 ${name}`, sub: `${label}${rival ? " · ⚔️ 宿敌队" : ""}`, mine, opp: oppT, mySide: "home" });
+    let pk = "", win = r.res === "W" ? myName : r.res === "L" ? opp : null;
+    if (!win && ko) {
+      const so = await shootoutUI(onAt90(m.H), onAt90(m.A), mine.name, oppT.name);
+      win = so.aWin ? myName : opp; r.res = so.aWin ? "W" : "L"; pk = ` (点球 ${so.a}:${so.b} ${so.aWin ? "胜" : "负"})`;
+    }
+    const rvRating = rival ? [...res.ratings].find(([p]) => p.id === "rv")?.[1] : null;
+    const lines = applyMatch(r, { rival, rvRating });
+    if (r.played) { S.youth.apps++; S.youth.g += r.goals; S.youth.a += r.assists; S.youth.ratings.push(r.rating); }
+    if (r.mom) { S.money += 20; lines.push("💰 MOM 奖金 +20万"); }
+    results.push({ label, opp, gf: r.gf, ga: r.ga, res: r.res, pk, rating: r.rating, rival });
+    log.push(`${label} ${myName} ${r.gf}:${r.ga} ${opp}${pk}`);
+    // 조별리그: 내 경기 결과까지 넣은 조 순위 표 (1·2위가 4강)
+    if (!ko) {
+      rec(h, a, mineH ? r.gf : r.ga, mineH ? r.ga : r.gf);
+      const rows = grpRank(groups[myG]).map((n, i) => { const t = tbl[n]; return `<tr class="${n === myName ? "me" : ""}${i < 2 ? " up" : ""}"><td>${i + 1}</td><td class="gt-n">${esc(n)}</td><td>${t.p}</td><td>${t.w}-${t.d}-${t.l}</td><td>${t.gf - t.ga > 0 ? "+" : ""}${t.gf - t.ga}</td><td><b>${t.pts}</b></td></tr>`; }).join("");
+      lines.push(`<div class="gt"><div class="gt-h">📋 ${T(`${label}后小组排名`, `Group table after ${label}`)} <small>${T("前两名晋级四强", "Top 2 to semis")}</small></div><table class="tbl gt-t"><tr><th>#</th><th>${T("球队", "Team")}</th><th>${T("场", "P")}</th><th>${T("胜-平-负", "W-D-L")}</th><th>${T("净胜球", "GD")}</th><th>${T("积分", "Pts")}</th></tr>${rows}</table></div>`);
+    }
+    await showResult(r, lines, last ? "赛事结果 →" : "下一场 →");
+    return { hg: mineH ? r.gf : r.ga, ag: mineH ? r.ga : r.gf, win, recd: !ko, pk };
+  };
+  const grpRank = (gp) => [...gp].sort((x, y) => tbl[y].pts - tbl[x].pts || (tbl[y].gf - tbl[y].ga) - (tbl[x].gf - tbl[x].ga) || tbl[y].gf - tbl[x].gf);
+  // 조별리그 3라운드 (같은 라운드의 다른 조 경기도 같이)
+  const RR = [[0, 1, 2, 3], [0, 2, 1, 3], [0, 3, 1, 2]];
+  for (let md = 0; md < 3; md++) {
+    for (const gp of groups) {
+      const [i, j, k, l] = RR[md];
+      for (const [h, a] of [[gp[i], gp[j]], [gp[k], gp[l]]]) {
+        const x = await play(h, a, `${"AB"[groups.indexOf(gp)]}组 第${md + 1}场`, false, false);
+        if (!x.recd) rec(h, a, x.hg, x.ag);   // 내 경기는 결과 화면에서 이미 반영
+      }
+    }
+  }
+  const A = grpRank(groups[0]), B = grpRank(groups[1]);
+  const imIn = [A[0], A[1], B[0], B[1]].includes(myName);
+  // 4강 → 결승 (내가 떨어져도 끝까지 시뮬)
+  const sf = [[A[0], B[1]], [B[0], A[1]]], fin = [];
+  const koRes = [];
+  for (const [h, a] of sf) { const x = await play(h, a, "4强", true, false); koRes.push({ k: "sf", h, a, ...x }); fin.push(x.win); }
+  const fx = await play(fin[0], fin[1], "🏆 决赛", true, true);
+  koRes.push({ k: "f", h: fin[0], a: fin[1], ...fx });
+  const champ = fx.win, runner = champ === fin[0] ? fin[1] : fin[0];
+  // 내가 떨어져 결과 화면이 아직 안 나왔으면
+  let title, prize, fame;
+  if (champ === myName) { title = "🏆 夺冠!"; prize = 100; fame = 8; S.youth.trophies++; if (Sfx.fanfare) Sfx.fanfare(); }
+  else if (runner === myName) { title = "🥈 亚军"; prize = 40; fame = 3; }
+  else if (imIn) { title = "🥉 四强"; prize = 25; fame = 2; }
+  else { title = `😢 小组赛第${grpRank(groups[myG]).indexOf(myName) + 1}名出局`; prize = 10; fame = 1; }
+  S.money += prize; S.fame += fame;
+  if (typeof achToast === "function") achToast();
+  S.youth.deep = (S.youth.deep || 0) + (runner === myName ? 1 : imIn && champ !== myName ? .5 : 0);
+  const rvRes = champ === rvName ? "夺冠" : runner === rvName ? "亚军" : fin.includes(rvName) || sf.flat().includes(rvName) ? "4强" : "小组赛出局";
+  addLog(`${name} ${title} (💰+${prize}万, 名气 +${fame}) · 宿敌队 ${rvRes}${metRival ? ` · 交手${metRival}次` : " · 未交手"}`);
+  const gtab = (gp, k) => `<div class="gt"><div class="gt-h"><b>${T(`${k}组`, `Group ${k}`)}</b></div><table class="tbl gt-t"><tr><th>#</th><th>${T("球队", "Team")}</th><th>${T("胜-平-负", "W-D-L")}</th><th>${T("净胜球", "GD")}</th><th>${T("积分", "Pts")}</th></tr>${grpRank(gp).map((n, i) => { const t = tbl[n]; return `<tr class="${n === myName ? "me" : ""}${i < 2 ? " up" : ""}"><td>${i + 1}</td><td class="gt-n">${esc(n)}${n === rvName ? " ⚔️" : ""}</td><td>${t.w}-${t.d}-${t.l}</td><td>${t.gf - t.ga > 0 ? "+" : ""}${t.gf - t.ga} <small>(${t.gf}:${t.ga})</small></td><td><b>${t.pts}</b></td></tr>`; }).join("")}</table></div>`;
+  const koRow = (x) => `<div class="ko-row${x.h === myName || x.a === myName ? " me" : ""}"><span class="${x.win === x.h ? "w" : ""}">${esc(x.h)}${x.h === rvName ? " ⚔️" : ""}</span><b>${x.hg}:${x.ag}${x.pk ? `<small>${esc(x.pk.trim())}</small>` : ""}</b><span class="${x.win === x.a ? "w" : ""}">${esc(x.a)}${x.a === rvName ? " ⚔️" : ""}</span></div>`;
+  await modal({
+    emoji: title.split(" ")[0], title: `${name} ${title.replace(/^\S+\s/, "")}`, wide: true,
+    html: `<div class="tour-sum">${results.map((x) => `<div><span>${x.label}${x.rival ? " ⚔️" : ""}</span><b>${esc(x.opp)}</b><em class="${x.res}">${x.gf}:${x.ga}${x.pk}</em><i>${x.rating ? x.rating.toFixed(1) : "-"}</i></div>`).join("")}</div>
+      ${gtab(groups[0], "A")}${gtab(groups[1], "B")}
+      <div class="gt"><div class="gt-h"><b>${T("4强", "Semi-finals")}</b></div>${koRes.filter((x) => x.k === "sf").map(koRow).join("")}<div class="gt-h" style="margin-top:8px"><b>${T("🏆 决赛", "🏆 Final")}</b></div>${koRes.filter((x) => x.k === "f").map(koRow).join("")}<p class="ko-champ">🏆 ${esc(champ)}${champ === rvName ? " ⚔️" : ""} <small>· ${T("亚军", "Runner-up")} ${esc(runner)}</small></p></div>
+      <p class="small">⚔️ 宿敌队(${esc(rvName)}) ${rvRes}${metRival ? ` · 本届赛事交手${metRival}次` : " · 这次没有遇到"}</p>
+      <p>💰 +${prize}万 · ⭐ 名气 +${fame}</p>
+      ${scoutHTML()}`,
+  });
+  S.pending = null;
+  if (typeof adNext === "function" && S.month === 12) { await loadingOn(S.year === 3 ? "等待职业邀约" : "正在准备下赛季"); await adNext("youth_cup"); }
+  if (S.year === 3 && S.month === 12) { save(); return youthEnd(); }
+  nextMonth(); save();
+  loadingOff();
+  show("scr-main"); renderMain();
+}
+
+/* ---------- 프로 계약 · 이적 ---------- */
+function offerList(score, opts = {}) {
+  const out = [];
+  const TOPSTR = Math.max(...LEAGUES.flatMap((l) => l.clubs.map((c) => clubStr(l.id, c[0]))));   // 세계 최강 팀 전력
+  // 보통은 내 점수 -12 ~ +3 팀이 제안해요. 내가 세계 최강 팀보다 훨씬 잘하면 그 범위에 팀이 없으니 최상위 팀들이 제안해요
+  let LO = score - 12, HI = score + 3;
+  if (LO > TOPSTR - 6) { LO = TOPSTR - 6; HI = Infinity; }
+  for (const lg of LEAGUES) for (const c of lg.clubs) {
+    const str = clubStr(lg.id, c[0]);
+    if (opts.exclude && c[0] === opts.exclude) continue;
+    if (str <= HI && str >= LO) out.push({ league: lg.id, club: c[0], str, kit: [c[2], c[3]] });
+  }
+  out.sort((a, b) => b.str - a.str);
+  const n = (opts.agent ? 4 : 3) + (opts.transfer ? (typeof tfx === "function" ? tfx("offer") : 0) : 0);
+  const list = out.slice(0, n - 1);
+  const rest = out.slice(n - 1);
+  if (rest.length) list.push(pick(rest));
+  if (!list.length && !opts.transfer) {
+    const all = LEAGUES.filter((l) => l.tier === 1).flatMap((l) => l.clubs.map((c) => ({ league: l.id, club: c[0], str: clubStr(l.id, c[0]), kit: [c[2], c[3]] })));
+    list.push(all.sort((a, b) => a.str - b.str)[0]);
+  }
+  return list;
+}
+function starterProb(club) {
+  if (!W || !W.c[club]) return .5;
+  const inj = S.injured, ban = S.ban; S.injured = 0; S.ban = 0;   // 오프시즌·다음 시즌 기준으로 계산
+  try { return startChance(club, "me", 30); } finally { S.injured = inj; S.ban = ban; }
+}
+/* 감독 한 줄 + 포메이션 그림 */
+function coachLine(club) { const co = coachOf(club); return `👔 ${esc(co.n)} ${NATIONS[co.nat] ? NATIONS[co.nat].flag : ""} · <b>${co.f}</b> · ${STYLES[co.s].name}`; }
+function formationHTML(club, xi) {
+  const F = FORMS[formOf(club)];
+  return `<div class="fpitch">${xi.map((p, i) => { const [x, y] = F.pos[xi.slots ? xi.slots[i] : i] || [.5, .5];
+    return `<span class="fdot ${p.id === "me" ? "me" : p.id === "rv" ? "rv" : ""}" style="left:${8 + x * 84 / .72}%;top:${y * 100}%"><i>${p.id === "me" ? S.look.number : p.id === "rv" ? S.rival.look.number : p.no || ""}</i><em>${esc(p.n.includes(" ") ? p.n.split(" ").slice(-1)[0] : p.n)}</em></span>`; }).join("")}</div>`;
+}
+function salaryOf(lg) { const c = S.contract; return c && S.pro && c.club === S.pro.club ? c.sal : Math.round(LEAGUES[lg].pay * Math.pow(OVR() / 65, 2)); }
+function rivalPickClub() {
+  const rv = S.rival, o = ROVR() + Math.min(3, rv.career.trophies), rvFrom = rv.club;
+  let best = null;
+  for (const lg of LEAGUES) for (const c of lg.clubs) {
+    if (S.pro && c[0] === S.pro.club && Math.random() < .5) continue;
+    const str = clubStr(lg.id, c[0]);
+    if (str > o + 2) continue;
+    if (!best || str > best.str || (str === best.str && Math.random() < .5)) best = { league: lg.id, club: c[0], str };
+  }
+  if (!best) { const l = LEAGUES[pick([0, 1])]; const w = [...l.clubs].sort((a, b) => a[1] - b[1])[0]; best = { league: l.id, club: w[0] }; }
+  rv.league = best.league; rv.club = best.club;
+  moveToClub("rv", best.club);
+  if (rvFrom && rvFrom !== best.club && W.p.rv) payFee(best.club, rvFrom, marketValue(W.p.rv));
+}
+function ensureWorld() {
+  if (S.world && S.world.p && S.world.p.me && S.world.p.me.cs) { W = S.world; if (ensureDiv2()) save(); ensureCoaches(); return; }
+  // 옛 세이브(v0.3 이하): 새 세계를 깔고 이번 시즌을 처음부터
+  const keepClub = S.pro && S.pro.club;
+  initWorld(); initLeagues(); initCups(null);
+  if (S.phase === "pro") {
+    const lgId = LEAGUES.findIndex((l) => l.clubs.some((c) => c[0] === keepClub));
+    const club = lgId >= 0 ? keepClub : LEAGUES[0].clubs[0][0];
+    joinClub({ league: lgId >= 0 ? lgId : 0, club });
+    rivalPickClub();
+    Object.assign(S.pro, { round: 0, s: { apps: 0, starts: 0, g: 0, a: 0, ratings: [], mom: 0 } });
+    setSchedule();
+    S.pending = null;
+  }
+}
+
+async function youthEnd() {
+  S.pending = "offers";
+  if (!S.world || !S.world.p || !S.world.p.me || !S.world.p.me.cs) { initWorld(); initLeagues(); initCups(null); }
+  W = S.world;
+  if (!W.p.rv.c) rivalPickClub();
+  save();
+  const score = scoutScore();
+  const offers = offerList(score, { agent: G("agent") > 0 });
+  if (!offers.find((o) => o.club === S.rival.club) && Math.abs(clubStr(S.rival.league, S.rival.club) - score) < 10) {
+    const c = clubData(S.rival.league, S.rival.club); offers.push({ league: S.rival.league, club: c[0], str: clubStr(S.rival.league, c[0]), kit: [c[2], c[3]] });
+  }
+  const pick1 = await offerScreen({
+    title: "✍️ 职业合同邀约",
+    hint: `青训3年结束!综合 ${OVR()} · ${fameGrade(S.fame).name} · 夺冠${S.youth.trophies}次<br/>宿敌 <b>${esc(josa(S.rival.name, ""))}</b> 很可能加盟 <b>${LEAGUES[S.rival.league].flag} ${esc(S.rival.club)}</b>。`,
+    offers, stay: null,
+  });
+  S.phase = "pro"; S.age = 19; S.rival.age = 19;
+  S.pro = S.pro || {};
+  joinClub(pick1);
+  S.pro.season = 1; S.pro.round = 0;
+  await negotiate(pick1, `✍️ ${esc(pick1.club)} 首份职业合同`);
+  S.pro.season = 1; initSeason(true);
+  addLog(`✍️ ${LEAGUES[pick1.league].flag} ${pick1.club} 加盟!职业出道赛季开始了。`);
+  if (typeof track === "function") track("pro_debut", { tier: LEAGUES[pick1.league].tier, ovr: OVR(), trophies: S.youth.trophies });
+  addLog(`📰 宿敌 ${josa(S.rival.name, "")} 加盟${S.rival.club}。`);
+  news(`✍️ 新人 ${S.name} 加盟${pick1.club} · 宿敌 ${S.rival.name} 加盟${S.rival.club}`);
+  S.pending = null; save();
+  show("scr-main"); renderMain();
+  await tip("t-pro", `职业阶段<b>每轮训练1次 + 比赛1次</b>,每赛季${ROUNDS}轮(主客场)。<br/>6个国家的甲级、乙级共12个联赛、120家俱乐部、1,920名球员,每轮都用同一引擎进行真实比赛。在📰 新闻、🏆 联赛、👥 阵容里可以看到世界的运转。<br/>联赛名列前茅就能参加下赛季的<b>洲际杯</b>,每4个赛季举办一次<b>世界杯</b>。`);
+}
+function joinClub(o) {
+  const c = clubData(o.league, o.club);
+  S.pro = S.pro || {};
+  Object.assign(S.pro, { league: o.league, club: o.club, kit: [c[2], c[3]] });
+  moveToClub("me", o.club);
+  for (const p of clubPlayers(o.club)) if (p.id !== "me" && p.id !== "rv" && p.no === S.look.number) p.no = pickNo(o.club, p.r);   // 내 등번호는 내가 달아요
+  S.career.peakTier = Math.max(S.career.peakTier, LEAGUES[o.league].tier);
+  if (!S.career.clubs) S.career.clubs = [];
+  if (S.career.clubs[S.career.clubs.length - 1] !== o.club) S.career.clubs.push(o.club);
+}
+/* 지난 시즌 순위: 승강으로 리그가 바뀐 팀도 찾을 수 있게 모든 리그 표에서 찾아요 */
+function prevRankOf(club, lgNow) {
+  for (const [id, L] of Object.entries(S.lgs || {})) {
+    const t = L && L.table && L.table[club];
+    if (!t || !t.p) continue;
+    const r = sortedTable(+id).findIndex((x) => x[0] === club) + 1;
+    if (r > 0) return +id === lgNow ? `第${r}名` : `第${r}名 (${LEAGUES[id].flag} ${LEAGUES[id].name})`;
+  }
+  return "-";
+}
+function offerScreen({ title, hint, offers, stay }) {
+  return new Promise((resolve) => {
+    show("scr-offers");
+    setTimeout(loadingOff, 0);
+    $("of-title").textContent = title;
+    $("of-hint").innerHTML = hint;
+    const list = $("of-list");
+    list.innerHTML = "";   // 지난번 목록이 남지 않게
+    list.innerHTML = offers.map((o, i) => { try {
+      const rv = o.club === S.rival.club;
+      const p = Math.round(starterProb(o.club) * 100);
+      const others = clubPlayers(o.club).filter((x) => x.id !== "me" && x.r === S.pos).sort((a, b) => pOvr(b) - pOvr(a));
+      const prevRank = prevRankOf(o.club, o.league);
+      const cup = Object.entries(S.cups || {}).find(([, c]) => c.teams.includes(o.club));
+      return `<button class="offer" data-i="${i}"><div class="crest-big">${crestHTML(o.club, 54)}</div>
+        <div class="of-mid"><b>${esc(o.club)}</b><span>${LEAGUES[o.league].flag} ${LEAGUES[o.league].name} · 实力 ${Math.round(o.str)} · 排名 ${prevRank}</span>
+        <span>首发几率 <em class="${p >= 60 ? "up" : p < 35 ? "dn" : ""}">${p}%</em> · 出场费约 ${fmtMoney(baseSalary(o.league, o.str))} · <span class="nw">💰 ${T("俱乐部资金", "Club funds")} ${fmtFund(clubFund(o.club))}</span></span>
+        ${S.contract && S.pro && S.phase === "pro" && S.contract.club === S.pro.club && S.contract.years > 0 && o.club !== S.pro.club ? `<span>✍️ ${esc(S.pro.club)} 同意转会概率 <em class="${releaseChance(o) >= .6 ? "up" : releaseChance(o) < .35 ? "dn" : ""}">${Math.round(releaseChance(o) * 100)}%</em></span>` : ""}
+        <span class="coach">${coachLine(o.club)}${FORMS[formOf(o.club)].roles.includes(S.pos) ? "" : ` · ⚠️ 没有${ROLE_KO[S.pos]}位置`}</span>
+        <span class="race">${ROLE_KO[S.pos]} 竞争对手: ${others.slice(0, 3).map((x) => `${esc(x.n)}${x.id === "rv" ? "⚔️" : ""} ${Math.round(pOvr(x))}`).join(" · ")}</span>
+        ${rv ? `<span class="rv">⚔️ 宿敌 ${esc(S.rival.name)}的球队${S.rival.pos === S.pos ? " (同位置首发竞争!)" : " (同队效力)"}</span>` : ""}</div></button>`;
+      } catch (e) { console.warn(e); return `<button class="offer" data-i="${i}"><div class="of-mid"><b>${esc(o.club)}</b><span>${LEAGUES[o.league] ? LEAGUES[o.league].flag + " " + LEAGUES[o.league].name : ""} · 实力 ${Math.round(o.str)}</span></div></button>`; }
+    }).join("") || `<p class="hint">这次没有邀约。</p>`;
+    list.querySelectorAll("[data-i]").forEach((b) => b.onclick = () => { Sfx.good(); resolve(offers[+b.dataset.i]); });
+    const st = $("of-stay");
+    st.hidden = !stay;
+    if (stay) { st.textContent = stay; st.onclick = () => resolve(null); }
+  });
+}
+
+/* ---------- 프로 시즌 ---------- */
+function setSchedule() {
+  const L = S.lgs[S.pro.league];
+  const mine = L.rounds.map((pairs) => pairs.find((x) => x.includes(S.pro.club)));
+  S.pro.schedule = mine.map((p) => p[0] === S.pro.club ? p[1] : p[0]);
+  S.pro.home = mine.map((p) => p[0] === S.pro.club);
+}
+function initSeason(first) {
+  const prev = first ? null : Object.fromEntries(LEAGUES.map((l) => [l.id, sortedTable(l.id).map((x) => x[0])]));
+  initLeagues();
+  initCups(prev);
+  S.ycount = 0;
+  Object.assign(S.pro, { round: 0, lastBench: false, s: { apps: 0, starts: 0, g: 0, a: 0, ratings: [], mom: 0 }, cup: { ap: 0, g: 0, a: 0 } });
+  setSchedule();
+  if (typeof goalsInit === "function") goalsInit();
+  S.cond = Math.max(S.cond, 80);
+  S.pro.streak = 0; S.pro.benchRun = 0; S.flags.trSeason = 0;
+  if (syncTrust()) pushSig("newcoach", { n: coachOf(S.pro.club).n, f: coachOf(S.pro.club).f, s: coachOf(S.pro.club).s });
+  if (S.trustPenalty) { addTrust(-S.trustPenalty); S.trustPenalty = 0; }
+  if (!first && S.rival.club === S.pro.club) pushSig("rivalmate");
+  if (S.contract && S.contract.club === S.pro.club && S.contract.years === 1) pushSig("contractlast");
+  const sf = payStaff();
+  if (sf) { addLog(`👥 私人团队维护费 -${fmtMoney(sf.fee)}`); if (sf.lapsed.length) addLog(`⚠️ 资金不足,合同终止: ${sf.lapsed.join(", ")}`); }
+  for (const [k, c] of Object.entries(S.cups)) if (c.teams.includes(S.pro.club)) news(`${CUPS[k].emoji} ${S.pro.club}本赛季参加${CUPS[k].name}!`);
+}
+function rvS() { const p = W && W.p.rv; return p ? { g: p.s.g, a: p.s.a, ap: p.s.ap, avg: pAvg(p) } : { g: 0, a: 0, ap: 0, avg: 0 }; }
+/* 칭호 효과: 라이벌을 만난 경기 내 평점 + */
+function titleRvBoost(r, res) {
+  const b = (typeof tfx === "function" ? tfx("rvRt") : 0); if (!b || !r || !r.played || r.rating == null) return;
+  r.rating = Math.min(10, Math.round((r.rating + b) * 10) / 10);
+  if (res && res.ratings) for (const [p] of res.ratings) if (p.id === "me") res.ratings.set(p, r.rating);
+}
+function recordMine(r, kind, lgPay) {
+  const P = S.pro;
+  if (!r.played) return null;
+  if (kind === "league") { P.s.apps++; if (r.mins === 90 || r.starter) P.s.starts++; P.s.g += r.goals; P.s.a += r.assists; P.s.ratings.push(r.rating); if (r.mom) P.s.mom++; }
+  else { P.cup.ap++; P.cup.g += r.goals; P.cup.a += r.assists; }
+  const pay = Math.round((salaryOf(P.league) * ((r.mins >= 60 ? 1 : .7) + (r.goals + r.assists) * .15) + (r.mom ? lgPay * .5 : 0)) * (1 + (typeof F === "function" ? F("money") : 0) + (typeof tfx === "function" ? tfx("money") : 0)));
+  S.money += pay;
+  return pay;
+}
+
+/* 한 라운드: 내 경기 + 6개 리그 나머지 경기 전부 + (있으면) 대륙컵. quick이면 연출 없이 */
+async function proRound(quick = false) {
+  const P = S.pro, lg = LEAGUES[P.league], round = P.round;
+  if (P.ticked !== round) { tickAvailability(); P.ticked = round; }   // 이 라운드 결장 카운트 (이어하기로 다시 들어와도 한 번만)
+  const opp = P.schedule[round], isHome = P.home[round];
+  const wasBanned = (S.ban || 0) > 0;
+  const mine = teamFor(P.club, { home: isHome }), oppT = teamFor(opp, { home: !isHome });
+  S.flags.forceStart = false;
+  const starter = mine.xi.some((p) => p.id === "me");
+  const rvOpp = [...oppT.xi, ...oppT.bench].some((p) => p.id === "rv");
+  const { r, res } = await matchFlow({
+    title: `${lg.flag} ${lg.name} R${round + 1}`, sub: `第${P.season}赛季 · ${esc(P.club)} ${isHome ? "主场" : "客场"}`,
+    mine, opp: oppT, mySide: isHome ? "home" : "away", race: spotRace(P.club), forceQuick: quick,
+  });
+  r.starter = starter;
+  if (rvOpp) titleRvBoost(r, res);
+  const [h, a] = isHome ? [P.club, opp] : [opp, P.club];
+  credit(res, "league", P.league, h, a);
+  simRoundRest(round, P.club);
+  const rvR = rvOpp ? [...res.ratings].find(([p]) => p.id === "rv")?.[1] : null;
+  const lines = applyMatch(r, { rival: rvOpp, rvRating: rvR, prestige: lg.prestige });
+  const pay = recordMine(r, "league", lg.pay);
+  if (pay != null) lines.push(`💰 出场费 +${fmtMoney(pay)}${r.mom ? " (含⭐ MOM奖金)" : r.goals + r.assists ? " (含进球助攻奖金)" : ""}`);
+  if (syncTrust()) pushSig("newcoach", { n: coachOf(P.club).n, f: coachOf(P.club).f, s: coachOf(P.club).s });
+  const tl = r.played ? addTrust(r.rating >= 8 ? 5 : r.rating >= 7.3 ? 3 : r.rating >= 6.6 ? 1 : r.rating <= 5.6 ? -5 : r.rating <= 6.1 ? -2 : 0, `评分 ${r.rating}`) : null;
+  if (tl) lines.push(tl);
+  P.streak = r.res === "W" ? Math.max(0, P.streak || 0) + 1 : r.res === "L" ? Math.min(0, P.streak || 0) - 1 : 0;
+  if (P.streak === -3) pushSig("losing3"); if (P.streak === 4) pushSig("winning4");
+  if (r.played && r.goals >= 3) pushSig("hattrick", { opp });
+  else if (r.played && r.rating >= 8.6) pushSig("superb", { r: r.rating });
+  else if (r.played && r.rating <= 5.3) pushSig("awful", { r: r.rating });
+  if (r.sentOff) pushSig("redcard");
+  if (r.cards.some((c) => c.startsWith("🚑"))) pushSig("matchinjury");
+  P.benchRun = !starter && !wasBanned && S.injured === 0 ? (P.benchRun || 0) + 1 : 0;
+  if (P.benchRun === 3) pushSig("benched3");
+  if (round >= 11 && !S.flags.trSeason) { const t = sortedTable(), mr = myRank(), gap = t[0][1].pts - t[mr - 1][1].pts; if (mr <= 3 && (mr > 1 ? gap <= 3 : t[0][1].pts - t[1][1].pts <= 3)) { S.flags.trSeason = 1; pushSig("titlerace", { rank: mr, gap: mr > 1 ? gap : t[0][1].pts - t[1][1].pts }); } }
+  if ((round === 5 || round === 12) && !(S.pro.season % 4 === 0 && round === 12)) callUp();
+  if (wasBanned) { S.ban--; lines.push("⛔ 因停赛缺阵"); }
+  else if (S.injured > 0 && !r.cards.some((c) => c.startsWith("🚑"))) { S.injured--; if (!r.played) lines.push("🤕 因伤缺阵"); }
+  P.lastBench = !starter && S.injured === 0;
+  const rvp = W.p.rv;
+  if (!rvOpp && rvp.c) {
+    const last = S.lgs[rvp.l].res.slice().reverse().find((x) => x.h === rvp.c || x.a === rvp.c);
+    if (last) {
+      // 라이벌 소식 카드: 라이벌 팀 기준 승패, 스코어, 이번 경기 골·도움, 시즌 기록
+      const home = last.h === rvp.c, gf = home ? last.hg : last.ag, ga = home ? last.ag : last.hg;
+      const res = gf > ga ? ["W", "胜"] : gf < ga ? ["L", "负"] : ["D", "平"];
+      const gl = (last.g || []).filter((x) => x[2] === rvp.n).length, as = (last.g || []).filter((x) => x[3] === rvp.n).length;
+      const mom = last.mom && last.mom[0] === rvp.n;
+      const today = [gl ? `<span class="sc1">⚽ ${gl}${T("进球", gl > 1 ? " goals" : " goal")}</span>` : "", as ? `<span class="sc1">🅰️ ${as}${T("助攻", as > 1 ? " assists" : " assist")}</span>` : "", mom ? `<span class="sc1">⭐ MOM</span>` : ""].filter(Boolean).join("") || `<span class="sc1 dim">${T("无进球助攻", "no goals or assists")}</span>`;
+      const resTxt = res[0] === "W" ? T("宿敌队获胜", "Rival\u2019s team won") : res[0] === "L" ? T("宿敌队失利", "Rival\u2019s team lost") : T("宿敌队战平", "Rival\u2019s team drew");
+      const tm = (n, isRv) => `<span class="${isRv ? "rv" : ""}">${isRv ? "⚔️ " : ""}${esc(n)}</span>`;
+      lines.push(`<div class="rvn"><div class="rvn-h">⚔️ ${T("宿敌动态", "Rival news")} <b>${esc(rvp.n)}</b><span class="rvn-club">${crestHTML(rvp.c, 16)} ${esc(rvp.c)}</span></div>
+        <div class="rvn-m">${tm(last.h, home)}<b>${last.hg} : ${last.ag}</b>${tm(last.a, !home)}</div>
+        <div class="rvn-r"><i class="rvn-${res[0]}">${resTxt}</i></div>
+        <div class="rvn-sec"><em>${T("本场", "This match")}</em><div class="sc-row">${today}</div></div>
+        <div class="rvn-sec"><em>${T("赛季", "Season")}</em>${statCells(rvp, { rating: true })}</div></div>`);
+    }
+  }
+  const gRank = P.s.g ? topBy(P.league, "g", 60).findIndex((p) => p.id === "me") + 1 : 0;
+  lines.push(`<div class="mysn"><div class="mysn-h">📊 ${T("我的赛季", "My season")}<span>${T("球队", "Team")} <b>${rankOrd(myRank())}</b></span>${gRank ? `<span>${T("进球", "Goals")} <b>${rankOrd(gRank)}</b></span>` : ""}</div>${W && W.p.me ? statCells(W.p.me) : `<div class="sc-row"><span class="sc1">⚽ ${P.s.g}</span><span class="sc1">🅰️ ${P.s.a}</span></div>`}</div>`);
+  const others = S.lgs[P.league].res.slice(-5).filter((x) => x.h !== P.club && x.a !== P.club);
+  lines.push(`<details class="rr"><summary>📋 R${round + 1} 其他比赛</summary>${others.map((x) => `<div>${esc(x.h)} <b>${x.hg}:${x.ag}</b> ${esc(x.a)} <small>${x.g.map((g) => `${g[0]}' ${esc(g[2])}`).join(", ")}</small></div>`).join("")}</details>`);
+  addLog(`${r.res === "W" ? "✅" : r.res === "D" ? "➖" : "❌"} R${round + 1} vs ${opp} ${r.gf}:${r.ga}${r.played ? ` · 评分 ${r.rating}` : " · 缺阵"}${starter || !r.played ? "" : " (换人)"}${r.goals ? ` · ⚽${r.goals}` : ""}${r.assists ? ` · 🅰️${r.assists}` : ""}${rvOpp ? " ⚔️" : ""}`);
+  // 경기 결과를 바로 저장해요 — 결과 화면에서 나가도 이 경기는 다시 치르지 않아요
+  P.round++;
+  S.cond = clamp(S.cond + 6, 0, 100);
+  S.pending = "cups"; if (!quick) save();
+  if (!quick) await showResult(r, lines, round + 1 >= ROUNDS ? "赛季总结 →" : "继续");
+  return roundTail(quick);
+}
+async function roundTail(quick = false) {
+  const P = S.pro;
+  await runCups(P.round, quick);
+  if (quick) { S.pending = null; if (P.round % 3 === 0 || P.round >= ROUNDS) save(); return; }
+  if (P.round >= ROUNDS) { S.pending = "season"; save(); return seasonEnd(); }
+  S.pending = null; save();
+  show("scr-main"); renderMain();
+}
+
+/* 대륙컵 한 단계 — 우리 클럽이 살아있으면 직접 뛰어요 */
+async function runCups(roundDone, quick) {
+  for (const key of cupsAt(roundDone)) {
+    const cup = CUPS[key], C = S.cups[key];
+    if (!C || C.alive.length < 2) continue;
+    const stageName = CUP_STAGE[C.stage] || `${C.stage}强`;
+    const winners = [];
+    let myLine = null;
+    for (const [h, a] of cupPairs(key)) {
+      if (h === S.pro.club || a === S.pro.club) {
+        const isHome = h === S.pro.club, opp = isHome ? a : h;
+        const mine = teamFor(S.pro.club, { home: isHome }), oppT = teamFor(opp, { home: !isHome });
+        const { r, res, m } = await matchFlow({ title: `${cup.emoji} ${cup.name} ${stageName}`, sub: `${esc(S.pro.club)} vs ${esc(opp)} · ${LEAGUES[W.c[opp].l].flag} ${LEAGUES[W.c[opp].l].name}`,
+          mine, opp: oppT, mySide: isHome ? "home" : "away", forceQuick: quick });
+        let so = null;
+        if (res.hg === res.ag) {
+          const myOn = onAt90(mine), opOn = onAt90(oppT);
+          const s = quick ? shootoutAuto(myOn, opOn) : await shootoutUI(myOn, opOn, S.pro.club, opp);
+          so = isHome ? s : { aWin: !s.aWin, a: s.b, b: s.a };
+          if (!quick) show("scr-match");
+        }
+        const { win, pk } = cupResolve(key, h, a, res, so);
+        winners.push(win);
+        const rvOpp = [...oppT.xi].some((p) => p.id === "rv");
+        if (rvOpp) titleRvBoost(r, res);
+        const lines = applyMatch(r, { rival: rvOpp, prestige: 3, big: 1.5 });
+        recordMine(r, "cup", LEAGUES[S.pro.league].pay);
+        const iWon = win === S.pro.club;
+        const stagePrize = cup.prize[cup.at.indexOf(roundDone)] || 0;
+        if (iWon) { S.money += stagePrize; lines.push(`${cup.emoji} ${C.stage === 2 ? "夺冠!!" : "晋级下一轮!"}${pk ? pk : ""} 💰 +${stagePrize}万`); }
+        else lines.push(`💧 ${cup.name} ${stageName}出局${pk}`);
+        myLine = `${iWon ? "✅" : "❌"} ${stageName} vs ${opp} ${r.gf}:${r.ga}${pk}`;
+        addLog(`${cup.emoji} ${cup.name} ${myLine}`);
+        if (!quick) await showResult(r, lines, "继续");
+      } else {
+        const res = playAI(teamFor(h, { home: true }), teamFor(a));
+        winners.push(cupResolve(key, h, a, res).win);
+      }
+    }
+    cupAdvance(key, winners);
+    if (C.alive.length === 2 && C.alive.includes(S.pro.club)) pushSig("cupfinal", { cup: cup.name });
+    if (C.winner === S.pro.club) { S.career.trophies.push(`第${S.pro.season}赛季 ${cup.name}`); S.career.awards.push(`第${S.pro.season}赛季 ${cup.emoji} ${cup.name} 冠军`); S.career.awardScore = (S.career.awardScore || 0) + 12 * cup.weight; S.fame += 20; }
+    if (!quick && !myLine) {
+      const rs = (C.res || []).slice(-winners.length);
+      toast(`<div class="cupt"><b>${cup.emoji} ${cup.name} ${stageName}</b>${rs.map((x) => `<div class="cupt-r"><span class="${x.win === x.h ? "w" : ""}">${crestHTML(x.h, 16)} ${esc(x.h)}</span><em>${x.hg}:${x.ag}</em><span class="${x.win === x.a ? "w" : ""}">${esc(x.a)} ${crestHTML(x.a, 16)}</span>${x.so ? `<small>点球 ${x.so} · ${esc(x.win)} 获胜</small>` : ""}</div>`).join("")}</div>`, 5000);
+    }
+  }
+}
+
+/* 남은 라운드 빠르게 — 훈련은 자동, 경기는 결과만 */
+async function quickSeason(skipAsk) {
+  if (!skipAsk) {
+    const ok = await modal({ emoji: "⚡", title: "快速跳过剩余轮次", html: `<p>剩余${ROUNDS - S.pro.round}轮将以自动训练 + 只看结果的方式进行。<br/>事件仍会询问你。</p>`, buttons: [{ label: "开始", value: true, cls: "btn-primary" }, { label: "取消", value: false }] });
+    if (!ok) return;
+  }
+  busy = true;
+  try {
+    while (S.phase === "pro" && S.pro.round < ROUNDS) {
+      const a = S.injured > 0 || S.cond < 45 ? { kind: "rest" } : { kind: "train", key: bestTrainKey() };
+      applyAction(a, null); S.turn++; rivalGrow();
+      if (S.money >= 150) S.shopOpen = true;
+      await maybeEvent();
+      await proRound(true);
+      renderMain(); await sleepMs(60);
+    }
+  } finally { busy = false; }
+  S.pending = "season"; save();
+  seasonEnd();
+}
+
+/* ---------- 시즌 결산 ---------- */
+const avg = (a) => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
+const POS_F = { fw: .8, wg: .9, mf: 1.3, df: 2.6, gk: 2.6 };   // 은퇴 점수(명예의 전당)용: 기존 기록과 비교가 맞게 그대로
+/* 발롱도르·활약 점수·리그 MVP용 포지션 배율 (v2.8.7: 현실 엔진 기준으로 공격수·윙어 1.0, 미드 1.1) */
+const POS_FB = { fw: 1, wg: 1, mf: 1.1, df: 2.6, gk: 2.6 };
+/* 발롱도르 점수 (v1.9.8): 기록과 우승 비중을 키우고 능력치 비중은 줄였어요 */
+/* 실제 발롱도르 기준(① 개인 활약 ② 팀 우승 ③ 페어플레이)에 맞춰: 큰 대회 우승·큰 경기 골 비중↑, 퇴장 감점, 능력치 비중↓ (v2.0) */
+const BALLON_W = { ovr: .3, tier: 5, rate: 8, ga: .75, big: .5, champ: 8, boot: 6, ast: 4, mvp: 5, red: 3 };
+const ballonDef = (o) => o.pos === "df" ? (o.dfa || 0) * .15 + (o.cs || 0) * 1 : o.pos === "gk" ? (o.cs || 0) * 1.5 : o.pos === "mf" ? (o.dfa || 0) * .05 + (o.kp || 0) * .05 : 0;
+const BALLON_SPLIT = [1, .6, .4, .3, .25];   // 같은 팀 n번째 후보가 받는 팀 성적 보너스 비율
+/* 발롱도르 계산식 보기: 항목별 점수 (1위와 나) */
+function ballonParts(o) {
+  const B = BALLON_W, pf = POS_FB[o.pos] || 1;
+  return [
+    [T("综合能力值", "Overall"), `${Math.round(o.ovr)} × ${B.ovr}`, o.ovr * B.ovr],
+    [T("联赛水平", "League level"), `${o.tier} × ${B.tier}`, o.tier * B.tier],
+    [T("平均评分", "Avg rating"), `(${o.avg.toFixed(2)} − 6.5) × ${B.rate}`, (o.avg - 6.5) * B.rate],
+    [T("进球·助攻 (大场面进球 ×1.5)", "Goals·assists (big-game goals x1.5)"), `(${o.g}${o.bg ? ` + ${o.bg}×0.5` : ""} + ${o.a}×0.8) × ${pf} × ${B.ga}`, (o.g + (o.bg || 0) * B.big + o.a * .8) * pf * B.ga],
+    [T("位置贡献 (防守贡献·零封·关键传球)", "Role work (def. actions·clean sheets·key passes)"), o.pos === "df" ? `${o.dfa || 0}×0.15 + ${o.cs || 0}` : o.pos === "gk" ? `${o.cs || 0}×1.5` : o.pos === "mf" ? `(${o.dfa || 0} + ${o.kp || 0})×0.05` : "-", ballonDef(o)],
+    [T("联赛夺冠", "League title"), o.champ ? `+${B.champ}` : "-", o.champ ? B.champ : 0],
+    [T("最佳射手 · 助攻王 · MVP", "Golden Boot · Assists · MVP"), [o.boot && "👟", o.ast && "🎯", o.mvp && "👑"].filter(Boolean).join(" ") || "-", (o.boot ? B.boot : 0) + (o.ast ? B.ast : 0) + (o.mvp ? B.mvp : 0)],
+    [T("洲际杯 · 世界杯", "Cups · World Cup"), (o.cup || 0) + (o.wc || 0) ? "+" + ((o.cup || 0) + (o.wc || 0)).toFixed(1) : "-", (o.cup || 0) + (o.wc || 0)],
+    [T("公平竞赛 (红牌)", "Fair play (red cards)"), o.rc ? `${o.rc} × −${B.red}` : "-", -(o.rc || 0) * B.red],
+    [T("同队选票分流", "Same-team vote split"), o.split ? T("按队内排名扣减球队奖励", "team bonus shared") : "-", -(o.split || 0)],
+  ];
+}
+function openBallonInfo() {
+  const I = window.__ballon; if (!I || !I.top) return;
+  const cols = [I.top, I.me && I.me !== I.top ? I.me : null].filter(Boolean);
+  const nm = (c) => `${NATIONS[c.nat] ? NATIONS[c.nat].flag : ""} ${esc(c.name)}`;
+  const parts = cols.map(ballonParts);
+  const rows = parts[0].map((r, i) => `<tr><td>${r[0]}</td>${parts.map((p) => `<td><small>${p[i][1]}</small><b>${p[i][2] ? (p[i][2] > 0 ? "+" : "") + p[i][2].toFixed(1) : "0"}</b></td>`).join("")}</tr>`).join("");
+  modal({ title: T("🏅 金球奖计算公式", "🏅 Ballon d'Or formula"), wide: true,
+    html: `<p class="small">${T("联赛出场9场以上的所有球员,按下面的分数总和排名。位置系数:前锋 1.0 · 边锋 1.0 · 中场 1.1 · 后卫 2.6", "Every player with 9+ league games is ranked by this total. Position factor: FW 1.0 · WG 1.0 · MF 1.1 · DF 2.6")}</p>
+      <div class="hd-scroll"><table class="tbl bf"><tr><th></th>${cols.map((c, i) => `<th>${i === 0 ? "1. " : I.myRank + ". "}${nm(c)}</th>`).join("")}</tr>${rows}
+      <tr class="me"><td><b>${T("合计", "Total")}</b></td>${cols.map((c) => `<td><b>${c.sc.toFixed(1)}</b></td>`).join("")}</tr></table></div>`,
+    buttons: [{ label: T("关闭", "Close"), value: 1, cls: "btn-primary" }] });
+}
+function ballonScore(o) { const B = BALLON_W; return o.ovr * B.ovr + o.tier * B.tier + (o.avg - 6.5) * B.rate + (o.g + (o.bg || 0) * B.big + o.a * .8) * (POS_FB[o.pos] || 1) * B.ga + (o.champ ? B.champ : 0) + (o.boot ? B.boot : 0) + (o.ast ? B.ast : 0) + (o.mvp ? B.mvp : 0) + (o.cup || 0) + (o.wc || 0) + ballonDef(o) - (o.rc || 0) * B.red; }
+/* ---------- 🎖️ 포지션별 기여 ----------
+ * 포지션마다 "잘한 것"이 달라요: 공격수는 골, 윙어는 공격 포인트·드리블, 미드는 키패스·패스·수비 가담, 수비는 수비 기여, 골키퍼는 선방·무실점.
+ * 리그 순위와 함께 보여줘서 골·도움이 적어도 내 기여가 보이게 해요. */
+const defAct = (s) => (s.tc || 0) + (s.ic || 0) + (s.bk || 0);
+const CONTRIB = {
+  g: { e: "⚽", n: "进球", v: (s) => s.g },
+  ga: { e: "🔥", n: "进球+助攻", v: (s) => s.g + s.a },
+  sot: { e: "🎯", n: "射正", v: (s) => s.sot || 0 },
+  xg: { e: "📈", n: "xG", v: (s) => (s.xg || 0) / 100, f: (x) => x.toFixed(1) },
+  dc: { e: "💨", n: "盘带成功", v: (s) => s.dc || 0 },
+  kp: { e: "🎩", n: "关键传球", v: (s) => s.kp || 0 },
+  pp: { e: "🧭", n: "传球成功率", v: (s) => (s.pa || 0) >= s.ap * 20 ? passPct(s) : 0, f: (x) => x + "%" },
+  df: { e: "🛡️", n: "防守贡献", v: defAct },
+  ic: { e: "✋", n: "拦截", v: (s) => s.ic || 0 },
+  cl: { e: "🧹", n: "解围", v: (s) => s.cl || 0 },
+  cs: { e: "🧱", n: "零封", v: (s) => s.cs || 0, only: ["df", "gk"] },
+  sv: { e: "🧤", n: "扑救", v: (s) => s.sv || 0, only: ["gk"] },
+};
+const POS_CONTRIB = { fw: ["g", "sot", "xg"], wg: ["ga", "dc", "kp"], mf: ["kp", "pp", "df"], df: ["df", "ic", "cs"], gk: ["sv", "cs", "pp"], am: ["ga", "kp", "dc"], cm: ["kp", "pp", "df"], dm: ["df", "ic", "pp"],
+  tg: ["g", "sot", "xg"], ss: ["ga", "kp", "dc"], if: ["g", "ga", "dc"], tw: ["ga", "kp", "dc"], cb: ["df", "cl", "cs"], fb: ["df", "kp", "dc"], wb: ["df", "kp", "dc"] };
+/* 미드필더 세부 역할 이름 (포메이션 자리 + 능력치로 정해져요) */
+const SUB_NAME = { am: "前腰", cm: "中前卫", dm: "后腰", tg: "支点前锋", ss: "影锋", if: "内锋", tw: "传统边锋", cb: "中后卫", fb: "边后卫", wb: "翼卫" },
+  SUB_SHORT = { am: "前腰", cm: "中前卫", dm: "后腰", tg: "支点", ss: "影锋", if: "内锋", tw: "传统", cb: "中后卫", fb: "边后卫", wb: "翼卫" };
+const roleName = (p) => subOk(p) ? SUB_NAME[p.sr] : ROLE_KO[p.r];
+const contribKeys = (p) => (subOk(p) ? POS_CONTRIB[p.sr] : POS_CONTRIB[p.r]) || POS_CONTRIB.mf;
+function contribRank(p, k) {
+  const C = CONTRIB[k], minAp = Math.max(1, Math.min(9, Math.floor(p.s.ap * .6)));
+  const ps = leaguePlayers(p.l).filter((q) => q.s.ap >= minAp && (!C.only || C.only.includes(q.r)));
+  const v = C.v(p.s);
+  return { v, rank: v > 0 ? 1 + ps.filter((q) => C.v(q.s) > v).length : 0 };
+}
+const rankTxt = (n) => T(` · 联赛第${n}名`, ` · #${n} in league`);
+const ordEn = (n) => n + ((n % 100 >= 11 && n % 100 <= 13) ? "th" : (["th", "st", "nd", "rd"][n % 10] || "th"));
+const rankOrd = (n) => T(`第${n}名`, ordEn(n));
+/* 경기 결과 화면용 기록 칸: 항목 하나(아이콘·이름·값·순위)가 한 칸이라 중간에서 줄이 안 끊겨요 */
+function statCells(p, opt = {}) {
+  if (!p || !p.s || !p.s.ap || p.l == null) return `<div class="sc-none">${T("无赛季记录", "no season stats")}</div>`;
+  const keys = contribKeys(p), cells = keys.map((k) => { const C = CONTRIB[k], r = contribRank(p, k); return { e: C.e, n: C.n, v: C.f ? C.f(r.v) : r.v, rk: r.rank && r.rank <= 10 ? r.rank : 0 }; });
+  if (p.s.g > 0 && !keys.includes("g") && !keys.includes("ga")) cells.push({ e: "⚽", n: T("进球", "Goals"), v: p.s.g });
+  if (p.s.a > 0 && !keys.includes("ga")) cells.push({ e: "🅰️", n: T("助攻", "Assists"), v: p.s.a });
+  if (opt.rating && p.s.ap) cells.push({ e: "⭐", n: T("评分", "Rating"), v: pAvg(p).toFixed(2) });
+  return `<div class="sc-grid">${cells.map((c) => `<span class="sc"><small>${c.e} ${c.n}</small><b>${c.v}${c.rk ? `<em class="rk${c.rk <= 3 ? " top" : ""}">${rankOrd(c.rk)}</em>` : ""}</b></span>`).join("")}</div>`;
+}
+/* 시즌 기록 한 줄: 세부 역할의 핵심 기여 3개 (리그 순위 함께) + 골·도움 */
+/* 🎄 연말 이벤트 기간: 12/20 ~ 1/3 (한국 시각) */
+function holidayOn(t = Date.now()) { const md = new Date(t + 9 * 3600e3).toISOString().slice(5, 10); return md >= "12-20" || md <= "01-03"; }
+function seasonLine(p) {
+  if (!p || !p.s || !p.s.ap || p.l == null) return T("无赛季记录", "no season stats");
+  const keys = contribKeys(p), out = keys.map((k) => { const C = CONTRIB[k], r = contribRank(p, k); return `${C.e} ${C.n} ${C.f ? C.f(r.v) : r.v}${r.rank && r.rank <= 10 ? ` <small>(${rankOrd(r.rank)})</small>` : ""}`; });
+  if (p.s.g > 0 && !keys.includes("g") && !keys.includes("ga")) out.push(`⚽ ${p.s.g}`);
+  if (p.s.a > 0 && !keys.includes("ga")) out.push(`🅰️ ${p.s.a}`);
+  return out.join(" · ");
+}
+function contribHTML(p) {
+  if (!p || !p.s || !p.s.ap || p.l == null) return "";
+  return `<div class="mystats contrib">${contribKeys(p).map((k) => { const C = CONTRIB[k], r = contribRank(p, k); return `<span class="${r.rank && r.rank <= 3 ? "top" : ""}"><b>${C.e} ${C.f ? C.f(r.v) : r.v}</b><small>${C.n}${r.rank && r.rank <= 20 ? rankTxt(r.rank) : ""}</small></span>`; }).join("")}</div>`;
+}
+/* 시즌 활약 점수: 평점 + 포지션 배율을 곱한 공격 포인트 + 도움이 안 된 키패스·수비 기여·무실점 (경기당) */
+function seasonImpact(p) {
+  const s = p.s, ap = Math.max(1, s.ap);
+  const pf = subOk(p) && (p.sr === "fb" || p.sr === "wb") ? 1.6 : (POS_FB[p.r] || 1);   // 풀백·윙백은 도움이 원래 많은 자리라 배율을 낮춰요
+  return pAvg(p) + (s.g + s.a * .7) * pf / ap * .45 + (Math.max(0, (s.kp || 0) - s.a) * .12 + defAct(s) * .02 + (p.r === "gk" ? (s.cs || 0) * .3 : 0)) / ap;
+}
+function topByF(lgId, fn, n, only) {
+  return leaguePlayers(lgId).filter((p) => p.s.ap >= Math.max(3, Math.floor((S.pro.round || ROUNDS) * .55)) && (!only || only.includes(p.r))).sort((a, b) => fn(b.s) - fn(a.s) || pAvg(b) - pAvg(a)).slice(0, n);
+}
+
+/* 리그 MVP 점수: 평균 평점 + 공격 포인트(경기당) + 팀 성적. 꼴찌 팀에서 평점만 높은 선수가 받기 어렵게 (실제 MVP처럼 우승 경쟁 팀 · 결과 중심) */
+function mvpScore(p, lgId) {
+  const n = Object.keys(S.lgs[lgId].table).length, r = rankOf(p.c), ap = Math.max(1, p.s.ap);
+  const teamAdj = r === 1 ? .35 : r <= 3 ? .2 : r <= n / 2 ? .05 : r > n - 2 ? -.3 : -.1;
+  return seasonImpact(p) + teamAdj;   // 포지션 배율: 수비·미드의 공격 포인트는 더 크게 + 키패스·수비 기여
+}
+function leagueAwards(lgId) {
+  const ps = leaguePlayers(lgId).filter((p) => p.s.ap >= 9);
+  const best = (f) => ps.slice().sort(f)[0];
+  return {
+    boot: best((a, b) => b.s.g - a.s.g || b.s.a - a.s.a || pAvg(b) - pAvg(a)),
+    ast: best((a, b) => b.s.a - a.s.a || b.s.g - a.s.g || pAvg(b) - pAvg(a)),
+    mvp: best((a, b) => mvpScore(b, lgId) - mvpScore(a, lgId)),
+    young: ps.filter((p) => ageOf(p) <= 22).sort((a, b) => pAvg(b) - pAvg(a))[0],
+    pm: best((a, b) => (b.s.kp || 0) - (a.s.kp || 0) || b.s.a - a.s.a),
+    wall: ps.filter((p) => p.r === "df" || p.r === "mf").sort((a, b) => defAct(b.s) - defAct(a.s))[0],
+    glove: ps.filter((p) => p.r === "gk").sort((a, b) => (b.s.cs || 0) - (a.s.cs || 0) || (b.s.sv || 0) - (a.s.sv || 0))[0],
+    champ: sortedTable(lgId)[0][0],
+  };
+}
+
+/* 시즌 결산은 한 번만: 결산 화면·월드컵·이적 시장 도중에 앱을 껐다 켜도 기록·상·보상이 두 번 쌓이지 않게 */
+const wcDoneFor = (season) => !!(S.wcWinner && S.wcWinner.season === season + 1);
+async function seasonResume() {
+  const P = S.pro, wcNext = P.season % 4 === 0 && !wcDoneFor(P.season), canRetire = S.age >= 31 && S.osDone !== P.season, mustRetire = S.age >= 36 && S.osDone !== P.season;
+  const v = mustRetire ? "retire" : await modal({ emoji: "📋", title: `第${P.season}赛季总结已完成`, html: `<p>接下来前往${wcNext ? "🌍 世界杯" : "💼 转会市场"}。</p>`,
+    buttons: [{ label: wcNext ? "🌍 前往世界杯 →" : "💼 转会市场 →", value: "next", cls: "btn-primary" }, ...(canRetire ? [{ label: "🎓 在此退役", value: "retire" }] : [])] });
+  if (v === "retire") return retire();
+  if (wcNext) { await loadingOn("正在开启世界杯"); await worldCup(); }
+  await loadingOn("正在开启转会市场");
+  await offseason();
+  loadingOff();
+}
+async function seasonEnd() {
+  if (S.ssDone === S.pro.season) return seasonResume();
+  const P = S.pro, lg = LEAGUES[P.league], rank = myRank(), tbl = sortedTable();
+  const myAvg = avg(P.s.ratings), rv = S.rival, rvp = W.p.rv, rs = rvS();
+  const AW = Object.fromEntries(LEAGUES.map((l) => [l.id, leagueAwards(l.id)]));
+  const mineAw = AW[P.league];
+  const awards = [];
+  if (mineAw.boot && mineAw.boot.id === "me" && P.s.g >= 5) awards.push({ k: "boot", name: "👟 最佳射手", w: 8 * lg.prestige });
+  if (mineAw.ast && mineAw.ast.id === "me" && P.s.a >= 4) awards.push({ k: "ast", name: "🎯 助攻王", w: 6 * lg.prestige });
+  if (mineAw.mvp && mineAw.mvp.id === "me") awards.push({ k: "mvp", name: "👑 联赛MVP", w: 10 * lg.prestige });
+  if (mineAw.young && mineAw.young.id === "me") awards.push({ k: "young", name: "🌟 最佳新秀", w: 6 });
+  const posAw = (A, id) => [A.pm && A.pm.id === id && (A.pm.s.kp || 0) >= 15 ? "🎩 最佳组织者" : "", A.wall && A.wall.id === id && defAct(A.wall.s) >= 40 ? "🛡️ 最佳后卫" : "", A.glove && A.glove.id === id && (A.glove.s.cs || 0) >= 5 ? "🧤 金手套" : ""].filter(Boolean);
+  for (const n of posAw(mineAw, "me")) awards.push({ k: "pos", name: n, w: 5 * lg.prestige });
+  if (rank === 1) { awards.push({ k: "title", name: `🏆 ${lg.name} 夺冠`, w: 8 * lg.prestige }); S.career.trophies.push(`第${P.season}赛季 ${lg.name}`); }
+  // 🎄 연말 시상식 (12/20~1/3, 한국 시각): 평점 7.0 이상으로 시즌을 마치면 연말 특별상 + 리그 수당 3배 보너스 + 칭호
+  if (holidayOn() && P.s.apps >= 9 && myAvg >= 7) { awards.push({ k: "holiday", name: T("🎄 年终特别奖", "🎄 Holiday Special Award"), w: 6 }); S.flags.holiday = 1; S.money += lg.pay * 3; addLog(T(`🎄 年终特别奖 · 💰 +${fmtMoney(lg.pay * 3)}`, `🎄 Holiday Special Award · 💰 +${fmtMoney(lg.pay * 3)}`)); }
+  for (const [k, c] of Object.entries(S.cups || {})) if (c.winner && c.winner === P.club) awards.push({ k: "cup", name: `${CUPS[k].emoji} ${CUPS[k].name} 冠军`, w: 0 });
+  const rvAwards = [];
+  const RA = rvp.l != null ? AW[rvp.l] : null;
+  if (RA) {
+    if (RA.boot && RA.boot.id === "rv") rvAwards.push("👟 最佳射手");
+    if (RA.ast && RA.ast.id === "rv") rvAwards.push("🎯 助攻王");
+    if (RA.mvp && RA.mvp.id === "rv") rvAwards.push("👑 联赛MVP");
+    rvAwards.push(...posAw(RA, "rv"));
+    if (RA.champ === rvp.c) { rvAwards.push("🏆 联赛夺冠"); rv.career.trophies++; }
+  }
+  for (const [k, c] of Object.entries(S.cups)) if (c.winner === rvp.c) rvAwards.push(`${CUPS[k].emoji} ${CUPS[k].name} 冠军`);
+  // 발롱도르 — 6개 리그 전 선수 (리그 9경기 이상)
+  const cupBonus = (club) => Object.entries(S.cups).reduce((s, [k, c]) => s + (c.winner === club ? CUPS[k].weight * 5 : c.winner && (c.log[c.log.length - 1] || "").includes(club) ? CUPS[k].weight * 2 : 0), 0);
+  const WCW = S.wcWinner && S.wcWinner.season === P.season ? S.wcWinner : null;
+  const cands = Object.values(W.p).filter((p) => p.c && p.s.ap >= 9).map((p) => {
+    const l = W.c[p.c].l;
+    return { id: p.id, name: p.n, nat: p.nat, club: p.c, pos: p.r, ovr: pOvr(p), tier: LEAGUES[l].tier, avg: pAvg(p), g: p.s.g + p.cs.g + ((WCW && WCW.goals && WCW.goals[p.id]) || 0), bg: p.cs.g + ((WCW && WCW.goals && WCW.goals[p.id]) || 0), rc: p.s.rc || 0, dfa: defAct(p.s), cs: p.s.cs || 0, kp: p.s.kp || 0, a: p.s.a + p.cs.a, champ: AW[l].champ === p.c, boot: !!AW[l].boot && AW[l].boot.id === p.id, ast: !!AW[l].ast && AW[l].ast.id === p.id, mvp: !!AW[l].mvp && AW[l].mvp.id === p.id, cup: cupBonus(p.c), wc: WCW ? (WCW.nat === p.nat ? 15 : WCW.runner === p.nat ? 6 : 0) : 0 };
+  }).map((c) => ({ ...c, sc: ballonScore(c) })).sort((a, b) => b.sc - a.sc);
+  // 같은 팀 표 나눔: 팀 성적 보너스(리그 우승 + 대륙컵)는 팀 1등 후보만 100%, 2등 60% · 3등 40% · 4등 30% · 그 아래 25% (실제 투표처럼 같은 팀 표가 갈려요)
+  { const seen = {}; for (const c of cands) { const n = seen[c.club] = (seen[c.club] || 0) + 1; const tp = (c.champ ? BALLON_W.champ : 0) + (c.cup || 0); c.split = tp * (1 - (BALLON_SPLIT[n - 1] ?? BALLON_SPLIT[BALLON_SPLIT.length - 1])); c.sc -= c.split; } cands.sort((a, b) => b.sc - a.sc); }
+  const myB = cands.findIndex((c) => c.id === "me") + 1, rvB = cands.findIndex((c) => c.id === "rv") + 1;
+  window.__ballon = { top: cands[0], me: myB ? cands[myB - 1] : null, myRank: myB };
+  if (myB === 1) { awards.push({ k: "ballon", name: "🏅 金球奖", w: 0 }); S.career.ballon++; if (typeof F === "function" && F("train") > 0) S.flags.feverBallon = 1; }
+  else if (myB && myB <= 3) S.career.ballonTop3++;
+  if (rvB === 1) { rvAwards.push("🏅 金球奖"); rv.career.ballon++; }
+  if (cands[0] && cands[0].id !== "me") news(`🏅 第${P.season}赛季金球奖: ${cands[0].name}(${NATIONS[cands[0].nat].flag} ${cands[0].club})`);
+  rv.career.g += rs.g + rvp.cs.g; rv.career.a += rs.a + rvp.cs.a; rv.career.awards.push(...rvAwards);
+
+  S.career.apps += P.s.apps + P.cup.ap; S.career.g += P.s.g + P.cup.g; S.career.a += P.s.a + P.cup.a; S.career.mom += P.s.mom;
+  S.career.awards.push(...awards.filter((a) => a.k !== "cup").map((a) => `第${P.season}赛季 ${a.name}`));
+  S.career.awardScore = (S.career.awardScore || 0) + awards.reduce((x, a) => x + a.w, 0);
+  S.career.peakOvr = Math.max(S.career.peakOvr, OVR());
+  S.career.seasons.push({ season: P.season, age: S.age, club: P.club, league: P.league, rank, apps: P.s.apps, starts: P.s.starts, g: P.s.g, a: P.s.a, cup: { ...P.cup }, avg: Math.round(myAvg * 100) / 100, awards: awards.map((a) => a.name), ovr: OVR(), gpm: Math.round(Object.values(S.lgs[P.league].table).reduce((s, t) => s + t.gf, 0) / Math.max(1, Object.values(S.lgs[P.league].table).reduce((s, t) => s + t.p, 0)) * 200) / 100, lgTop: LEAGUES.map((l) => { const t = topBy(l.id, "g", 1)[0]; return t ? t.s.g : 0; }), rv: { club: rvp.c, g: rs.g, a: rs.a, avg: Math.round(rs.avg * 100) / 100, b: rvB }, ballon: myB, pp: passPct(W.p.me.s), kp: W.p.me.s.kp || 0, tc: W.p.me.s.tc || 0, ic: W.p.me.s.ic || 0, cl: W.p.me.s.cl || 0, bk: W.p.me.s.bk || 0, cs: W.p.me.s.cs || 0, sv: W.p.me.s.sv || 0, xg: Math.round((W.p.me.s.xg || 0) / 10) / 10 });
+  const fameGain = Math.round((awards.reduce((x, a) => x + Math.round(a.w / 2), 0) + (rank <= 3 ? 6 : 0)) * (1 + (typeof tfx === "function" ? tfx("fame") : 0)));
+  if (typeof track === "function") track("season_end", { season: P.season, age: S.age, tier: lg.tier, rank, goals: P.s.g, assists: P.s.a, ballon: myB || 0, ovr: OVR() });
+  S.fame += fameGain;
+  const prize = rank === 1 ? lg.pay * 6 : 0;
+  S.money += prize;
+  const goalsHTML = typeof goalsSettle === "function" ? goalsSettle() : "";
+  const achNew = typeof achCheck === "function" ? achCheck({}) : [];
+  achNew.forEach((m) => addLog(m));
+  for (const l of LEAGUES) news(`🏆 ${l.flag} ${l.name} 第${P.season}赛季冠军: ${AW[l.id].champ}${AW[l.id].boot ? ` · 最佳射手 ${AW[l.id].boot.n} ${AW[l.id].boot.s.g}球` : ""}`);
+
+  const myI = seasonImpact(W.p.me), rvI = rvp.s && rvp.s.ap ? seasonImpact(rvp) : 0, dI = myI - rvI;
+  const impVerdict = `${!rvI || dI > .05 ? "🔥 本赛季我赢了!" : dI < -.05 ? "😤 本赛季宿敌领先" : "🤝 不分伯仲"} <small>(表现分 ${myI.toFixed(2)} : ${rvI ? rvI.toFixed(2) : "-"})</small>`;
+  show("scr-season");
+  $("ss-title").textContent = `📋 第${P.season}赛季总结 · ${S.age}岁`;
+  const myRow = (n) => n === P.club ? "me" : n === rvp.c ? "rv" : "";
+  const pl = (p) => `<a class="pl" data-pid="${p.id}">${esc(p.n)}</a>`;
+  const plRow = (p, v) => `<div class="bl ${p.id === "me" ? "me" : p.id === "rv" ? "rv" : ""}"><b>${pl(p)}${p.id === "rv" ? " ⚔️" : ""}</b><small>${esc(shortName(p.c))}</small><em>${v}</em></div>`;
+  const awLine = (l) => { const A = AW[l.id]; return `<div class="aw-row"><b>${l.flag} ${l.name}</b> 🏆 ${esc(A.champ)} · 👟 ${A.boot ? `${pl(A.boot)} ${A.boot.s.g}球` : "-"} · 👑 ${A.mvp ? pl(A.mvp) : "-"}</div>`; };
+  const cupLine = Object.entries(S.cups).map(([k, c]) => `<div class="aw-row"><b>${CUPS[k].emoji} ${CUPS[k].name}</b> 冠军 ${esc(c.winner || "-")}${c.teams.includes(P.club) ? ` · 我队 ${c.winner === P.club ? "🏆 夺冠" : "出局"}` : ""}</div>`).join("");
+  const heroAw = awards.find((a) => a.k === "ballon") || awards[0];
+  $("ss-body").innerHTML = `${heroAw ? `<div class="ss-hero" style="background-image:url(assets/ceremony.webp)"><div class="ss-aw">${awards.map((a) => `<span class="${a.k === "ballon" ? "gold" : ""}">${a.name}</span>`).join("")}</div></div>` : ""}
+    <div class="ss-card"><h4>${lg.flag} ${lg.name} 最终排名</h4>
+      <table class="tbl"><tr><th>#</th><th>俱乐部</th><th>胜</th><th>平</th><th>负</th><th>净胜球</th><th>积分</th></tr>
+      ${tbl.map(([n, t], i) => `<tr class="${myRow(n)} ${zoneCls(P.league, i)}"><td>${i + 1}</td><td>${crestHTML(n, 14)} ${esc(n)}${n === rvp.c ? " ⚔️" : ""}</td><td>${t.w}</td><td>${t.d}</td><td>${t.l}</td><td>${t.gf - t.ga}</td><td><b>${t.pts}</b></td></tr>`).join("")}</table></div>
+    <div class="ss-card"><h4>我的赛季</h4>
+      <p class="label">🎖️ ${roleName(W.p.me)} 核心贡献</p>${contribHTML(W.p.me)}
+      ${seasonStatHTML(W.p.me.s)}
+      <div class="ss-me"><div id="ss-av"></div><div>联赛 ${P.s.apps}场 (首发 ${P.s.starts})<br/>⚽ ${P.s.g}球 · 🅰️ ${P.s.a}助攻 · MOM ${P.s.mom}<br/>平均评分 <b>${myAvg ? myAvg.toFixed(2) : "-"}</b>${P.cup.ap ? `<br/>洲际杯 ${P.cup.ap}场 ⚽ ${P.cup.g} 🅰️ ${P.cup.a}` : ""}<br/>
+      ${awards.length ? awards.map((a) => `<span class="aw">${a.name}</span>`).join(" ") : "<small>本赛季无获奖</small>"}
+      ${prize ? `<br/>💰 夺冠奖金 +${prize}万` : ""}<br/>⭐ 名气 +${fameGain}</div></div></div>
+    ${goalsHTML}${achNew.length ? `<div class="ss-card"><h4>🏅</h4>${achNew.map((m) => `<div class="small">${m}</div>`).join("")}</div>` : ""}
+    <div class="ss-card two"><div><h4>👟 射手榜</h4>${topBy(P.league, "g", 5).map((p) => plRow(p, p.s.g + "进球")).join("")}</div>
+      <div><h4>🎯 助攻榜</h4>${topBy(P.league, "a", 5).map((p) => plRow(p, p.s.a + "助攻")).join("")}</div></div>
+    <div class="ss-card two"><div><h4>🎩 关键传球榜</h4>${topBy(P.league, "kp", 5).map((p) => plRow(p, (p.s.kp || 0) + "次")).join("")}</div>
+      ${S.pos === "gk" ? `<div><h4>🧱 零封榜</h4>${topByF(P.league, (s) => s.cs || 0, 5, ["gk"]).map((p) => plRow(p, (p.s.cs || 0) + "场")).join("")}</div>` : `<div><h4>🛡️ 防守贡献榜</h4>${topByF(P.league, defAct, 5).map((p) => plRow(p, defAct(p.s) + "次")).join("")}</div>`}</div>
+    <div class="ss-card rvc"><h4>⚔️ 宿敌 ${esc(rv.name)}</h4>
+      <div>${LEAGUES[rvp.l].flag} ${esc(rvp.c)} (第${rankOf(rvp.c)}名) · ${rs.ap}场 · ⚽ ${rs.g} · 🅰️ ${rs.a} · 平均 ${rs.avg ? rs.avg.toFixed(2) : "-"}<br/>
+      ${rvAwards.length ? rvAwards.map((a) => `<span class="aw rv">${a}</span>`).join(" ") : "<small>无获奖</small>"}</div>
+      ${contribHTML(rvp)}
+      <div class="ss-vs">${impVerdict}</div><p class="small">表现分 = 平均评分 + 按位置加权的进球助攻·关键传球·防守贡献 (场均)</p></div>
+    <div class="ss-card"><h4>🌍 世界足坛</h4>${TOP_LEAGUES.filter((l) => l.id !== P.league).map(awLine).join("")}${cupLine}</div>
+    <div class="ss-card"><h4>🔁 升级 · 降级</h4>${promoPreview().map((x) => `<div class="small">${LEAGUES[x.lg].flag} ⬆️ ${x.up.map((n) => `<b class="${n === P.club ? "me-t" : ""}">${esc(n)}</b>`).join(", ")} · ⬇️ ${x.down.map((n) => `<b class="${n === P.club ? "me-t" : ""}">${esc(n)}</b>`).join(", ")}</div>`).join("")}</div>
+    <div class="ss-card"><h4>🏅 金球奖排名</h4>
+      ${cands.slice(0, 5).map((c, i) => `<div class="bl ${c.id === "me" ? "me" : c.id === "rv" ? "rv" : ""}"><span>${i + 1}</span><b>${NATIONS[c.nat].flag} <a class="pl" data-pid="${c.id}">${esc(c.name)}</a>${c.id === "rv" ? " ⚔️" : ""}</b><small>${esc(shortName(c.club))} ⚽${c.g} 🅰️${c.a}</small><em>${c.sc.toFixed(1)}</em></div>`).join("")}
+      ${myB > 5 ? `<div class="bl me"><span>${myB}</span><b>${esc(S.name)}</b><small></small><em>${cands[myB - 1].sc.toFixed(1)}</em></div>` : ""}
+      ${rvB > 5 ? `<div class="bl rv"><span>${rvB}</span><b>${esc(rv.name)} ⚔️</b><small></small><em>${cands[rvB - 1].sc.toFixed(1)}</em></div>` : ""}<button class="btn btn-ghost bf-btn" id="bf-open">${T("📐 查看计算公式 (第1名 vs 我)", "📐 See the formula (1st vs me)")}</button></div>`;
+  $("ss-av").appendChild(avatarCanvas(S.look, P.kit, 56, { mood: awards.length ? "joy" : undefined }));
+  const bfB = $("bf-open"); if (bfB) bfB.onclick = openBallonInfo;
+  bindPlayerLinks($("ss-body"));
+  if (awards.some((a) => a.k === "ballon")) { Sfx.goal(); if (Sfx.fanfare) Sfx.fanfare(); }
+  addLog(`📋 第${P.season}赛季 第${rank}名 · ⚽${P.s.g} 🅰️${P.s.a}${awards.length ? " · " + awards.map((a) => a.name).join(", ") : ""}`);
+  archiveSeason(P.season);
+  S.ssDone = P.season; save();
+
+  const canRetire = S.age >= 31, mustRetire = S.age >= 36;
+  const wcNext = P.season % 4 === 0;
+  $("ss-acts").innerHTML = mustRetire ? `<button class="btn btn-primary" id="ss-retire">🎓 前往退役仪式</button>`
+    : `<button class="btn btn-primary" id="ss-next">${wcNext ? "🌍 前往世界杯 →" : "💼 转会市场 →"}</button>${canRetire ? `<button class="btn btn-ghost" id="ss-retire">🎓 在此退役</button>` : ""}`;
+  if (typeof shareSeason === "function") { const sb = document.createElement("button"); sb.className = "btn btn-ghost"; sb.textContent = T("📣 分享本赛季", "📣 Share this season"); sb.onclick = shareSeason; $("ss-acts").appendChild(sb); }
+  const choice = await new Promise((res) => {
+    const n = $("ss-next"); if (n) n.onclick = () => res("next");
+    const r = $("ss-retire"); if (r) r.onclick = () => res("retire");
+  });
+  if (choice !== "retire") await loadingOn(wcNext ? "正在开启世界杯" : "正在开启转会市场");
+  if (typeof adNext === "function") await adNext("season_end");
+  if (choice === "retire") return retire();
+  if (wcNext) { await loadingOn("正在开启世界杯"); await worldCup(); }
+  await loadingOn("正在开启转会市场");
+  await offseason();
+  loadingOff();
+}
+
+/* ---------- 🌍 월드컵 ---------- */
+async function worldCup() {
+  const { sq, field } = wcField();
+  if (field.length < 8) return;
+  S.cond = Math.max(S.cond, 85);
+  const year = S.pro.season;
+  const kr = sq.kr;
+  const meIn = kr && [...kr.xi, ...kr.bench].some((p) => p.id === "me");
+  if (kr && !meIn && OVR() >= 66) pushSig("wcdropped");
+  const groups = [[], []];
+  [...field].sort((a, b) => sq[b].str - sq[a].str).forEach((n, i) => groups[[0, 1, 1, 0][i % 4]].push(n));
+  await modal({ emoji: "🌍", title: `${year}赛季世界杯开幕`, wide: true, html: `<p>8个国家争夺冠军。</p>
+    ${groups.map((g, i) => `<div class="aw-row"><b>${"AB"[i]}组</b> ${g.map((n) => `${NATIONS[n].flag} ${NATIONS[n].name} <small>(${Math.round(sq[n].str)})</small>`).join(" · ")}</div>`).join("")}
+    <p class="small">${meIn ? `🇰🇷 韩国队征召 <b>${esc(S.name)}</b> 入选！亲自上场。` : kr ? `🇰🇷 未入选韩国队名单。只能看结果。` : "韩国队未能出战。"}</p>`,
+    buttons: [{ label: "开球", value: 1, cls: "btn-primary" }] });
+  const tableOf = (g) => Object.fromEntries(g.map((n) => [n, { pts: 0, gd: 0, gf: 0, ga: 0, w: 0, d: 0, l: 0, p: 0 }]));
+  const grpSort = (t) => Object.entries(t).sort((x, y) => y[1].pts - x[1].pts || y[1].gd - x[1].gd || y[1].gf - x[1].gf);
+  const wcTable = (gi, done) => `<div class="wc-tb"><b>${"AB"[gi]}${T("Jo", " Group")}</b><table class="tbl"><tr><th>#</th><th></th><th>${T("场", "P")}</th><th>${T("胜", "W")}</th><th>${T("平", "D")}</th><th>${T("负", "L")}</th><th>${T("净胜球", "GD")}</th><th>${T("积分", "Pts")}</th></tr>${grpSort(TB[gi]).map(([n, x], i) => `<tr class="${n === "kr" ? "me" : ""} ${done && i < 2 ? "z-pro" : ""}"><td>${i + 1}</td><td>${NATIONS[n].flag} ${NATIONS[n].name}</td><td>${x.p}</td><td>${x.w}</td><td>${x.d}</td><td>${x.l}</td><td>${x.gd > 0 ? "+" : ""}${x.gd}</td><td><b>${x.pts}</b></td></tr>`).join("")}</table></div>`;
+  const recG = (gi, m) => { const t = TB[gi], A = t[m.a], B = t[m.b]; A.p++; B.p++; A.gf += m.hg; B.gf += m.ag; A.ga += m.ag; B.ga += m.hg; A.gd += m.hg - m.ag; B.gd += m.ag - m.hg; if (m.hg > m.ag) { A.pts += 3; A.w++; B.l++; } else if (m.hg < m.ag) { B.pts += 3; B.w++; A.l++; } else { A.pts++; B.pts++; A.d++; B.d++; } };
+  const TB = groups.map(tableOf);
+  const scorer = {};
+  const play = async (a, b, stage, mustWin, gi) => {
+    const A = natTeam(sq, a), B = natTeam(sq, b);
+    const mine = (a === "kr" || b === "kr") && meIn;
+    let res, r = null, mm = null;
+    const krIsA = a === "kr";
+    if (mine) {
+      ({ res, r, m: mm } = await matchFlow({ title: `🌍 世界杯${stage}`, sub: `${NATIONS[a].flag} ${NATIONS[a].name} vs ${NATIONS[b].flag} ${NATIONS[b].name}`, mine: krIsA ? A : B, opp: krIsA ? B : A, mySide: krIsA ? "home" : "away" }));
+    } else { res = playAI(A, B); mm = res.m; }
+    for (const g of res.goals) scorer[g.sh.id] = (scorer[g.sh.id] || 0) + 1, scorer[g.sh.id + "_p"] = g.sh;
+    let win = res.hg > res.ag ? a : res.ag > res.hg ? b : null, pk = "";
+    if (!win && mustWin) {
+      const hOn = onAt90(mm.H), aOn = onAt90(mm.A);
+      let so;
+      if (mine) { const s = await shootoutUI(krIsA ? hOn : aOn, krIsA ? aOn : hOn, NATIONS.kr.name, NATIONS[krIsA ? b : a].name); so = krIsA ? s : { aWin: !s.aWin, a: s.b, b: s.a }; }
+      else so = shootoutAuto(hOn, aOn);
+      win = so.aWin ? a : b; pk = ` (点球大战 ${so.a}:${so.b})`;
+    }
+    if (mine) {
+      S.career.caps = (S.career.caps || 0) + (r.played ? 1 : 0);
+      S.career.wcG = (S.career.wcG || 0) + r.goals;
+      const lines = applyMatch(r, { prestige: 3, big: 2 });
+      lines.push(win === "kr" ? "🇰🇷 韩国获胜！" : win ? "💧 失利" : "🤝 平局");
+      if (gi != null) { recG(gi, { a, b, hg: res.hg, ag: res.ag }); lines.push(wcTable(gi)); }
+      await showResult(r, lines, "继续");
+      if (gi != null) return { a, b, hg: res.hg, ag: res.ag, win, pk, counted: true };
+    }
+    return { a, b, hg: res.hg, ag: res.ag, win, pk };
+  };
+  const log = [];
+  for (let gi = 0; gi < 2; gi++) {
+    const g = groups[gi];
+    for (const [i, j] of [[0, 1], [2, 3], [0, 2], [1, 3], [0, 3], [1, 2]]) {
+      const m = await play(g[i], g[j], `${"AB"[gi]}组`, false, gi);
+      if (!m.counted) recG(gi, m);
+      log.push(`${"AB"[gi]}组 ${NATIONS[m.a].flag} ${m.hg}:${m.ag} ${NATIONS[m.b].flag}`);
+    }
+  }
+  const adv = TB.map((t) => grpSort(t).slice(0, 2).map((x) => x[0]));
+  const krOut = field.includes("kr") ? (adv.flat().includes("kr") ? T("🇰🇷 韩国晋级四强！", "🇰🇷 Korea reach the semi-finals!") : T("🇰🇷 韩国小组赛出局", "🇰🇷 Korea out in the group stage")) : "";
+  await modal({ emoji: "🌍", title: T(`${year}赛季世界杯小组赛结果`, `Season ${year} World Cup group stage`), wide: true, html: `${wcTable(0, true)}${wcTable(1, true)}<p class="small">${T("小组前两名晋级四强 (绿线)", "Top 2 of each group go to the semis (green)")}${krOut ? " · " + krOut : ""}</p>`, buttons: [{ label: T("进四强", "To the semis"), value: 1, cls: "btn-primary" }] });
+  const sf1 = await play(adv[0][0], adv[1][1], "4强", true), sf2 = await play(adv[1][0], adv[0][1], "4强", true);
+  log.push(`四强 ${NATIONS[sf1.a].flag} ${sf1.hg}:${sf1.ag} ${NATIONS[sf1.b].flag}${sf1.pk}`, `四强 ${NATIONS[sf2.a].flag} ${sf2.hg}:${sf2.ag} ${NATIONS[sf2.b].flag}${sf2.pk}`);
+  const fin = await play(sf1.win, sf2.win, "决赛", true);
+  log.push(`决赛 ${NATIONS[fin.a].flag} ${fin.hg}:${fin.ag} ${NATIONS[fin.b].flag}${fin.pk}`);
+  const champ = fin.win;
+  const wcGoals = {}; for (const k of Object.keys(scorer)) if (!k.endsWith("_p") && scorer[k] > 0) wcGoals[k] = scorer[k];
+  S.wcWinner = { nat: champ, runner: champ === fin.a ? fin.b : fin.a, season: year + 1, goals: wcGoals };
+  const topId = Object.keys(scorer).filter((k) => !k.endsWith("_p")).sort((x, y) => scorer[y] - scorer[x])[0];
+  const boot = topId ? scorer[topId + "_p"] : null;
+  news(`🌍 世界杯冠军：${NATIONS[champ].flag} ${NATIONS[champ].name}！最佳射手 ${boot ? boot.n + " " + scorer[topId] + "进球" : "-"}`);
+  const krRes = adv.flat().includes("kr") ? ([sf1, sf2].some((m) => (m.a === "kr" || m.b === "kr") && m.win === "kr") ? (champ === "kr" ? "🏆 夺冠" : "🥈 亚军") : "4强") : field.includes("kr") ? "小组赛出局" : "未参赛";
+  if (meIn) {
+    S.career.wc = (S.career.wc || []).concat([`${year}赛季 ${krRes}`]);
+    if (champ === "kr") { S.career.trophies.push(`${year}赛季世界杯`); S.career.awards.push(`${year}赛季 🌍 世界杯冠军`); S.career.awardScore = (S.career.awardScore || 0) + 60; S.fame += 60; }
+    if (boot && boot.id === "me") { S.career.awards.push(`${year}赛季 🌍 世界杯最佳射手`); S.career.awardScore = (S.career.awardScore || 0) + 20; }
+    addLog(`🌍 世界杯韩国队：${krRes}`);
+  }
+  await modal({ emoji: "🌍", title: `世界杯冠军：${NATIONS[champ].flag} ${NATIONS[champ].name}`, wide: true, img: "assets/ceremony.webp",
+    html: `<p>🇰🇷 韩国：<b>${krRes}</b>${boot ? ` · 👟 最佳射手 ${esc(boot.n)} ${scorer[topId]}球` : ""}</p><div class="wc-log">${log.map((l) => `<div>${l}</div>`).join("")}</div>`,
+    buttons: [{ label: "前往转会市场", value: 1, cls: "btn-primary" }] });
+}
+
+async function offseason() {
+  const P = S.pro;
+  const myAvg = avg(P.s.ratings);
+  const decl = [];
+  if (S.osDone !== P.season) {
+  S.age++; S.rival.age++;
+  if (S.age >= 31) {
+    for (const k of STAT_KEYS) { const d = (k === "spd" || k === "sta") ? rand(1.5, 3.5) : rand(.4, 1.8); S.stats[k] = clamp(S.stats[k] - d * (1 - trOf(k) * .25) * (G("chef") ? .85 : 1), 1, statCap(k)); }
+    decl.push("随着年龄增长，速度和体能下降了");
+  }
+  if (S.rival.age >= 31) for (const k of STAT_KEYS) S.rival.stats[k] = clamp(S.rival.stats[k] - ((k === "spd" || k === "sta") ? rand(1.5, 3.5) : rand(.4, 1.8)) * (1 - trOf(k, S.rival) * .25), 1, statCap(k, S.rival));
+  worldOffseason();
+  promoRelegate();
+  if (W.c[P.club] && W.c[P.club].l !== P.league) {
+    const upL = LEAGUES[W.c[P.club].l].div === 1;
+    P.league = W.c[P.club].l;
+    if (upL) S.fame += 8;
+    if (upL) S.flags.achPro = 1; else S.flags.achRel = 1;
+    if (typeof achToast === "function") achToast();
+    addLog(upL ? `⬆️ ${P.club}升入${LEAGUES[P.league].name}！` : `⬇️ ${P.club}降入${LEAGUES[P.league].name}`);
+    save();
+    await modal({ emoji: upL ? "⬆️" : "⬇️", title: upL ? "升入一级联赛！" : "降入二级联赛", html: upL
+      ? `<p><b>${esc(P.club)}</b>升入<b>${LEAGUES[P.league].flag} ${LEAGUES[P.league].name}</b>！<br/>要面对更强的球队。名气 +8</p>`
+      : `<p><b>${esc(P.club)}</b>降入<b>${LEAGUES[P.league].flag} ${LEAGUES[P.league].name}</b>。<br/>合同不变。可以在转会市场接受其他球队的报价。</p>`,
+      buttons: [{ label: "前往转会市场", value: 1, cls: "btn-primary" }] });
+    await loadingOn("正在开启转会市场");
+  } else save();
+  if (S.contract && S.contract.club === P.club) S.contract.years--;
+  S.osDone = P.season; save();
+  }
+  const ct = S.contract;
+  const free = !ct || ct.club !== P.club || ct.years <= 0;
+  const oldRv = S.rival.club;
+  if (ROVR() > clubStr(S.rival.league, S.rival.club) + 3 || spotRace(S.rival.club, "rv").margin < -4) rivalPickClub();
+  const rvMoved = oldRv !== S.rival.club;
+  if (rvMoved) news(`🔁 宿敌 ${S.rival.name}, ${oldRv} → ${S.rival.club}`);
+  const score = OVR() + (myAvg - 6.7) * 3 + Math.min(S.fame / 150, 4) + DIFF[S.diff || "normal"].offer;
+  const offers = offerList(score + (S.flags.wantMove ? 1.5 : 0), { exclude: P.club, agent: G("agent") > 0, transfer: true }).filter((o) => o.str >= clubStr(P.league, P.club) - 2 || P.lastBench);
+  if (S.rival.club !== P.club && !offers.find((o) => o.club === S.rival.club) && Math.abs(clubStr(S.rival.league, S.rival.club) - score) < 7 && Math.random() < .6) {
+    const c = clubData(S.rival.league, S.rival.club); offers.push({ league: S.rival.league, club: c[0], str: clubStr(S.rival.league, c[0]), kit: [c[2], c[3]] });
+  }
+  await tip("t-transfer", "赛季结束后会收到<b>转会报价</b>。每个报价都会显示该队排名、同位置竞争者和首发可能性。<br/>AI球员每个休赛期也会真实地转会、退役，新人也会加入。可在📰新闻中查看。");
+  let choice = await offerScreen({
+    title: "💼 转会市场",
+    hint: `${decl.length ? "⏳ " + decl.join(", ") + "<br/>" : ""}${free ? "📝 <b>合同到期！</b>可以自由转会或续约。<br/>" : `✍️ 合同还剩${ct.years}年 · 转会需要俱乐部同意。<br/>`}当前 ${LEAGUES[P.league].flag} <b>${esc(P.club)}</b> (实力 ${Math.round(clubStr(P.league, P.club))}, 首发可能性 ${Math.round(starterProb(P.club) * 100)}%) · 综合 ${OVR()} · 市场价值 ${fmtMV(marketValue(W.p.me))}<br/>${rvMoved ? `📰 宿敌 ${esc(S.rival.name)}，转会到<b>${esc(S.rival.club)}</b>！` : `宿敌 ${esc(josa(S.rival.name, ""))} 留在${esc(S.rival.club)}。`}`,
+    offers, stay: free ? `✍️ ${P.club}续约谈判` : `🤝 留在${P.club}(合同还剩${ct.years}年)`,
+  });
+  if (choice && !free && Math.random() >= releaseChance(choice)) {
+    addLog(`⛔ ${P.club}拒绝了你转会到${choice.club}`);
+    await modal({ emoji: "⛔", title: "转会告吹", html: `<p><b>${esc(P.club)}</b>不同意转会。<br/>合同还剩${ct.years}年。</p>`, buttons: [{ label: "确认", value: 1, cls: "btn-primary" }] });
+    pushSig("transferblocked", { club: choice.club });
+    choice = null;
+  }
+  if (choice) {
+    const from = P.club, fee = marketValue(W.p.me), paid = !free ? ` (转会费 ${fmtMV(fee)})` : " (自由转会)";
+    if (!free) payFee(choice.club, from, fee);
+    joinClub(choice); addLog(`💼 转会到 ${LEAGUES[choice.league].flag} ${choice.club}！${paid}`); news(`🔁 ${S.name}，${from} → ${choice.club} 转会${paid}` + (!free ? T(` · 转会费归${from}俱乐部`, ` · fee goes to ${from}`) : "")); S.fame += 5;
+    const ctN = await negotiate(choice, `✍️ ${esc(choice.club)}入队谈判`);
+    signBonus(fee, free, ctN);
+    pushSig("newclub");
+  } else if (free) await negotiate({ league: P.league, club: P.club, str: clubStr(P.league, P.club) }, `✍️ ${esc(P.club)}续约谈判`);
+  S.flags.wantMove = false; S.flags.renewWill = false;
+  if (rvMoved) addLog(`📰 宿敌 ${S.rival.name}转会至${S.rival.club}`);
+  P.season++;
+  initSeason(false);
+  S.pending = null; save();
+  show("scr-main"); renderMain();
+}
+
+/* ---------- 세계 보기: 리그 · 스쿼드 · 뉴스 · 선수 ---------- */
+function bindPlayerLinks(root) {
+  root.querySelectorAll("[data-pid]").forEach((a) => a.onclick = (e) => { e.stopPropagation(); openPlayer(a.dataset.pid); });
+}
+/* 순위표 승강권: 1부 하위 2팀 강등, 2부 상위 2팀 승격 */
+function zoneCls(lgId, i) { const l = LEAGUES[lgId], n = l.clubs.length; return l.down != null && i >= n - 2 ? "z-rel" : l.up != null && i < 2 ? "z-pro" : ""; }
+function zoneLegend(lgId) { const l = LEAGUES[lgId]; return `<p class="small zone-lg">${l.down != null ? `<i class="z-rel"></i> 降级区 (${LEAGUES[l.down].name})` : `<i class="z-pro"></i> 升级区 (${LEAGUES[l.up].name})`}</p>`; }
+function openLeague(lgId = S.pro.league, tab = "table") {
+  const cur = LEAGUES[lgId], top = cur.div === 2 ? LEAGUES[cur.up] : cur;
+  const lgBtns = TOP_LEAGUES.map((l) => { const t = cur.div === 2 ? LEAGUES[l.down] : l; return `<button class="${l.id === top.id ? "on" : ""}" data-lg="${t.id}">${t.flag} ${t.name}</button>`; }).join("");
+  const divBtns = top.down != null ? `<div class="seg lg-div"><button class="${cur.div === 1 ? "on" : ""}" data-lg="${top.id}">一级联赛</button><button class="${cur.div === 2 ? "on" : ""}" data-lg="${top.down}">二级联赛</button></div>` : "";
+  const tabs = [["table", "排名"], ["res", "结果"], ["g", "进球"], ["a", "助攻"], ["rt", "评分"], ["kp", "关键传球"], ["pp", "传球%"], ["tc", "抢断"], ["cup", "洲际杯"]].map(([k, n]) => `<button class="${k === tab ? "on" : ""}" data-tab="${k}">${n}</button>`).join("");
+  let body;
+  const pl = (p) => `<a class="pl" data-pid="${p.id}">${esc(p.n)}</a>`;
+  if (tab === "table") {
+    body = `<table class="tbl"><tr><th>#</th><th>俱乐部</th><th>场</th><th>胜</th><th>平</th><th>负</th><th>净胜</th><th>积分</th></tr>${sortedTable(lgId).map(([n, t], i) =>
+      `<tr class="${n === S.pro.club ? "me" : n === W.p.rv.c ? "rv" : ""} ${zoneCls(lgId, i)}"><td>${i + 1}</td><td><a class="pl" data-club="${esc(n)}">${crestHTML(n, 14)} ${esc(n)}</a></td><td>${t.p}</td><td>${t.w}</td><td>${t.d}</td><td>${t.l}</td><td>${t.gf - t.ga}</td><td><b>${t.pts}</b></td></tr>`).join("")}</table>`;
+    body += zoneLegend(lgId);
+  } else if (tab === "res") {
+    const rs = S.lgs[lgId].res.slice(-5);
+    body = rs.length ? rs.map((x) => `<div class="rep"><div>${crestHTML(x.h, 16)} <b>${esc(x.h)}</b> <em>${x.hg}:${x.ag}</em> <b>${esc(x.a)}</b> ${crestHTML(x.a, 16)}</div><small>${x.g.map((g) => `${g[0]}' ${esc(g[2])}${g[3] ? ` (${esc(g[3])})` : ""}`).join(" · ") || "无进球"}${x.mom ? ` · ⭐ ${esc(x.mom[0])} ${x.mom[1]}` : ""}${(x.rc || []).map((c) => ` · ${c[2] === "inj" ? "🚑" : "🟥"} ${esc(c[1])} ${c[0]}'`).join("")}${x.ts ? `<br/>控球 ${x.ts[0]}:${100 - x.ts[0]} · 射门 ${x.ts[1]}(${x.ts[2]}):${x.ts[4]}(${x.ts[5]}) · xG ${x.ts[3]}:${x.ts[6]} · 传球 ${x.ts[7]}%:${x.ts[8]}%` : ""}</small></div>`).join("") : "<p>还没有比赛。</p>";
+  } else if (tab === "cup") {
+    body = Object.entries(S.cups).map(([k, c]) => `<div class="ss-card"><h4>${CUPS[k].emoji} ${CUPS[k].name}</h4><div class="small">参赛：${c.teams.map(esc).join(", ")}</div>${c.log.map((l) => `<div class="small">${esc(l)}</div>`).join("") || `<div class="small">第${CUPS[k].at[0]}轮后开始</div>`}${c.winner ? `<div>🏆 <b>${esc(c.winner)}</b></div>` : c.alive.length > 1 ? `<div class="small">仍在：${c.alive.map(esc).join(", ")}</div>` : ""}</div>`).join("");
+  } else {
+    const list = topBy(lgId, tab, 15);
+    const extra = { kp: ["关键传球", (p) => p.s.kp || 0], pp: ["传球%", (p) => passPct(p.s) + "%"], tc: ["抢断", (p) => `${p.s.tc || 0}/${p.s.ta || 0}`] }[tab];
+    body = list.length ? `<table class="tbl"><tr><th>#</th><th>球员</th><th>俱乐部</th><th>场</th><th>⚽</th><th>🅰️</th>${extra ? `<th>${extra[0]}</th>` : ""}<th>评分</th></tr>${list.map((p, i) =>
+      `<tr class="${p.id === "me" ? "me" : p.id === "rv" ? "rv" : ""}"><td>${i + 1}</td><td>${NATIONS[p.nat].flag}${pl(p)}${p.id === "rv" ? "⚔️" : ""}</td><td>${esc(shortName(p.c))}</td><td>${p.s.ap}</td><td>${p.s.g}</td><td>${p.s.a}</td>${extra ? `<td><b>${extra[1](p)}</b></td>` : ""}<td>${pAvg(p).toFixed(2)}</td></tr>`).join("")}</table>` : "<p>还没有记录。</p>";
+  }
+  const p = modal({ title: "🏆 世界足球", wide: true, html: `${divBtns}<div class="seg wrap lg-seg">${lgBtns}</div><div class="seg wrap lg-seg">${tabs}</div><div class="lg-body">${body}</div>`, buttons: [{ label: "关闭", value: 1, cls: "btn-primary" }] });
+  setTimeout(() => {
+    document.querySelectorAll("#modal [data-lg]").forEach((b) => b.onclick = () => openLeague(+b.dataset.lg, tab));
+    document.querySelectorAll("#modal [data-tab]").forEach((b) => b.onclick = () => openLeague(lgId, b.dataset.tab));
+    bindPlayerLinks($("modal"));
+    document.querySelectorAll("#modal [data-club]").forEach((a) => a.onclick = () => { $("modal").hidden = true; openSquad(a.dataset.club); });
+  }, 0);
+  return p;
+}
+/* 준비 끝 상자: 지난 행동 결과를 항목별 칸으로 (항목 중간에서 줄이 안 끊기게) */
+function readyChips(txt, cond) {
+  const items = String(txt || "").split(" · ").map((x) => x.trim()).filter(Boolean);
+  items.push(`🩹 ${T("状态", "Condition")} ${Math.round(cond)}`);
+  return `<div class="rd-chips">${items.map((x) => `<span>${x}</span>`).join("")}</div>`;
+}
+function openSquad(club = S.pro.club) {
+  const order = ["gk", "df", "mf", "wg", "fw"];
+  const ps = clubPlayers(club).sort((a, b) => order.indexOf(a.r) - order.indexOf(b.r) || pOvr(b) - pOvr(a));
+  const xi = bestXI(ps, false, formOf(club));
+  const race = club === S.pro.club ? spotRace(club) : null;
+  modal({
+    title: `${crestHTML(club, 30)} ${esc(club)}`, wide: true,
+    html: `<p class="small coach">${coachLine(club)} · <span class="nw">💰 ${T("俱乐部资金", "Club funds")} ${fmtFund(clubFund(club))}</span></p>${formationHTML(club, xi)}${race ? `<p class="small">${race.slots ? `${ROLE_KO[S.pos]} ${race.slots}个位置` : `⚠️ ${race.form}阵型没有${ROLE_KO[S.pos]} 位置`} · 首发可能性 <b>${Math.round(race.p * 100)}%</b>${race.kth ? ` · 要超越的对手 <b>${esc(race.kth.n)} ${Math.round(pOvr(race.kth))}</b>` : ""}</p>` : `<p class="small">${LEAGUES[W.c[club].l].flag} ${LEAGUES[W.c[club].l].name} ${rankOf(club)}名</p>`}
+      <div class="tbl-x"><table class="tbl"><tr><th>位置</th><th>球员</th><th>年龄</th><th>能力</th><th>场</th><th>⚽</th><th>🅰️</th><th>评分</th></tr>${ps.map((p) =>
+        `<tr class="${p.id === "me" ? "me" : p.id === "rv" ? "rv" : ""}"><td>${ROLE_KO[p.r]}${xi.includes(p) ? (xi.roles[xi.indexOf(p)] !== p.r ? `→${ROLE_KO[xi.roles[xi.indexOf(p)]]}` : subOk(p) ? `<small>·${SUB_SHORT[p.sr]}</small>` : "") : " <small>替补</small>"}</td><td><small>${p.id === "me" ? S.look.number : p.id === "rv" ? S.rival.look.number : p.no || ""}</small> ${NATIONS[p.nat].flag}<a class="pl" data-pid="${p.id}">${esc(p.n)}</a>${p.inj > 0 ? " 🚑" : ""}</td><td>${ageOf(p)}</td><td><b>${Math.round(pOvr(p))}</b></td><td>${p.s.ap}</td><td>${p.s.g}</td><td>${p.s.a}</td><td>${p.s.ap ? pAvg(p).toFixed(1) : "-"}</td></tr>`).join("")}</table></div>`,
+    buttons: [{ label: "关闭", value: 1, cls: "btn-primary" }],
+  });
+  setTimeout(() => bindPlayerLinks($("modal")), 0);
+}
+function openPlayer(id) {
+  const p = W.p[id]; if (!p) return;
+  const st = sOf(p);
+  const hist = [...(p.h || []).map(hObj), ...((p.s.ap || p.cs.ap) && !(p.h || []).some((x) => x[0] === S.pro.season) ? [{ y: S.pro.season, c: p.c, ap: p.s.ap + p.cs.ap, g: p.s.g + p.cs.g, a: p.s.a + p.cs.a, r: Math.round(pAvg(p) * 100) / 100, now: true }] : [])];
+  if (id === "me") return openCareer();
+  $("modal").hidden = true;
+  modal({
+    title: `${NATIONS[p.nat].flag} ${esc(p.n)}${id === "rv" ? " ⚔️" : ""}`, wide: true,
+    html: `<p class="small">${ROLE_KO[p.r]} · ${ageOf(p)}岁 · ${NATIONS[p.nat].name} · ${p.c ? `<a class="pl" data-club="${esc(p.c)}">${crestHTML(p.c, 14)} ${esc(p.c)}</a>` : "自由球员"} · 综合 <b>${Math.round(pOvr(p))}</b> · 市场价值 <b>${fmtMV(marketValue(p))}</b>${p.inj > 0 ? ` · 🚑 伤停 ${p.inj}场` : ""}</p>
+      <div class="roll">${STATS.map((s) => { const t5 = id === "rv" ? S.rival.talent[s.key] === 5 : (aiEnsure(p), aiTal(p, STAT_KEYS.indexOf(s.key)) === 5); return `<div><span>${s.emoji} ${s.name}</span><b class="${st[s.key] > 99 ? "over" : ""}">${Math.round(st[s.key])}</b><i class="${t5 ? "t5" : ""}">${id === "rv" ? talentStr(s.key, S.rival.talent[s.key], trOf(s.key, S.rival)) : aiTalentStr(p, s.key)}</i></div>`; }).join("")}</div>
+      ${p.s.ap ? `<p class="label">本赛季${roleName(p)} 核心贡献</p>${contribHTML(p)}<p class="label">本赛季详情</p>${seasonStatHTML(p.s, p.r)}` : ""}
+      <table class="tbl"><tr><th>赛季</th><th>俱乐部</th><th>场</th><th>⚽</th><th>🅰️</th><th>传球%</th><th>关键传球</th><th>评分</th></tr>${hist.slice().reverse().map((h) => `<tr><td>${h.y}${h.now ? "*" : ""}</td><td>${esc(shortName(h.c))}</td><td>${h.ap}</td><td>${h.g}</td><td>${h.a}</td><td>${h.now ? passPct(p.s) : h.pp ?? "-"}</td><td>${h.now ? p.s.kp || 0 : h.kp ?? "-"}</td><td>${h.r ? h.r.toFixed(2) : "-"}</td></tr>`).join("")}</table>
+      <p class="small">生涯 ⚽ ${hist.reduce((s, h) => s + h.g, 0)} · 🅰️ ${hist.reduce((s, h) => s + h.a, 0)} (自记录保存以来)</p>`,
+    buttons: [{ label: "关闭", value: 1, cls: "btn-primary" }],
+  });
+  setTimeout(() => document.querySelectorAll("#modal [data-club]").forEach((a) => a.onclick = () => { $("modal").hidden = true; openSquad(a.dataset.club); }), 0);
+}
+function openNews() {
+  modal({ title: "📰 足球快讯", wide: true, html: `<div class="news-list">${(S.news || []).map((n) => `<div><small>${n.t}</small> ${esc(n.m)}</div>`).join("") || "<p>暂时没有消息。</p>"}</div>`, buttons: [{ label: "关闭", value: 1, cls: "btn-primary" }] });
+}
+
+/* ---------- 은퇴 / 선수 카드 ---------- */
+/* 명예의 전당 점수: 난이도 배율 (쉬움 ×0.8, 보통 ×1, 어려움 ×1.2) */
+function hofTtl(e) { if (e && e.ttl) return e.ttl; let d = e && e.d; if (typeof d === "string") { try { d = JSON.parse(d); } catch { d = null; } } return (d && d.ttl) || ""; }
+function hofAdj(e) {
+  let d = e && e.d; if (typeof d === "string") { try { d = JSON.parse(d); } catch { d = null; } }
+  const raw = Number(e && e.score) || 0;
+  return d && d.adj ? Math.round(raw) : Math.round(raw * ((DIFF[e && e.diff] || DIFF.normal).mult || 1));
+}
+function careerScore() { return Math.round(careerScoreRaw() * (DF().mult || 1)); }
+function careerScoreRaw() {
+  const c = S.career, pf = POS_F[S.pos] || 1;
+  return Math.round(c.apps * .3 + (c.g + c.a * .8) * pf * .8 + c.mom * .5 + (c.awardScore || 0) + c.ballon * 60 + c.ballonTop3 * 20 + Math.max(0, c.peakOvr - 55) * 4 + c.peakTier * 15 + (c.caps || 0));
+}
+function gradeOf(sc) { let g = CAREER_GRADES[0][1]; for (const [t, n] of CAREER_GRADES) if (sc >= t) g = n; return g; }
+async function retire() {
+  const sc = careerScore(), grade = gradeOf(sc);
+  if (typeof track === "function") track("retire", { score: sc, seasons: S.career.seasons.length, age: S.age, ballon: S.career.ballon });
+  if (typeof achToast === "function") achToast({ retire: true });
+  S.phase = "retired"; S.pending = null;
+  const entry = { name: S.name, pos: S.pos, look: S.look, kit: S.pro.kit, grade, score: sc, peak: S.career.peakOvr, apps: S.career.apps, g: S.career.g, a: S.career.a,
+    ballon: S.career.ballon, trophies: S.career.trophies.length, rival: S.rival.name, h2h: { ...S.h2h }, date: new Date().toISOString().slice(0, 10), diff: S.diff || "normal", ttl: S.title && typeof titleName === "function" ? titleName(S.title) : "", d: hofDetailData() };
+  const hof = JSON.parse(localStorage.getItem(HOF_KEY) || "[]"); hof.push(entry); hof.sort((a, b) => b.score - a.score); localStorage.setItem(HOF_KEY, JSON.stringify(hof.slice(0, 30)));
+  if (typeof hofSubmit === "function") hofSubmit(entry).then((ok) => ok && toast("🌍 已入选世界名人堂！", 3000));
+  if (Sfx.fanfare) Sfx.fanfare();
+  save();
+  show("scr-end");
+  const rv = S.rival;
+  const cmp = S.career.g + S.career.a - (rv.career.g + rv.career.a);
+  $("end-body").innerHTML = `<div class="end-hero">${S.title && typeof titleName === "function" ? `<p class="ttl-end">${titleName(S.title)}</p>` : ""}<p>${esc(S.name)}, ${S.age}岁。${S.career.apps}场比赛的征程后，挂靴了。</p></div>
+    <canvas id="card" width="540" height="820"></canvas>
+    <div class="end-rv"><b>⚔️ 与宿敌的结局</b><p>${rivalEnding()}</p>
+      <div>生涯 我 ⚽${S.career.g} 🅰️${S.career.a} 🏅${S.career.ballon} · ${esc(rv.name)} ⚽${rv.career.g} 🅰️${rv.career.a} 🏅${rv.career.ballon}</div>
+      <div>交手 ${S.h2h.w}胜 ${S.h2h.d}平 ${S.h2h.l}负 · ${cmp > 0 ? "进球+助攻我领先" : cmp < 0 ? "进球+助攻宿敌领先" : "进球+助攻持平"}</div></div>
+    <div class="end-list"><b>🏆 生涯</b>${S.career.awards.slice(-12).map((t) => `<div>${t}</div>`).join("") || "<div>-</div>"}</div>`;
+  drawCard($("card"), entry);
+  $("b-share").onclick = shareCard;
+}
+function rivalEnding() {
+  const rel = S.rival.rel, n = esc(S.rival.name);
+  if (rel >= 40) return `退役仪式那天，${josa(n, "")} 捧着花束来了。“要不是你，我也走不到这一步。”两人笑了很久。`;
+  if (rel >= 10) return `${josa(n, "")} 在社交平台上留了一句：“致最强的对手，辛苦了。”这是一段以尊重收尾的宿敌关系。`;
+  if (rel > -10) return `与${josa(n, "")}的竞争一直胶着到最后。记者们记得两人是一个时代的两张面孔。`;
+  if (rel > -40) return `${josa(n, "")} 听到退役的消息回了一句“终于能轻松了”。两人到最后都在互相牵制。`;
+  return `最终没能与${josa(n, "")}和解。但球迷们记得两人的对决是联赛最强德比。`;
+}
+function drawCard(cv, e) {
+  const ctx = cv.getContext("2d"), W = 540, H = 820;
+  const top = e.peak >= 88 ? ["#3a2a00", "#f5c542"] : e.peak >= 78 ? ["#1d2d4a", "#9fc3ff"] : ["#132a1d", "#6ee7a0"];
+  const g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, top[0]); g.addColorStop(1, "#0b1210");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = top[1]; ctx.lineWidth = 6; ctx.strokeRect(14, 14, W - 28, H - 28);
+  ctx.fillStyle = top[1]; ctx.font = "bold 92px Jua, sans-serif"; ctx.textAlign = "left"; ctx.fillText(String(Math.round(e.peak)), 44, 130);
+  ctx.font = "bold 34px Jua, sans-serif"; ctx.fillText(POS[e.pos].short, 50, 175);
+  drawAvatar(ctx, W / 2 + 60, 60, 300, e.look, e.kit, { mood: "joy" });
+  ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.font = "bold 48px Jua, sans-serif"; ctx.fillText(e.name, W / 2, 420);
+  ctx.font = "24px Jua, sans-serif"; ctx.fillStyle = top[1]; ctx.fillText(e.grade, W / 2, 460);
+  ctx.strokeStyle = "rgba(255,255,255,.25)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(60, 490); ctx.lineTo(W - 60, 490); ctx.stroke();
+  ctx.font = "bold 26px Jua, sans-serif"; ctx.fillStyle = "#fff";
+  STATS.forEach((s, i) => {
+    const x = i < 3 ? 110 : 330, y = 535 + (i % 3) * 44;
+    ctx.textAlign = "left"; ctx.fillStyle = top[1]; ctx.fillText(String(Math.round(S.stats[s.key])), x, y);
+    ctx.fillStyle = "#e8efe9"; ctx.fillText(s.name, x + 60, y);
+  });
+  ctx.textAlign = "center"; ctx.font = "24px Jua, sans-serif"; ctx.fillStyle = "#e8efe9";
+  ctx.fillText(`${e.apps}场 · ⚽ ${e.g} · 🅰️ ${e.a} · 🏆 ${e.trophies} · 🏅 ${e.ballon}`, W / 2, 690);
+  ctx.fillStyle = "#ff9a9a"; ctx.fillText(`⚔️ vs ${e.rival}  ${e.h2h.w}胜 ${e.h2h.d}平 ${e.h2h.l}负`, W / 2, 730);
+  ctx.fillStyle = "rgba(255,255,255,.55)"; ctx.font = "18px Jua, sans-serif"; ctx.fillText("边锋2：宿敌", W / 2, 785);
+}
+async function shareCard() {
+  const cv = $("card");
+  const blob = await new Promise((r) => cv.toBlob(r, "image/png"));
+  const file = new File([blob], "the-winger-card.png", { type: "image/png" });
+  const text = `⚽ ${S.name} 生涯结束！ ${gradeOf(careerScore())} · ⚽${S.career.g} 🅰️${S.career.a} 🏅金球奖 ${S.career.ballon}次\n#边锋2 ${location.href}`;
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text }); return; }
+  } catch {}
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "the-winger-card.png"; a.click();
+  try { await navigator.clipboard.writeText(text); toast("已保存卡片并复制了结果文案"); } catch { toast("已保存卡片"); }
+}
+
+/* ---------- 모달들 ---------- */
+function openRival() {
+  const rv = S.rival, t = RIVAL_TYPES.find((x) => x.id === rv.type);
+  const rows = STATS.map((s) => {
+    const a = Math.round(S.stats[s.key]), b = Math.round(rv.stats[s.key]);
+    return `<div class="cmp-row"><b class="${a > b ? "up" : ""}">${a}</b><span>${s.emoji} ${s.name}</span><b class="${b > a ? "dn" : ""}">${b}</b></div>`;
+  }).join("");
+  modal({
+    title: `⚔️ ${esc(rv.name)}`, wide: true,
+    html: `<div class="rv-modal"><div id="rvm-av"></div><div><b>${t.mood} ${t.name}</b><br/>${ORIGINS[rv.origin].flag} ${ORIGINS[rv.origin].name} · ${POS[rv.pos].name} · ${rv.age}岁<br/>${rv.club ? `${LEAGUES[rv.league].flag} ${esc(rv.club)}` : ORIGINS[rv.origin].team}<br/>关系 ${relLabel(rv.rel)} (${rv.rel})</div></div>
+      <div class="cmp-head"><span>我</span><span>能力值</span><span>宿敌</span></div>${rows}
+      <div class="cmp-row tot"><b>${OVR()}</b><span>综合</span><b>${ROVR()}</b></div>
+      <p class="small">交手 ${S.h2h.w}胜 ${S.h2h.d}平 ${S.h2h.l}负${rv.career.g || rv.career.a ? ` · 宿敌生涯 ⚽${rv.career.g} 🅰️${rv.career.a}` : ""}${rv.career.ballon ? ` · 🏅${rv.career.ballon}` : ""}</p>
+      <p class="small">💡 关系会因事件选择而改变。关系好的话会收到一起训练的邀请，退役仪式的结局也会不同。</p>`,
+    buttons: [{ label: "关闭", value: 1, cls: "btn-primary" }],
+  });
+  setTimeout(() => { const el = $("rvm-av"); if (el) el.appendChild(avatarCanvas(rv.look, rivalKit(), 80, { mood: "smug" })); }, 0);
+}
+/* 수비 기록 합계 (시즌 기록에 있는 것만. 옛 시즌은 태클만 있을 수 있어요) */
+function defTotals(seasons) {
+  const t = { tc: 0, ic: 0, cl: 0, cs: 0, sv: 0, n: 0 };
+  for (const s of seasons || []) { if (s.ic != null) t.n++; t.tc += s.tc || 0; t.ic += s.ic || 0; t.cl += s.cl || 0; t.cs += s.cs || 0; t.sv += s.sv || 0; }
+  return t;
+}
+function openCareer() {
+  const c = S.career, isDef = S.pos === "df" || S.pos === "gk", DT = defTotals(c.seasons);
+  const yRows = S.youth.apps ? `<p class="small">青训 ${S.youth.apps}场 ⚽${S.youth.g} 🅰️${S.youth.a} · 夺冠 ${S.youth.trophies}次 · 平均 ${avg(S.youth.ratings).toFixed(2)}</p>` : "";
+  const rows = c.seasons.map((s) => `<tr><td>${s.season}</td><td>${esc(shortName(s.club))}</td><td>${s.rank}</td><td>${s.apps}</td><td>${s.g}</td><td>${s.a}</td>${isDef ? `<td>${s.tc ?? "-"}</td><td>${s.ic ?? "-"}</td><td>${S.pos === "gk" ? (s.sv ?? "-") : (s.cs ?? "-")}</td>` : `<td>${s.pp ?? "-"}</td><td>${s.kp ?? "-"}</td>`}<td>${s.avg ? s.avg.toFixed(2) : "-"}</td><td>${s.ballon}</td></tr>`).join("");
+  modal({
+    title: "📊 生涯", wide: true,
+    html: `${yRows}${rows ? `<table class="tbl"><tr><th>赛季</th><th>俱乐部</th><th>排名</th><th>场</th><th>⚽</th><th>🅰️</th>${isDef ? `<th>${T("抢断", "Tkl")}</th><th>${T("拦截", "Int")}</th><th>${S.pos === "gk" ? T("扑救", "Saves") : T("零封", "CS")}</th>` : `<th>传球%</th><th>关键传球</th>`}<th>评分</th><th>金球</th></tr>${rows}</table>` : "<p>还没有职业记录。</p>"}
+      ${S.phase === "pro" && W && W.p.me.s.ap ? `<p class="label">本赛季详情 (联赛)</p>${seasonStatHTML(W.p.me.s)}` : ""}
+      <p class="label">生涯数据 (截至上赛季)</p>
+      <div class="mystats"><span><b>${c.apps}</b><small>场次</small></span><span><b>${c.g}</b><small>⚽ 进球</small></span><span><b>${c.a}</b><small>🅰️ 助攻</small></span><span><b>${c.mom}</b><small>⭐ MOM</small></span>${isDef ? `<span><b>${DT.tc}</b><small>${T("🛡️ 抢断", "🛡️ Tackles")}</small></span><span><b>${DT.ic}</b><small>${T("✂️ 拦截", "✂️ Interceptions")}</small></span><span><b>${S.pos === "gk" ? DT.sv : DT.cs}</b><small>${S.pos === "gk" ? T("🧤 扑救", "🧤 Saves") : T("🧱 零封", "🧱 Clean sheets")}</small></span>` : ""}<span><b>${c.caps || 0}</b><small>🇰🇷 国家队比赛 · ${(c.ig || 0) + (c.wcG || 0)}球</small></span><span><b class="fm">${fameGrade(S.fame).name}</b><small>名气</small></span></div>
+      ${c.wc && c.wc.length ? `<div class="car-wc">${c.wc.map((w) => `<span>🌍 ${esc(w)}</span>`).join("")}</div>` : ""}
+      ${c.awards.length ? `<p class="label">冠军与奖项</p><div class="aw-list">${c.awards.map((a) => `<span>${a}</span>`).join("")}</div>` : ""}
+      ${S.phase === "pro" ? `<div class="car-score"><span>当前生涯分数${DF().mult !== 1 ? ` (难度 ${DF().name} ×${DF().mult})` : ""}</span><b>${careerScore()}</b><em>${gradeOf(careerScore())}</em></div>` : ""}`,
+    buttons: [{ label: "关闭", value: 1, cls: "btn-primary" }],
+  });
+}
+/* 능력치 줄을 누르면: 숙련도와 재능 설명 */
+function openMast(k) {
+  const s = STATS.find((x) => x.key === k), have = (S.mast && S.mast[k]) || 0, need = mastNeed(k), star = S.talent[k], tr = trOf(k);
+  const next = star < 5 ? `天赋 ★${star + 1}` : TRANS_NAME[tr + 1];
+  const tlBtn = S.shopOpen && typeof openTalentLab === "function" && tlOk(k) ? [{ label: T("🧬 天赋开发计划", "🧬 Talent development"), value: "tl", cls: "btn-ghost" }] : [];
+  const goTl = (v) => { if (v === "tl") openTalentLab(k); };
+  if (star >= 5) return modal({ emoji: s.emoji, title: T(`${s.name}超越`, `${s.name} breakthrough`),
+    html: `<ul class="tip-list"><li>${T("当前天赋", "Talent")} <b>${talentStr(k)}</b>, ${T("能力值", "stat")} <b>${Math.round(S.stats[k])}</b> / ${T("最大", "max")} <b>${statCap(k)}</b></li>
+      ${tr < 3 ? `<li>${T(`🌌 超越进度 <b>${Math.round(tgOf(k))}%</b> · 下次挑战成功率 <b>${transChance(k)}%</b>`, `🌌 Gauge <b>${Math.round(tgOf(k))}%</b> · next try <b>${transChance(k)}%</b>`)}</li>
+      <li>${T(`天赋★5达到最大值后，训练会变成<b>超越挑战</b>。成功率 = 基础 ${TR_BASE[tr]}% + 天赋★ ${star}% + 进度 × 0.1。每次失败进度都会增加，满了之后下一次挑战<b>必定成功</b>(最多${TR_PITY[tr] + 1}次)。`, `With talent ★5 at max, training becomes a <b>breakthrough try</b>. Chance = base ${TR_BASE[tr]}% + talent ★ ${star}% + gauge × 0.1. Each fail fills the gauge; when full the next try <b>always succeeds</b> (at most ${TR_PITY[tr] + 1} tries).`)}</li>
+      <li>${T("成功后超越阶段 +1，最大值 +2，能力值 +1~2。疲劳为普通训练的一半。MOM、海外集训、天赋开发计划也能增加进度。", "Success: +1 tier, max +2, stat +1~2. Half the usual fatigue. MOM, training camps and the talent program also fill the gauge.")}</li>
+      <li>${T(`🔥 选择<b>冒险挑战</b>后成功率翻倍(现在 ${boldCh(transChance(k))}%)，但失败的话能力值会下降1，需要通过训练重新补满最大值。进度的增加不变。挑战方式可在训练按钮上方切换。`, `🔥 A <b>bold try</b> doubles the odds (now ${boldCh(transChance(k))}%), but a fail drops the stat by 1, so you must train it back to max first. The gauge still fills. Switch modes above the training buttons.`)}</li>`
+      : `<li>${T("🎯 超越III完成！现在训练这项能力值是<b>感觉训练</b>。仅下一场比赛中该能力值按+5计算(疲劳减半)。", "🎯 Transcendence III complete! Training this stat is now <b>sharpness</b>: +5 to it for your next match only (half fatigue).")}</li>`}
+      <li>${T("超越分为Ⅰ~Ⅲ，每个阶段最大值+2，最高到105，年龄增长带来的下降幅度也会减小。宿敌和世界上所有球员适用同样的概率规则。", "Tiers I-III raise the max by 2 each (up to 105) and slow aging decline. Your rival and every player use the same odds.")}</li></ul>`,
+    buttons: [...tlBtn, { label: T("关闭", "Close"), value: 1, cls: "btn-primary" }] }).then(goTl);
+  modal({ emoji: s.emoji, title: `${s.name}熟练度`,
+    html: `<ul class="tip-list"><li>当前天赋 <b>${talentStr(k)}</b>，能力值 <b>${Math.round(S.stats[k])}</b> / 最大 <b>${statCap(k)}</b></li>
+      <li>熟练度 <b>${need ? `${have} / ${need}` : "完成"}</b>${need ? ` · 满后 <b>${next}</b>` : ""}</li>
+      <li>训练这项能力值会累积熟练度。天赋★5且达到最大值(99)时，训练会变成🌌超越挑战。★5之前达到最大值，则是熟练度翻倍累积的觉醒训练。MOM、海外集训、天赋开发计划也能提升。</li>
+      <li>天赋★越高，训练提升的幅度越大，达到最大值时超越成功率也越高。超越(Ⅰ~Ⅲ)每个阶段将最大值提高2，最高到105。</li></ul>`,
+    buttons: [...tlBtn, { label: "关闭", value: 1, cls: "btn-primary" }] }).then(goTl);
+}
+function shortName(n) { return n.length > 12 ? n.slice(0, 12) + "…" : n; }
+function fixDupSeasons() {
+  if (S.dupFix === 1 || S.phase !== "pro" && S.phase !== "retired") return;
+  const c = S.career, seen = new Set(), keep = [];
+  for (const s of c.seasons || []) {
+    if (seen.has(s.season)) { c.apps -= (s.apps || 0) + ((s.cup && s.cup.ap) || 0); c.g -= (s.g || 0) + ((s.cup && s.cup.g) || 0); c.a -= (s.a || 0) + ((s.cup && s.cup.a) || 0); continue; }
+    seen.add(s.season); keep.push(s);
+  }
+  const removed = (c.seasons || []).length - keep.length;
+  c.seasons = keep; c.apps = Math.max(0, c.apps); c.g = Math.max(0, c.g); c.a = Math.max(0, c.a);
+  if (W && W.p) for (const p of Object.values(W.p)) {
+    if (!p.h || !p.h.length) continue;
+    const ss = new Set(), hk = [];
+    for (const e of p.h) { const o = hObj(e); if (ss.has(o.y)) { if (p.id === "rv") { S.rival.career.g = Math.max(0, S.rival.career.g - (o.g || 0)); S.rival.career.a = Math.max(0, S.rival.career.a - (o.a || 0)); } continue; } ss.add(o.y); hk.push(e); }
+    p.h = hk;
+  }
+  if (removed) addLog(`🧹 已清理重复记录的赛季，共 ${removed}个`);
+  S.dupFix = 1;
+}
+function migrateLife() {
+  S.gear = S.gear || {};
+  for (const it of SHOP2) if (S.gear[it.id] == null) S.gear[it.id] = 0;
+  if (S.flags.agent && !S.gear.agent) S.gear.agent = 1;
+  if (S.trust == null) S.trust = 50;
+  S.mast = S.mast || {}; S.trans = S.trans || {};
+  S.rival.mast = S.rival.mast || {}; S.rival.trans = S.rival.trans || {};
+  // 결산이 이미 끝난 시즌인데 "결산 대기"로 저장돼 있으면 표시해 둬요 (다시 결산하지 않게)
+  if (S.phase === "pro" && S.pro && S.ssDone == null) { const last = S.career.seasons[S.career.seasons.length - 1]; if (S.pending === "season" && last && last.season === S.pro.season) { S.ssDone = S.pro.season; if (S.age > last.age) S.osDone = S.pro.season; } }
+  // v2.2: ★5 뒤(또는 최대치에서) 쌓아 둔 숙련은 같은 비율만큼 초월 게이지로 옮겨요
+  if (S.trV !== 1) {
+    for (const E of [S, S.rival]) for (const k of STAT_KEYS) {
+      const m = (E.mast && E.mast[k]) || 0, tr = trOf(k, E);
+      if (!m || tr >= 3) continue;
+      if (E.talent[k] >= 5) { addTg(k, Math.min(95, m / [30, 40, 50][tr] * 100), E); E.mast[k] = 0; }
+      else if (atCapOf(k, E)) { addTg(k, Math.min(95, m / MAST_NEED[E.talent[k]] * 100), E); E.mast[k] = 0; }
+    }
+    S.trV = 1;
+  }
+}
+function openHelp() {
+  modal({
+    title: "❓ 帮助", wide: true,
+    html: `<div class="help">
+      <p><b>🏋️ 训练与状态</b><br/>训练会提升能力值，降低状态。状态低于50时效率下降，会让状态降到30以下的训练有受伤风险。按钮上会显示风险度。</p>
+      <p><b>👔 教练信任 · ✍️ 合同</b><br/>教练信任会随比赛评分和选择起伏，并影响首发竞争。更换教练或转会后需要重新积累。职业合同有期限、出场费和解约金，合同期内转会需要俱乐部同意。合同到期后可以续约或自由转会。</p>
+      <p><b>📡 刚刚发生的事</b><br/>帽子戏法、连败、换帅、进入决赛、宿敌受伤、入选国家队等真实比赛和世界中发生的事，会衔接成下一回合的事件。</p>
+      <p><b>🛍️ 商店 · ⭐ 名气等级</b><br/>装备永久有效，私人团队每个赛季收取维持费，消耗品立即使用。公益捐赠可提升名气。名气分为无名 → 潜力新星 → … → 足球偶像等级。等级越高期待也越高，表现不佳或球队落败会扣名气。高于联赛水平的等级更难维持。</p>
+      <p><b>🎉 狂热时间 · 📢 公告 · 🏛️ 世界名人堂</b><br/>运营活动期间，屏幕上方会出现狂热横幅，附带训练、熟练度、名气和出场费加成。公告可在标题画面和📢按钮查看。退役后，你的生涯会进入世界名人堂排名。</p>
+      <p><b>🏆 青训赛事</b><br/>8支球队分成2个小组进行单循环，小组前两名进入四强，再争夺决赛。小组赛、四强、决赛中都有可能遇到宿敌的球队。</p>
+      <p><b>☁️ 存档</b><br/>每场比赛结果都会立即保存，并自动云备份。在⚙️ → ☁️中可用8位换机码在其他设备继续，或绑定谷歌账号。</p>
+      <p><b>⭐ 天赋 · 🧬 觉醒 · 🌌 超越</b><br/>每颗星训练成长+15%(★1 0.85倍 ~ ★5 1.45倍)。能力值条下方的紫色条是熟练度。通过训练(🔥增益训练为2倍)、MOM、海外集训、天赋开发计划累积，满了星级+1。天赋★5且能力值达到最大值(99)时，训练会变成🌌超越挑战：按概率获得超越Ⅰ~Ⅲ(最大值每次+2，最高到105)，失败越多天蓝色进度越满、成功率越高，满了则必定成功。超越Ⅲ之后可进行🎯感觉训练(仅下一场比赛+5)。宿敌和世界上所有球员也按同样规则升星、超越(可在球员档案中查看)。</p>
+      <p><b>⚔️ 宿敌</b><br/>宿敌每个月也会成长。你们会在赛事决赛、联赛交锋、最佳射手、金球奖上不断碰撞。事件选择会改变关系，结局也会不同。</p>
+      <p><b>🔥 关键时刻小游戏</b><br/>比赛中出现有你参与的机会时，由你亲自解决。不同位置常出现的类型不同。</p>
+      <ul>
+        <li><b>⚽ 射门</b> (前锋·边锋)：在9格中选择远离门将站位的一侧，并在绿色区域停住力量条。太强会打飞过横梁，太弱会被扑出。</li>
+        <li><b>🏃 1对1突破</b> (边锋·前锋)：防守者重心偏向一侧的瞬间(红色箭头)，向另一侧突破。</li>
+        <li><b>🎯 直塞传球</b> (中场)：三名前插的队友中，在越过越位线之前点击没有盯防的队友。</li>
+        <li><b>🛡️ 抢断</b> (后卫·中场)：对手把球踢远的瞬间(绿色)出脚抢断！出脚太早会犯规吃黄牌。</li>
+        <li><b>🥅 点球 · 点球大战</b>：队内射门最好的人就是主罚者。杯赛和决赛打平会进入点球大战。</li>
+      </ul>
+      <p>能力值越高，判定区间越宽，进度条越慢。开启🤖自动后，会按与AI球员相同的概率计算。</p>
+      <p><b>🌍 足球世界</b><br/>6个国家(韩国、日本、荷兰、葡萄牙、西班牙、英格兰)一级、二级共12个联赛，120家俱乐部的1,920名球员每轮都真实比赛。赛季结束后，一级联赛最后2名与二级联赛前2名互换位置。所有比赛使用同一套引擎：中场争夺产生机会，由射手、传球手、后卫、门将的真实能力值决定结果。球员会变老、成长、转会、退役。</p>
+      <p><b>📅 职业</b><br/>每个赛季${ROUNDS}轮(主客场)。要比同位置队友表现更好才能首发。联赛名次靠前可参加下赛季洲际杯(冠军杯·亚洲冠军杯)，每4个赛季一届世界杯。31岁起可以退役，36岁赛季是最后一个赛季。</p>
+      <p><b>🎚️ 难度</b><br/>简单、普通、困难会影响成长速度、受伤、宿敌的强硬程度、转会报价和射门小游戏难度。</p></div>`,
+    buttons: [{ label: "关闭", value: 1, cls: "btn-primary" }],
+  });
+}
+/* 명예의 전당 상세 — 은퇴할 때 커리어를 짧게 묶어 둬요 (세계 랭킹에도 같이 올라가요, 6000자 안) */
+function hofDetailData() {
+  const c = S.career, cut = (x, n) => String(x == null ? "" : x).slice(0, n);
+  const d = {
+    adj: 1, ttl: S.title && typeof titleName === "function" ? titleName(S.title) : "", ag: S.age, org: S.origin, mom: c.mom | 0, caps: c.caps | 0, ig: ((c.ig || 0) + (c.wcG || 0)) | 0, fame: cut(fameGrade(S.fame).name, 16),
+    y: S.youth ? [S.youth.apps | 0, S.youth.g | 0, S.youth.a | 0, S.youth.trophies | 0] : null,
+    s: c.seasons.slice(-25).map((s) => [s.season | 0, cut(s.club, 16), s.league | 0, s.rank | 0, s.apps | 0, s.g | 0, s.a | 0, Math.round((s.avg || 0) * 100), s.ballon | 0, s.tc | 0, s.ic | 0, s.cs | 0, s.sv | 0]),
+    tr: c.trophies.slice(-20).map((t) => cut(t, 28)), aw: c.awards.slice(-20).map((t) => cut(t, 28)), wc: (c.wc || []).slice(0, 6).map((t) => cut(t, 20)),
+    rv: [S.h2h.w | 0, S.h2h.d | 0, S.h2h.l | 0], df: (() => { const t = defTotals(c.seasons); return [t.tc, t.ic, t.cl, t.cs, t.sv]; })(), rvs: S.rival.career ? [S.rival.career.g | 0, S.rival.career.a | 0, S.rival.career.ballon | 0] : null,
+  };
+  while (JSON.stringify(d).length > 5800 && (d.aw.length || d.s.length > 5)) { if (d.aw.length > 5) d.aw.shift(); else if (d.s.length > 5) d.s.shift(); else d.aw.shift(); }
+  return d;
+}
+function openHofDetail(e, rank) {
+  let d = e.d;
+  if (typeof d === "string") { try { d = JSON.parse(d); } catch { d = null; } }
+  if (!d || typeof d !== "object") d = null;
+  const N = (x) => Number.isFinite(+x) ? Math.round(+x) : 0, A = (x) => Array.isArray(x) ? x : [];
+  const h2h = e.h2h ? [e.h2h.w, e.h2h.d, e.h2h.l] : d && A(d.rv).length === 3 ? d.rv : null;
+  const org = (d && d.org) || e.origin;
+  const head = `<div class="hd-head"><div class="hav" id="hd-av"></div><div><b>${esc(e.name)}</b>${hofTtl(e) ? `<i class="ttl">${esc(hofTtl(e))}</i>` : ""}<small>${POS[e.pos] ? POS[e.pos].name : ""}${ORIGINS[org] ? " · " + ORIGINS[org].flag + " " + ORIGINS[org].name : ""}${d && d.ag ? ` · ${N(d.ag)}岁退役` : ""}</small><span>${esc(gradeOf(hofAdj(e)))}</span></div><em>${rank ? rank + "名<br/>" : ""}${hofAdj(e)}分</em></div>`;
+  const chips = [["场", N(e.apps)], ["⚽ 进球", N(e.g)], ["🅰️ 助攻", N(e.a)], ["最高能力值", N(e.peak)], ["🏆 夺冠", N(e.trophies)], ["🏅 金球奖", N(e.ballon)]];
+  if (d) chips.push(["⭐ MOM", N(d.mom)], [`国家队比赛 · ${N(d.ig)}球`, N(d.caps)]);
+  const isDef = e.pos === "df" || e.pos === "gk", dfT = d && A(d.df).length === 5 ? d.df : null;
+  if (isDef && dfT) chips.push([T("🛡️ 抢断", "🛡️ Tackles"), N(dfT[0])], [T("✂️ 拦截", "✂️ Interceptions"), N(dfT[1])], e.pos === "gk" ? [T("🧤 扑救", "🧤 Saves"), N(dfT[4])] : [T("🧱 零封", "🧱 Clean sheets"), N(dfT[3])]);
+  let html = head + `<div class="hd-chips">${chips.map(([k, v]) => `<div><b>${v}</b><small>${k}</small></div>`).join("")}</div>`;
+  if (d && A(d.s).length) {
+    html += `<p class="label">赛季记录</p><div class="hd-scroll"><table class="tbl"><tr><th>赛季</th><th>俱乐部</th><th>排名</th><th>场</th>${isDef && dfT ? `<th>${T("抢断", "Tkl")}</th><th>${T("拦截", "Int")}</th><th>${e.pos === "gk" ? T("扑救", "Sv") : T("零封", "CS")}</th>` : "<th>⚽</th><th>🅰️</th>"}<th>评分</th><th>金球</th></tr>${A(d.s).map((s) => { s = A(s); const lg = LEAGUES[N(s[2])]; return `<tr><td>${N(s[0])}</td><td>${lg ? lg.flag + " " : ""}${esc(shortName(String(s[1] || "")))}</td><td>${N(s[3]) || "-"}</td><td>${N(s[4])}</td>${isDef && dfT ? (s.length > 9 ? `<td>${N(s[9])}</td><td>${N(s[10])}</td><td>${N(e.pos === "gk" ? s[12] : s[11])}</td>` : "<td>-</td><td>-</td><td>-</td>") : `<td>${N(s[5])}</td><td>${N(s[6])}</td>`}<td>${s[7] ? (N(s[7]) / 100).toFixed(2) : "-"}</td><td>${N(s[8]) ? N(s[8]) + "名" : "-"}</td></tr>`; }).join("")}</table></div>`;
+  } else if (e.club) html += `<p class="small">最后效力：${esc(e.club)}</p>`;
+  if (isDef && !dfT) html += `<p class="small">${T("防守数据(抢断 · 拦截 · 零封)仅显示v2.4.2之后退役的球员", "Defensive stats (tackles, interceptions, clean sheets) show for players retired after v2.4.2")}</p>`;
+  const tr = d ? A(d.tr) : [], aw = d ? A(d.aw) : [], wc = d ? A(d.wc) : [];
+  if (tr.length || aw.length || wc.length) html += `<p class="label">冠军与奖项</p><div class="aw-list">${[...tr.map((t) => "🏆 " + esc(t)), ...wc.map((t) => "🌍 世界杯 " + esc(t)), ...aw.map((t) => esc(t))].map((a) => `<span>${a}</span>`).join("")}</div>`;
+  if (e.rival) html += `<p class="label">⚔️ 宿敌 ${esc(e.rival)}</p><p class="small">${h2h ? `交手 ${N(h2h[0])}胜 ${N(h2h[1])}平 ${N(h2h[2])}负` : ""}${d && A(d.rvs).length === 3 ? ` · 宿敌生涯 ⚽${N(d.rvs[0])} 🅰️${N(d.rvs[1])} 🏅${N(d.rvs[2])}` : ""}</p>`;
+  if (d && A(d.y).length === 4 && d.y[0]) html += `<p class="small">青训 ${N(d.y[0])}场 ⚽${N(d.y[1])} 🅰️${N(d.y[2])} · 夺冠 ${N(d.y[3])}次${d.fame ? " · " + esc(d.fame) : ""}</p>`;
+  if (e.date) html += `<p class="small">${esc(e.date)} 退役</p>`;
+  modal({ title: "🏛️ 名人堂", wide: true, html, buttons: [{ label: "关闭", value: 1, cls: "btn-primary" }] });
+  setTimeout(() => { const av = document.getElementById("hd-av"); if (av) { try { av.appendChild(e.look ? avatarCanvas(e.look, e.kit, 56) : avatarCanvas({ face: FACE_IDS.includes(e.face) ? e.face : FACE_IDS[0], skin: 0, hair: 0, hairColor: 0, number: 0 }, [/^#[0-9a-f]{3,8}$/i.test(e.kit0) ? e.kit0 : "#3b7fd6", "#ffffff"], 56)); } catch { av.textContent = "⚽"; } } }, 0);
+}
+function openHof(tab = "world") {
+  $("hof-tabs").innerHTML = `<button class="${tab === "world" ? "on" : ""}" data-ht="world">${T("🌍 世界排名", "🌍 World")}</button><button class="${tab === "week" ? "on" : ""}" data-ht="week">${T("📅 周排名", "📅 Weekly")}</button><button class="${tab === "mine" ? "on" : ""}" data-ht="mine">${T("📱 我的记录", "📱 Mine")}</button>`;
+  document.querySelectorAll("[data-ht]").forEach((b) => b.onclick = () => openHof(b.dataset.ht));
+  if ((tab === "world" || tab === "week") && typeof openHofWorld === "function") { show("scr-hof"); return openHofWorld(tab === "week" ? "week" : "all"); }
+  const hof = JSON.parse(localStorage.getItem(HOF_KEY) || "[]").map((e) => ({ ...e, sc: hofAdj(e) })).sort((a, b) => b.sc - a.sc);
+  $("hof-list").innerHTML = hof.length ? hof.map((e, i) => `<div class="hof-row"><span>${i + 1}</span><div class="hav" data-i="${i}"></div><div><b>${esc(e.name)} ${hofTtl(e) ? `<i class="ttl">${esc(hofTtl(e))}</i> ` : ""}<small>${POS[e.pos].short} · 最高 ${Math.round(e.peak)}${DIFF[e.diff] && e.diff !== "normal" ? ` · ${DIFF[e.diff].name}&nbsp;×${DIFF[e.diff].mult}` : ""}</small></b><span>${gradeOf(e.sc)}</span><small>⚽${e.g} 🅰️${e.a} 🏆${e.trophies} 🏅${e.ballon} · vs ${esc(e.rival)} ${e.h2h.w}-${e.h2h.d}-${e.h2h.l}</small></div><em>${e.sc}</em></div>`).join("") : `<p class="hint">还没有退役的球员。</p>`;
+  document.querySelectorAll("#hof-list .hav").forEach((d) => { const e = hof[+d.dataset.i]; d.appendChild(avatarCanvas(e.look, e.kit, 44)); const row = d.closest(".hof-row"); if (row) row.onclick = () => openHofDetail(e, +d.dataset.i + 1); });
+  show("scr-hof");
+}
+
+/* ---------- 이어하기 ---------- */
+async function resume() {
+  S = load();
+  if (!S) return initTitle();
+  applyMem(S.lgMem);
+  W = S.world || null;
+  if (!S.diff) S.diff = "normal";
+  // 옛 세이브는 비슷한 초상화를 골라 입혀요
+  if (!S.look.face) S.look.face = FACE_IDS[((S.look.hair || 0) * 3 + (S.look.skin || 0)) % FACE_IDS.length];
+  if (!S.rival.look.face) S.rival.look.face = FACE_IDS[((S.rival.look.hair || 0) * 3 + (S.rival.look.skin || 0) + 7) % FACE_IDS.length];
+  migrateLife();
+  if (S.phase === "pro") ensureWorld();
+  if (S.phase === "pro") { try { fixDupSeasons(); } catch (e) { console.warn("dupfix", e); } }
+  if (S.phase === "pro" && !S.contract && S.pro) S.contract = { club: S.pro.club, years: 2, sal: Math.round(LEAGUES[S.pro.league].pay * Math.pow(OVR() / 65, 2)), rel: Math.max(1, Math.round(marketValue(W.p.me) * 1.6)), since: S.pro.season };
+  if (S.phase === "pro") syncTrust();
+  show("scr-main"); renderMain();
+  if (!S.pending && typeof dailyCheck === "function") setTimeout(dailyCheck, 500);
+  if (S.pending === "tournament") { /* 메인의 '대회장으로' 버튼에서 시작 */ }
+  else if (S.pending === "match") { /* 메인의 '경기장으로' 버튼에서 시작 */ }
+  else if (S.pending === "cups") await roundTail();
+  else if (S.pending === "season") await seasonEnd();
+  else if (S.pending === "offers") await youthEnd();
+}
+
+/* ---------- 오류가 나도 멈춘 채로 두지 않아요 ---------- */
+/* 오류 내용을 짧게 보여주고(캡처로 알려 주실 수 있게), 통계에도 남겨요 */
+const errBrief = (x) => { const s = String((x && (x.stack || x.message)) || x || ""); const m = s.split("\n"); const at = (m.find((l) => /\.js/.test(l)) || "").replace(/^.*\/([^/]+\.js)[^:]*:(\d+):(\d+).*$/, "$1:$2"); return (m[0] || "").slice(0, 80) + (at ? " @" + at : ""); };
+/* 게임 코드가 아닌 오류는 거르기 (v2.9.0): 브라우저의 ResizeObserver 알림, 게임 파일이 아닌 곳(광고·확장 프로그램·다른 주소)에서 난 오류는
+ * 중복 누름 막기(busy)를 풀지 않고, 안내도 띄우지 않고, js_error로도 기록하지 않아요. 출처를 모르는 오류와 게임 파일 오류는 그대로 처리해요. */
+const GAME_JS = /\/(?:en\/)?(?:ads|data|avatar|match|sound|minigames|events|life|world|engine|game|cloud|online|nav|share|ach|en-patch)\.js$/;
+function errSrcKind(url) {   // "game" | "other" | "" (모름)
+  if (!url) return "";
+  try { const u = new URL(url, location.href); if (u.origin !== location.origin) return "other"; return GAME_JS.test(u.pathname) ? "game" : "other"; } catch { return ""; }
+}
+function errNoise(x, file) {
+  const msg = String((x && x.message) || x || "");
+  if (/ResizeObserver loop/i.test(msg)) return true;
+  const k = errSrcKind(file);
+  if (k) return k === "other";
+  // 파일 정보가 없으면 스택 맨 위 자리로 판단 (스택이 없으면 모름 → 기록)
+  const st = String((x && x.stack) || "");
+  const fr = st.split("\n").map((l) => (l.match(/((?:https?|blob|file|chrome-extension|moz-extension):\/\/[^\s)]+?)(?::\d+){1,2}\)?\s*$/) || [])[1]).filter(Boolean)[0];
+  return fr ? errSrcKind(fr.replace(/^blob:/, "")) === "other" || /^blob:|extension:/.test(fr) : false;
+}
+window.addEventListener("unhandledrejection", (e) => { if (errNoise(e.reason, "")) { console.warn("[已忽略的外部错误]", e.reason); return; } busy = false; console.error(e.reason); const b = errBrief(e.reason); if (typeof track === "function") track("js_error", { msg: b, ver: VERSION }); toast("⚠️ 出错了。刷新页面后可以继续。<br/><small>" + esc(b) + "</small>", 6000); });
+window.addEventListener("error", (e) => { if (errNoise(e.error || e.message, e.filename)) { console.warn("[已忽略的外部错误]", e.message); return; } busy = false; console.error(e.error || e.message); const b = errBrief(e.error || e.message); if (typeof track === "function") track("js_error", { msg: b, ver: VERSION }); });
+
+/* ---------- 시작 ---------- */
+preloadFaces();
+$("btn-new").onclick = async () => {
+  const sv = load();
+  if (sv && sv.phase !== "retired") {
+    const ok = await modal({ emoji: "⚠️", title: "要重新开始吗？", html: `<p>正在进行的 <b>${esc(sv.name)}</b> 的记录将会消失。</p>`, buttons: [{ label: "重新开始", value: true, cls: "btn-primary" }, { label: "取消", value: false }] });
+    if (!ok) return;
+  }
+  startCreate();
+};
+$("btn-continue").onclick = resume;
+$("btn-xfer").onclick = () => openCloud();
+/* 탭을 닫거나 앱을 내릴 때 마지막 저장본을 클라우드에 올려요 */
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && S && S.name) { clearTimeout(cloudTimer); cloudPut(); } });
+$("btn-hof").onclick = () => openHof();
+$("btn-notice").onclick = () => openNotices();
+$("btn-hof-back").onclick = initTitle;
+$("btn-create-home").onclick = initTitle;
+$("b-again").onclick = () => { localStorage.removeItem(SAVE_KEY); initTitle(); };
+initTitle();

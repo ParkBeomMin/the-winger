@@ -1,0 +1,191 @@
+/* 더 윙어 2 - 승부처 미니게임 (포지션별)
+ *  ⚽ 슈팅  : 골문 9칸 중 코스 고르고 → 파워 게이지 타이밍. 키퍼 위치를 보고 빈 쪽으로!
+ *  🎯 침투 패스 : 달려드는 동료 셋. 오프사이드 라인을 넘기 전, 마크 없는 동료를 탭
+ *  🏃 1:1 돌파 : 수비수 무게중심이 쏠린 순간 반대쪽으로 치고 나가기
+ *  🛡️ 태클  : 상대가 공을 길게 친 순간 태클. 너무 빠르면 파울!
+ *  🥅 페널티킥 : 코스 + 파워. 키퍼는 끝까지 기다렸다 몸을 날려요
+ * 모두 Promise로 { ok, out?, foul? } 를 돌려줘요. 능력치가 높을수록 판정 구간이 넓어요. */
+"use strict";
+
+const MG = (() => {
+  /* 화면 주사율(60·120Hz)과 상관없이 실제 흐른 시간만큼 움직여요 */
+  const ticker = () => { let last = performance.now(); return () => { const now = performance.now(), d = Math.min(.05, Math.max(0, (now - last) / 1000)); last = now; return d; }; };
+  function frame(host, title, hint, limit, onTimeout) {
+    host.innerHTML = `<div class="mg"><div class="mg-h"><b>${title}</b><span>${hint}</span></div><div class="mg-body"></div><div class="mg-timer"><i></i></div></div>`;
+    const body = host.querySelector(".mg-body"), bar = host.querySelector(".mg-timer i");
+    let left = limit, done = false;
+    const t = setInterval(() => {
+      left -= .05; bar.style.width = clamp(left / limit, 0, 1) * 100 + "%";
+      if (left <= 0 && !done) { done = true; clearInterval(t); onTimeout(); }
+    }, 50);
+    return { body, stop() { done = true; clearInterval(t); }, get done() { return done; } };
+  }
+  const finish = (fr, resolve, res, delay = 650) => { fr.stop(); (res.ok ? Sfx.good : Sfx.bad)(); setTimeout(() => resolve(res), delay); };
+
+  /* ---------- ⚽ 슈팅 / 🥅 페널티킥 ---------- */
+  function shot(host, o) {
+    // o: { sho, gk, smart(0~1 키퍼가 코스를 읽을 확률), pk }
+    return new Promise((resolve) => {
+      const pk = !!o.pk;
+      const fr = frame(host, pk ? "🥅 点球!" : "⚽ 射门机会!", pk ? "① 选好落点 ② 在绿色区域停住力量条" : "看门将位置 ① 点击空位 → ② 在绿色区域停住力量", pk ? 7 : 6,
+        () => finish(fr, resolve, { ok: false, out: "miss", why: "犹豫不决,错失了机会" }));
+      // 키퍼가 한쪽으로 살짝 치우쳐 서 있어요 (페널티킥은 가운데)
+      const lean = pk ? 1 : pick([0, 1, 1, 2]);
+      fr.body.innerHTML = `
+        <div class="mg-goal3">
+          ${[0, 1, 2, 3, 4, 5, 6, 7, 8].map((z) => `<button data-z="${z}"></button>`).join("")}
+          <div class="mg-gk" style="left:${16.6 + lean * 33.3}%">🧤</div>
+          <div class="mg-ball">⚽</div>
+        </div>
+        <div class="mg-power" hidden><i class="sweet"></i><i class="mk"></i><span>力量</span></div>
+        <button class="btn btn-primary mg-tap" hidden>射门!</button>`;
+      const goal = fr.body.querySelector(".mg-goal3"), gkEl = fr.body.querySelector(".mg-gk"), ball = fr.body.querySelector(".mg-ball");
+      const pw = fr.body.querySelector(".mg-power"), mk = pw.querySelector(".mk"), sweet = pw.querySelector(".sweet"), tap = fr.body.querySelector(".mg-tap");
+      const sw = clamp(14 + (o.sho - 50) / 3, 12, 32), sc = rand(55, 80);   // 초록 구간: 슈팅이 좋을수록 넓어요
+      sweet.style.left = (sc - sw / 2) + "%"; sweet.style.width = sw + "%";
+      let zone = null, raf = 0;
+      goal.querySelectorAll("[data-z]").forEach((b) => b.onclick = () => {
+        if (zone !== null || fr.done) return;
+        Sfx.tap(); zone = +b.dataset.z; b.classList.add("pick");
+        pw.hidden = false; tap.hidden = false;
+        let t = 0; const speed = (1.25 - clamp((o.sho - 50) / 120, 0, .45)) * .88, dt = ticker();
+        const loop = () => { t += dt() * speed; const q = (Math.sin(t * Math.PI * 1.6 - Math.PI / 2) * .5 + .5) * 100; mk.style.left = q + "%"; mk.dataset.q = q; raf = requestAnimationFrame(loop); };
+        loop();
+      });
+      tap.onclick = () => {
+        if (zone === null || fr.done) return;
+        cancelAnimationFrame(raf); Sfx.kick();
+        const q = +mk.dataset.q, col = zone % 3, row = Math.floor(zone / 3);
+        const power = Math.abs(q - sc) <= sw / 2 + 1 ? "good" : q > sc ? "over" : "weak";
+        // 키퍼 판단: 서 있던 쪽 + 코스 읽기
+        const read = Math.random() < o.smart;
+        const kCol = read ? col : Math.random() < .55 ? lean : pick([0, 1, 2].filter((c) => c !== col));
+        const kRow = pk ? (Math.random() < .5 ? 1 : 2) : 1;
+        gkEl.style.left = (16.6 + kCol * 33.3) + "%";
+        gkEl.style.transform = `translate(-50%,0) rotate(${kCol < 1 ? -60 : kCol > 1 ? 60 : 0}deg)`;
+        ball.style.left = (16.6 + col * 33.3) + "%"; ball.style.top = (16 + row * 30) + "%"; ball.classList.add("fly");
+        let out = "goal", why = "";
+        const corner = col !== 1 && row !== 1;
+        if (power === "over" && (row === 0 || Math.random() < .35)) { out = "miss"; why = row === 0 ? "用力过猛,打飞过了横梁" : "用力过大,偏出了球门"; }
+        else if (corner && Math.random() < clamp(.14 - (o.sho - 55) / 300, .03, .14)) { out = "miss"; why = "瞄准死角,击中门柱弹出"; }
+        else {
+          let save = 0;
+          if (kCol === col) save = row === 0 ? .4 : row === 1 ? .78 : .7;
+          else if (Math.abs(kCol - col) === 1 && row !== 0) save = .12;
+          if (power === "weak") save += .3;
+          save += (o.gk - o.sho) / 250;
+          if (Math.random() < clamp(save, 0, .95)) { out = "save"; why = power === "weak" ? "力量太小,被门将扑出" : "门将看穿了你的落点"; }
+        }
+        if (out === "goal") why = corner ? "直挂死角的完美射门!" : "沉着地打向门将反方向!";
+        setTimeout(() => { host.querySelector(".mg-h span").textContent = why; }, 250);
+        finish(fr, resolve, { ok: out === "goal", out, why }, 1100);
+      };
+    });
+  }
+
+  /* ---------- 🎯 침투 패스 ---------- */
+  function pass(host, o) {
+    // o: { pas, def }
+    return new Promise((resolve) => {
+      const fr = frame(host, "🎯 直塞传球!", "在越过越位线(虚线)前,点击没人盯防的队友", 5,
+        () => finish(fr, resolve, { ok: false, why: "错过了传球时机" }));
+      fr.body.innerHTML = `<div class="mg-pitch"><i class="line"></i>${[0, 1, 2].map((k) => `<button class="run" data-k="${k}">${k + 1}</button>`).join("")}<i class="dfn"></i><i class="dfn"></i><b class="me">我</b></div>`;
+      const pitch = fr.body.querySelector(".mg-pitch"), runs = [...pitch.querySelectorAll(".run")], dfs = [...pitch.querySelectorAll(".dfn")];
+      const LINE = 34;
+      const R = [0, 1, 2].map((k) => ({ x: 18 + k * 32, y: 88, v: rand(9, 15), delay: rand(0, .9) }));
+      // 수비 둘이 셋 중 둘을 따라붙고, 중간에 마크를 바꿔요
+      let marks = [0, 1, 2].sort(() => Math.random() - .5).slice(0, 2);
+      const D = marks.map((k) => ({ x: R[k].x + rand(-10, 10), y: LINE - 4, k }));
+      const lag = clamp(.05 - (o.pas - o.def) / 2000, .02, .07), tol = clamp((o.pas - 50) / 12, 0, 4);
+      let t = 0, raf = 0, switched = false;
+      const dtP = ticker();
+      const loop = () => {
+        const d = dtP(); t += d;
+        if (!switched && t > rand(1.2, 1.8)) { switched = true; const free = [0, 1, 2].find((k) => !marks.includes(k)); D[0].k = free; marks = D.map((d) => d.k); }
+        R.forEach((r, k) => { if (t > r.delay) r.y -= r.v * d * 3.2; runs[k].style.left = r.x + "%"; runs[k].style.top = r.y + "%"; runs[k].classList.toggle("off", r.y < LINE - tol); });
+        D.forEach((d, i) => { d.x += (R[d.k].x - d.x) * lag * 3; d.y += (Math.max(R[d.k].y - 6, LINE - 8) - d.y) * lag * 2; dfs[i].style.left = d.x + "%"; dfs[i].style.top = d.y + "%"; });
+        if (!fr.done) raf = requestAnimationFrame(loop);
+      };
+      loop();
+      runs.forEach((b) => b.onclick = () => {
+        if (fr.done) return;
+        cancelAnimationFrame(raf); Sfx.kick();
+        const k = +b.dataset.k, r = R[k];
+        const near = Math.min(...D.map((d) => Math.hypot(d.x - r.x, (d.y - r.y) * 1.4)));
+        let res;
+        if (r.y < LINE - tol) res = { ok: false, why: "🚩 越位!慢了一拍" };
+        else if (near < 11) res = { ok: Math.random() < .2, why: "被盯防球员拦下了" };
+        else res = { ok: true, why: "精准直插防线身后!" };
+        if (res.ok && near < 11) res.why = "穿透狭小缝隙的传球!";
+        host.querySelector(".mg-h span").textContent = res.why;
+        finish(fr, resolve, res, 800);
+      });
+    });
+  }
+
+  /* ---------- 🏃 1:1 돌파 (페인트) ---------- */
+  function dribble(host, o) {
+    // o: { dri, def }
+    return new Promise((resolve) => {
+      const fr = frame(host, "🏃 一对一突破！", "防守球员重心偏向一侧时(红箭头),点另一侧按钮!", 5,
+        () => finish(fr, resolve, { ok: false, why: "犹豫之间球被抢走了" }));
+      fr.body.innerHTML = `<div class="mg-duel"><div class="dfn-big">🧍<i class="arrow"></i></div><div class="att">🏃</div></div>
+        <div class="mg-two"><button data-d="L">⬅️ 向左</button><button data-d="R">向右 ➡️</button></div>`;
+      const df = fr.body.querySelector(".dfn-big"), ar = df.querySelector(".arrow");
+      const win = clamp(.32 + (o.dri - o.def) / 250, .2, .55);   // 쏠림이 유지되는 시간(초)
+      let state = "mid", raf = 0, t = 0, next = rand(.5, .9), until = 0;
+      const dtD = ticker();
+      const loop = () => {
+        t += dtD();
+        if (state === "mid" && t > next) { state = Math.random() < .5 ? "L" : "R"; until = t + win; df.className = "dfn-big lean-" + state; ar.textContent = state === "L" ? "⬅" : "➡"; }
+        else if (state !== "mid" && t > until) { state = "mid"; next = t + rand(.35, .8); df.className = "dfn-big"; ar.textContent = ""; }
+        if (!fr.done) raf = requestAnimationFrame(loop);
+      };
+      loop();
+      fr.body.querySelectorAll("[data-d]").forEach((b) => b.onclick = () => {
+        if (fr.done) return;
+        cancelAnimationFrame(raf); Sfx.tap();
+        const d = b.dataset.d;
+        let res;
+        if (state === "mid") res = { ok: Math.random() < .25, why: "防守球员稳稳站住了" };
+        else if (d !== state) res = { ok: true, why: "完美打了他一个重心错位!" };
+        else res = { ok: false, why: "你跑向了防守球员倾斜的一侧" };
+        if (res.ok && state === "mid") res.why = "硬生生强行突破!";
+        fr.body.querySelector(".att").classList.add(res.ok ? "go-" + d : "stop");
+        host.querySelector(".mg-h span").textContent = res.why;
+        finish(fr, resolve, res, 800);
+      });
+    });
+  }
+
+  /* ---------- 🛡️ 태클 타이밍 ---------- */
+  function tackle(host, o) {
+    // o: { def, dri, name }
+    return new Promise((resolve) => {
+      const fr = frame(host, `🛡️ ${o.name ? esc(o.name) + "的" : ""}突破!`, "对手把球拨长的瞬间(绿色)抢断!太早会犯规", 5,
+        () => finish(fr, resolve, { ok: false, why: "后退让对手突破了" }));
+      fr.body.innerHTML = `<div class="mg-touch"><span class="att">🏃</span><i class="zone"></i><span class="ball">⚽</span></div><button class="btn btn-primary mg-tap">抢断!</button>`;
+      const ballEl = fr.body.querySelector(".ball"), zone = fr.body.querySelector(".zone");
+      const zw = clamp(16 + (o.def - o.dri) / 4, 9, 30);
+      zone.style.left = (88 - zw) + "%"; zone.style.width = zw + "%";
+      let t = 0, raf = 0, q = 20;
+      const sp = 1.1 + o.dri / 140;
+      const dtT = ticker();
+      const loop = () => { t += dtT() * sp; q = 18 + (Math.abs(Math.sin(t * Math.PI * .9)) ** 1.6) * 70; ballEl.style.left = q + "%"; if (!fr.done) raf = requestAnimationFrame(loop); };
+      loop();
+      fr.body.querySelector(".mg-tap").onclick = () => {
+        if (fr.done) return;
+        cancelAnimationFrame(raf); Sfx.tap();
+        let res;
+        if (q >= 88 - zw - 1) res = { ok: true, why: "干净利落地断下了球!" };
+        else if (q < 45) res = { ok: false, foul: Math.random() < .55, why: "脚伸得太早了" };
+        else res = { ok: Math.random() < .3, why: "险险碰到了球!" };
+        if (!res.ok && res.foul) res.why = "🟨 鲁莽抢断,犯规!";
+        host.querySelector(".mg-h span").textContent = res.why;
+        finish(fr, resolve, res, 800);
+      };
+    });
+  }
+
+  return { shot, pass, dribble, tackle };
+})();
