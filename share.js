@@ -191,8 +191,13 @@ function titleExtras() {
     const box = document.createElement("div"); box.id = "title-extras"; ver.parentNode.insertBefore(box, ver);
     const a = document.createElement("a"); a.className = "privacy-link"; a.href = window.W2_LANG === "en" ? "privacy.html#en" : "privacy.html";
     a.textContent = T("개인정보처리방침", "Privacy Policy"); ver.parentNode.insertBefore(a, ver.nextSibling);
-    const lang = document.createElement("a"); lang.className = "privacy-link"; lang.href = window.W2_LANG === "en" ? "./" : "en/";
-    lang.textContent = window.W2_LANG === "en" ? "한국어" : "English"; ver.parentNode.insertBefore(lang, a.nextSibling);
+    // 언어 고르기: 지금 언어를 뺀 나머지 링크 (중국어 간체 추가)
+    let after = a;
+    for (const [code, label, href] of [["ko", "한국어", "./"], ["en", "English", "en/"], ["zh", "中文", "zh/"]]) {
+      if ((window.W2_LANG || "ko") === code) continue;
+      const lang = document.createElement("a"); lang.className = "privacy-link"; lang.href = href; lang.lang = code; lang.textContent = label;
+      ver.parentNode.insertBefore(lang, after.nextSibling); after = lang;
+    }
   }
   titleExtras();
 })();
