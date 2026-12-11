@@ -619,7 +619,8 @@ function playMatch(root, cfg) {
         trail.push({ x: ball.x, y: ball.y, z: ball.z }); if (trail.length > 40) trail.shift();
         if (zoomTarget > 1) focus = { x: ball.x, y: ball.y };
       } else if (!paused) {
-        minute = Math.min(90, minute + dt * MIN_PER_SEC * speed);
+        /* 시계는 누가 기다리는 시각까지만 가요: 경기 진행(시뮬)보다 앞서 달리면 46분 넘은 시계로 전반 사건을 찍게 돼요 (v2.9.5, issue-hub #19) */
+        if (waiters.length) minute = Math.min(90, minute + dt * MIN_PER_SEC * speed, Math.max(minute, Math.min(...waiters.map((w) => w.min))));
         root.querySelector("#m-min").textContent = (minute < 45 ? "1H " : "2H ") + Math.floor(minute) + "'";
         if (!onPitch && minute >= subMin && teams.home[mySlot]) { onPitch = true; const s = myT0.subs.find((x) => x.in.id === "me"); if (s) roster.home[mySlot] = s.in; const mp = teams.home[mySlot]; mp.x = .5; mp.y = .02; feed(`🔁 ${me.name} comes on!`, "me"); }
         const sdt = dt * Math.min(speed, 4);
@@ -890,8 +891,8 @@ function playMatch(root, cfg) {
           const a = SM.step(); if (!a) break;
           if (a.k === "half" || a.k === "end") continue;
           const am = Math.min(89.9, a.t / 60);
-          await flushQ(am);
           if (!ht && am >= 45) {
+            await flushQ(45);   // 하프타임 전엔 전반 사건만. 46분 이후 사건은 하프타임 뒤에 나와요 (issue-hub #19)
             await waitMin(45.5); paused = true; ht = true;
             Sfx.whistle(); feed(`⏸️ Half time ${gf} : ${ga}`); root.querySelector("#m-min").textContent = "HT";
             if (!skipping) await flashText("HALF TIME", "", 1000);
@@ -899,6 +900,7 @@ function playMatch(root, cfg) {
             if (!skipping) await sleepMs(500);
             Sfx.whistle(); feed("▶️ Second half! Teams switched ends"); paused = false;
           }
+          await flushQ(am);
           if (a.k === "shot") {
             director = { side: vis(a.s), min: am };
             await waitMin(am); paused = true;
