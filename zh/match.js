@@ -5,7 +5,7 @@
 const Sfx = (() => {
   let ac = null, muted = localStorage.getItem("w2-mute") === "1";
   function ctx() {
-    if (muted) return null;
+    if (muted || W2Reward.audioPaused) return null;
     if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch { return null; } }
     if (ac.state === "suspended") ac.resume();
     return ac;

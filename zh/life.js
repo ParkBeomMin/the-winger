@@ -21,6 +21,10 @@ const SHOP2 = [
   { id: "shin", cat: "gear", emoji: "🛡️", name: "碳纤维护腿板", desc: "受伤风险 -20%", price: [300, 1200, 5000] },
   { id: "gps", cat: "gear", emoji: "📡", name: "GPS追踪背心", desc: "训练效率 +6%", price: [400, 1500, 6000] },
   { id: "jump", cat: "gear", emoji: "🦘", name: "弹跳训练师", desc: "头球终结 +4 · 角球头球机会 +30%(每级)", price: [500, 2000, 7000] },
+  { id: "studs", cat: "gear", emoji: "🦵", name: "铲抢鞋钉", desc: "我的抢断成功率 +3%p · 一对一被突破 -3%p（每级）", price: [400, 1500, 6000] },
+  { id: "aerial", cat: "gear", emoji: "🪖", name: "争顶训练器", desc: "封堵对手传中和角球 +4%p · 角球防守争顶 +40%（每级）", price: [400, 1500, 6000] },
+  { id: "balance", cat: "gear", emoji: "🛹", name: "平衡板", desc: "逼抢下护球：被抢断概率 -3%p · 受压时传球 +1.2%p（每级）", price: [400, 1500, 6000] },
+  { id: "vision", cat: "gear", emoji: "🔭", name: "向前传球视野训练", desc: "向前传球成功率 +1.5%p · 选择向前传球 +10%（每级）", price: [500, 2000, 7000] },
   { id: "trainer", cat: "staff", emoji: "🧑‍🏫", name: "私人训练师团队", desc: "训练效率 +10%", price: [300, 1000, 3000] },
   { id: "recovery", cat: "staff", emoji: "🧊", name: "康复·恢复中心", desc: "休息 +8 · 训练疲劳 -2", price: [200, 700, 2000] },
   { id: "nutrition", cat: "staff", emoji: "🥗", name: "专属营养师", desc: "每回合状态 +2", price: [250, 900, 3000] },
@@ -29,6 +33,9 @@ const SHOP2 = [
   { id: "agent", cat: "staff", emoji: "💼", name: "经纪人", desc: "转会报价 +1 · 薪资谈判 +8%", price: [300, 2000, 10000] },
   { id: "chef", cat: "staff", emoji: "🍳", name: "私人厨师", desc: "31岁以后因衰老下滑的幅度 -15%", price: [3000] },
   { id: "interp", cat: "staff", emoji: "🗣️", name: "翻译·适应经理", desc: "加入新球队时教练信任从+10开始", price: [1500] },
+  { id: "cover", cat: "staff", emoji: "🧱", name: "补位教练", desc: "封堵射门线路 +15% · 我的封堵射门 +3%p（每级）", price: [500, 2000, 7000] },
+  { id: "reader", cat: "staff", emoji: "🕵️", name: "拦截分析教练", desc: "传球线路拦截 +12% · 传给我盯防球员的传球 -1.5%p（每级）", price: [500, 2000, 7000] },
+  { id: "creator", cat: "staff", emoji: "🎨", name: "组织核心教练", desc: "由我传球创造的射门预期进球 +5% · 选择威胁传球 +20%（每级）", price: [600, 2500, 8000] },
   { id: "massage", cat: "item", emoji: "💆", name: "运动按摩", desc: "状态 +30", cost: () => Math.max(30, payRef() * 1.5) },
   { id: "camp", cat: "item", emoji: "🏕️", name: "特别个人集训", desc: "下次训练2倍", cost: () => Math.max(80, payRef() * 4) },
   { id: "cryo", cat: "item", emoji: "❄️", name: "冷冻疗法", desc: "伤病提前1回合恢复", cost: () => Math.max(100, payRef() * 6) },
@@ -43,6 +50,8 @@ const SHOP2 = [
   { id: "scholar", cat: "give", emoji: "🎓", name: "青少年奖学基金会", desc: "名气 +60 · 职业生涯分 +10", price: [15000] },
   { id: "stadium", cat: "give", emoji: "🏟️", name: "捐赠家乡球场", desc: "名气 +400 · 职业生涯分 +40", price: [50000] },
 ];
+/* 상점 아이콘: assets/shop/<id>.webp (뮤즈 제작, 화풍 A). 그림을 못 불러오면 이모지로 */
+const shopIc = (it) => `<span class="shop-ic" data-e="${it.emoji}"><img src="assets/shop/${it.id}.webp" alt="" width="44" height="44" loading="lazy" onerror="this.parentNode.textContent=this.parentNode.dataset.e" /></span>`;
 const SHOP_CAT = [["gear", "🎽 装备"], ["staff", "👥 私人团队"], ["item", "🧴 消耗品"], ["give", "💝 公益·生活"]];
 const G = (id) => (S && S.gear && S.gear[id]) || 0;
 function payRef() { return S.contract && S.phase === "pro" ? S.contract.sal : 20; }
@@ -107,14 +116,14 @@ function shopBuy(it, key) {
 async function openShop(cat = "gear") {
   const row = (it) => {
     const lv = G(it.id);
-    if (it.id === "talentlab") return `<div class="shop-row"><span>${it.emoji}</span><div><b>${it.name}</b><small>${T("所选能力熟练度 +6 · 可先预览觉醒·超越变化再购买", "+6 mastery to a stat · preview awakening and breakthrough first")}</small></div><button class="btn btn-primary sm" data-tl="1">${T("打开", "Open")}</button></div>`;
-    if (it.cat === "item") return `<div class="shop-row"><span>${it.emoji}</span><div><b>${it.name}</b><small>${it.desc}</small></div><button class="btn btn-primary sm" data-buy="${it.id}" ${S.money < it.cost() ? "disabled" : ""}>${fmtMoney(Math.round(it.cost()))}</button></div>`;
+    if (it.id === "talentlab") return `<div class="shop-row">${shopIc(it)}<div><b>${it.name}</b><small>${T("所选能力熟练度 +6 · 可先预览觉醒·超越变化再购买", "+6 mastery to a stat · preview awakening and breakthrough first")}</small></div><button class="btn btn-primary sm" data-tl="1">${T("打开", "Open")}</button></div>`;
+    if (it.cat === "item") return `<div class="shop-row">${shopIc(it)}<div><b>${it.name}</b><small>${it.desc}</small></div><button class="btn btn-primary sm" data-buy="${it.id}" ${S.money < it.cost() ? "disabled" : ""}>${fmtMoney(Math.round(it.cost()))}</button></div>`;
     const max = it.cat === "give" ? (it.repeat ? 99 : 1) : it.price.length;
     const done = !it.repeat && lv >= max;
     const price = it.price[it.repeat ? 0 : lv];
     const fee = it.cat === "staff" && lv ? ` · 维护费 ${fmtMoney(Math.round(it.price[lv - 1] * .25))}/赛季` : "";
     const given = it.repeat && S.flags["give_" + it.id] === (S.pro ? S.pro.season : S.year);
-    return `<div class="shop-row"><span>${it.emoji}</span><div><b>${it.name}${it.cat === "gear" || it.cat === "staff" ? ` Lv.${lv}/${max}` : lv ? " ✓" : ""}</b><small>${it.desc}${fee}</small></div>${done ? "<em>已拥有</em>" : given ? "<em>已赞助</em>" : `<button class="btn btn-primary sm" data-buy="${it.id}" ${S.money < price ? "disabled" : ""}>${fmtMoney(price)}</button>`}</div>`;
+    return `<div class="shop-row">${shopIc(it)}<div><b>${it.name}${it.cat === "gear" || it.cat === "staff" ? ` Lv.${lv}/${max}` : lv ? " ✓" : ""}</b><small>${it.desc}${fee}</small></div>${done ? "<em>已拥有</em>" : given ? "<em>已赞助</em>" : `<button class="btn btn-primary sm" data-buy="${it.id}" ${S.money < price ? "disabled" : ""}>${fmtMoney(price)}</button>`}</div>`;
   };
   const html = () => `<p class="small">💰 持有 <b>${fmtMoney(S.money)}</b>${staffFee() ? ` · 私人团队维护费 ${fmtMoney(staffFee())}/赛季` : ""}</p>
     <div class="seg wrap lg-seg">${SHOP_CAT.map(([k, n]) => `<button class="${k === cat ? "on" : ""}" data-cat="${k}">${n}</button>`).join("")}</div>
@@ -356,7 +365,7 @@ function takeSig() {
   }
   return null;
 }
-const EV_IMG = new Set(["ad", "agent", "bench", "boots", "coachpos", "fan", "interview", "knee", "mentor", "mom", "national", "night", "no10", "party", "rivalhurt", "scout", "taunt", "together", "youtube"]);
+const EV_IMG = new Set(["ad", "agent", "bench", "boots", "coachpos", "fan", "interview", "knee", "mentor", "mom", "national", "night", "no10", "party", "rivalhurt", "scout", "taunt", "together", "youtube", "xmascharity", "xmascard"]);
 const SIG_IMG = { benched3: "bench", awful: "bench", superb: "interview", newclub: "together", rivalhattrick: "taunt", matchinjury: "knee", contractlast: "agent", transferblocked: "agent", winning4: "party", losing3: "night", newcoach: "coachpos", wcdropped: "night" };
 function evImg(id) { const k = SIG_IMG[id] || id; return EV_IMG.has(k) ? `assets/ev_${k}.webp` : null; }
 /* 명성 등급이 오르면 알려줘요 */

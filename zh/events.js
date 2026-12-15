@@ -18,6 +18,21 @@ const clubSeasons = (S) => { let n = 0; const ss = (S.career && S.career.seasons
 
 const abroadCost = (S) => Math.round(Math.max(200, (S.contract && S.phase === "pro" ? S.contract.sal : 30) * 10));
 const EVENTS = [
+  { id: "xmascharity", emoji: "🎄", title: T("圣诞慈善赛", "Christmas Charity Match"), cd: 60,
+    when: (S) => typeof sevOn === "function" && sevOn("xmas") && S.turn > 1,
+    text: (S) => T("圣诞节到了，你受邀参加儿童医院慈善赛。戴着圣诞帽的孩子们在等你。", "You were invited to a children’s hospital charity match for Christmas. Kids in Santa hats are waiting for you."),
+    choices: [
+      { label: T("🎅 穿圣诞老人服上场", "🎅 Play in a Santa suit"), hint: T("名气大幅↑ 状态↓", "Fame↑↑ Condition↓"), fx: (S) => [addFame(S, 14), addCond(S, -8)].join(" · ") },
+      { label: T("🎁 带上一大堆礼物", "🎁 Bring a pile of gifts"), hint: T("💰 · 名气↑ 手感↑", "💰 · Fame↑ Form↑"), fx: (S) => { const c = Math.round(Math.max(40, (S.contract && S.phase === "pro" ? S.contract.sal : 20) * 2)); return [addMoney(S, -c), addFame(S, 8), addForm(S, 1)].join(" · "); } },
+      { label: T("🏡 和家人安静度过", "🏡 Spend it quietly with family"), hint: T("状态大幅↑", "Condition↑↑"), fx: (S) => addCond(S, 25) },
+    ] },
+  { id: "xmascard", emoji: "💌", title: T("宿敌的圣诞卡", "A Christmas Card from Your Rival"), cd: 60,
+    when: (S) => typeof sevOn === "function" && sevOn("xmas") && S.turn > 1,
+    text: (S) => T(`${R(S)}寄来了一张圣诞卡："今年也谢谢你。明年我一定赢。"`, `A Christmas card arrived from ${R(S)}: "Thanks for this year. Next year, I win."`),
+    choices: [
+      { label: T("💌 温暖地回信", "💌 Reply warmly"), hint: T("宿敌关系↑ 手感↑", "Rivalry↑ Form↑"), fx: (S) => [addRel(S, 12), addForm(S, 1)].join(" · ") },
+      { label: T("🔥 回复\"明年还是我赢\"", "🔥 Reply: \"I’ll win again\""), hint: T("宿敌关系↓ 熟练度↑", "Rivalry↓ Mastery↑"), fx: (S) => [addRel(S, -6), mastLine(mainStat(S), 6)].join(" · ") },
+    ] },
   { id: "abroad", emoji: "✈️", title: "海外短期集训邀请", cd: 22,
     when: (S) => S.turn > 8 && S.money >= abroadCost(S) && (S.phase === "youth" || S.age <= 24),
     text: (S) => `欧洲名门青训学院邀请你参加2周特别集训。费用${fmtMoney(abroadCost(S))}。说不定能唤醒沉睡的天赋。`,
@@ -321,7 +336,7 @@ function pickEvent(S) {
     try { return e.when(S); } catch { return false; }
   });
   // 지금 상황에 딱 맞는 이벤트(라이벌 팀전 전야, 강등권, 야유, 슬럼프, 해외 적응 등)가 있으면 절반 확률로 먼저
-  const PRI = ["derbyeve", "relegation", "fanboo", "slump", "homesick", "language", "captain", "lowtrust", "rumor", "veteran", "exam"];
+  const PRI = ["xmascharity", "xmascard", "derbyeve", "relegation", "fanboo", "slump", "homesick", "language", "captain", "lowtrust", "rumor", "veteran", "exam"];
   const pri = ok.filter((e) => PRI.includes(e.id));
   if (pri.length && Math.random() < .5) return pick(pri);
   return ok.length ? pick(ok) : null;
