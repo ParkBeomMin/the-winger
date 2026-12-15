@@ -101,7 +101,8 @@ async function noticeRefresh() {
   noticeBadge();
 }
 const notices = () => rdj(NOTICE_KEY) || [];
-function noticeUnread() { const seen = rdj(NOTICE_SEEN) || 0; return notices().filter((n) => n.at > seen).length; }
+const rewardNoticeKey = "w2-seen-web-rewards-training";
+function noticeUnread() { const seen = rdj(NOTICE_SEEN) || 0; return notices().filter((n) => n.at > seen).length + (W2Reward.notice && !rdj(rewardNoticeKey) ? 1 : 0); }
 function noticeBadge() {
   const b = document.getElementById("btn-notice");
   if (b) { b.classList.toggle("has-dot", noticeUnread() > 0); b.dataset.n = noticeUnread() || ""; }
@@ -111,6 +112,7 @@ function noticeBadge() {
 function openNotices() {
   const list = notices().map((n) => window.W2_LANG === "en" && n.title_en ? { ...n, title: n.title_en, body: n.body_en || n.body } : n);
   wrj(NOTICE_SEEN, Math.max(0, ...list.map((n) => n.at)));
+  if (W2Reward.notice) { list.unshift(W2Reward.notice); wrj(rewardNoticeKey, true); }
   noticeBadge();
   modal({ title: "📢 Notices", wide: true,
     html: list.length ? list.map((n) => `<details class="notice" ${n.pin ? "open" : ""}><summary>${n.pin ? "📌 " : ""}<b>${esc(n.title)}</b> <small>${n.at ? new Date(n.at).toLocaleDateString("en-US") : ""}</small></summary><div>${esc(n.body || "").replace(/\n/g, "<br/>")}</div></details>`).join("") : "<p>No notices yet.</p>",
