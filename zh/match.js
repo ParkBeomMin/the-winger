@@ -621,7 +621,7 @@ function playMatch(root, cfg) {
       } else if (!paused) {
         /* 시계는 누가 기다리는 시각까지만 가요: 경기 진행(시뮬)보다 앞서 달리면 46분 넘은 시계로 전반 사건을 찍게 돼요 (v2.9.5, issue-hub #19) */
         if (waiters.length) minute = Math.min(90, minute + dt * MIN_PER_SEC * speed, Math.max(minute, Math.min(...waiters.map((w) => w.min))));
-        root.querySelector("#m-min").textContent = (minute < 45 ? "上半场 " : "下半场 ") + Math.floor(minute) + "'";
+        root.querySelector("#m-min").textContent = (flip ? "下半场 " : "上半场 ") + Math.floor(minute) + "'";
         if (!onPitch && minute >= subMin && teams.home[mySlot]) { onPitch = true; const s = myT0.subs.find((x) => x.in.id === "me"); if (s) roster.home[mySlot] = s.in; const mp = teams.home[mySlot]; mp.x = .5; mp.y = .02; feed(`🔁 ${me.name} 换人登场！`, "me"); }
         const sdt = dt * Math.min(speed, 4);
         stepBall(sdt); stepPlayers(sdt);
@@ -639,11 +639,13 @@ function playMatch(root, cfg) {
       flash.textContent = txt; flash.className = "m-flash " + cls; flash.hidden = false;
       await sleepMs(skipping ? 150 : ms); flash.hidden = true;
     }
+    let evMin = null;
     function feed(text, cls = "") {
       const d = document.createElement("div");
-      d.className = "fl " + cls; d.innerHTML = `<span>${Math.floor(minute)}'</span>${text}`;
+      const mn = evMin != null ? evMin : Math.floor(minute);   // 사건을 보여 주는 중이면 그 사건의 분(결과표와 같은 값)을 써요 (issue-hub #20)
+      d.className = "fl " + cls; d.innerHTML = `<span>${mn}'</span>${text}`;
       feedEl.prepend(d);
-      st.events.push(`${Math.floor(minute)}' ${text.replace(/<[^>]+>/g, "")}`);
+      st.events.push(`${mn}' ${text.replace(/<[^>]+>/g, "")}`);
     }
     function updScore() { root.querySelector("#m-gf").textContent = gf; root.querySelector("#m-ga").textContent = ga; }
 
@@ -802,7 +804,10 @@ function playMatch(root, cfg) {
       replayMode = false; unzoom(); trail = [];
     }
 
-    async function showEv(ev) {
+    /* 사건(골·슈팅·카드)을 보여 주는 동안 중계 기록은 그 사건의 분을 써요: 결과표와 같은 값 (issue-hub #20) */
+    const withMin = (fn) => async (x) => { evMin = x && typeof x.min === "number" ? Math.min(90, Math.max(1, Math.round(x.min))) : null; try { return await fn(x); } finally { evMin = null; } };
+    const showEv = withMin(showEv0), showInc = withMin(showInc0);
+    async function showEv0(ev) {
       const side = vis(ev.side), mine = side === "home";
       const runner = teams[side][slotOf(ev.sh, side)];
       if (ev.pen) { feed(`⚠️ 判罚点球！主罚 ${nm(ev.sh)}`, mine ? "goal" : "bad"); await flashText("PK!", mine ? "goal" : "bad", 700); }
@@ -841,7 +846,7 @@ function playMatch(root, cfg) {
       }
     }
 
-    async function showInc(i) {
+    async function showInc0(i) {
       const mine = vis(i.side) === "home", isMe = i.p.id === "me";
       const t = i.kind === "yc" ? `🟨 ${nm(i.p)} 黄牌` : i.kind === "yc2" ? `🟨🟥 ${nm(i.p)} 两黄变红被罚下！` : i.kind === "rc" ? `🟥 ${nm(i.p)} 红牌，被罚下！`
         : `🚑 ${nm(i.p)} 受伤${i.sub ? ` → ${nm(i.sub)} 换人登场` : " (没有换人名额，只能10人应战)"}`;
@@ -890,8 +895,9 @@ function playMatch(root, cfg) {
         while (!SM.done && guard++ < 6000) {
           const a = SM.step(); if (!a) break;
           if (a.k === "half" || a.k === "end") continue;
-          const am = Math.min(89.9, a.t / 60);
-          if (!ht && am >= 45) {
+          /* 시계는 엔진 분 표기(결과표)와 같은 기준: 0~59초 = 1분. 그래서 t/60 + 1 (issue-hub #20) */
+          const am = Math.min(90, a.t / 60 + 1);
+          if (!ht && a.t >= 45 * 60) {
             await flushQ(45);   // 하프타임 전엔 전반 사건만. 46분 이후 사건은 하프타임 뒤에 나와요 (issue-hub #19)
             await waitMin(45.5); paused = true; ht = true;
             Sfx.whistle(); feed(`⏸️ 上半场结束 ${gf} : ${ga}`); root.querySelector("#m-min").textContent = "HT";
