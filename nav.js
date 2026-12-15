@@ -23,6 +23,7 @@
   }
   addEventListener("popstate", async () => {
     if (leaving) return;
+    if (W2Reward.audioPaused) return guard();
     if (closeModal()) return guard();
     const ov = document.querySelector(".m-overlay:not([hidden])");
     const id = active();

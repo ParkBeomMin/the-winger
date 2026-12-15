@@ -239,16 +239,20 @@ const TITLES = [
   ["beyond", "🌌", ["초월자", "Transcendent"], ["초월 Ⅲ 능력치 2개", "Two stats at Transcend III"], () => Object.values(S.trans || {}).filter((t) => t >= 3).length >= 2],
   ["bad", "😈", ["악동", "Bad Boy"], ["한 시즌 퇴장 3번", "3 red cards in a season"], () => (meS().rc || 0) >= 3],
   ["holiday", "🎄", ["연말의 주인공", "Holiday Star"], ["연말 이벤트(12/20~1/3) 시즌 결산에서 연말 특별상", "Win the Holiday Special Award (Dec 20 - Jan 3)"], () => S.flags && S.flags.holiday],
+  ["dynasty", "👨‍👦", ["축구 명가", "Football Dynasty"], ["은퇴한 선수의 2세로 커리어 시작", "Start a career as a retired player’s child"], () => (S.gen || 1) >= 2],
+  ["lny", "🧧", ["복 많이 받는 선수", "Lucky New Year"], ["설날 이벤트에서 복주머니 3일 받기", "Collect the lucky bag on 3 days of the Lunar New Year event"], () => S.flags && S.flags.lny && S.flags.lny.n >= 3],
+  ["santa", "🎅", ["산타의 선물", "Santa’s Gift"], ["크리스마스 이벤트에서 선물 상자 5일 받기", "Open the Christmas gift box on 5 days"], () => S.flags && S.flags.xmas && S.flags.xmas.n >= 5],
   ["fever", "🔥", ["피버 레전드", "Fever Legend"], ["피버 중에 발롱도르", "Win the Ballon d'Or during a Fever"], () => S.flags && S.flags.feverBallon],
+  ["h5partner", "🤝", ["후원 파트너", "Sponsorship Partner"], ["한 커리어에서 선택형 광고 보상 100회 수령", "Claim 100 optional ad rewards in one career"], () => W2Reward.sponsorCount() >= 100],
 ];
 /* 칭호 효과: 달고 있는 칭호 하나만 적용돼요 (주간 보상보다 작게) */
 const TITLE_FX = {
   sniper: { tr: { sho: .08 } }, wizard: { tr: { pas: .08 } }, dribble: { tr: { dri: .08 } }, tackle: { tr: { def: .08 } }, wall: { tr: { def: .08 } }, prodigy: { tr: { spd: .08 } },
   biggame: { fame: .1 }, ucl: { fame: .1 }, wchero: { fame: .1 }, taeguk: { fame: .1 }, king: { fame: .1 },
-  machine: { money: .1 }, maker: { money: .1 }, treble: { money: .1 },
+  machine: { money: .1 }, maker: { money: .1 }, treble: { money: .1 }, h5partner: { money: .1 },
   iron: { inj: -.25 }, oneclub: { trust: -.5 }, perfect: { trust: -.5 }, journey: { offer: 1 }, bottom: { offer: 1 },
   rvkill: { rvRt: .2 }, rival: { rvRt: .2 }, beyond: { mast: .1 }, late: { mast: .1 }, fever: { fever: .2 },
-  bad: { fame: .15, trust: .5 }, hatmac: { goalFame: 1 }, holiday: { money: .1 },
+  bad: { fame: .15, trust: .5 }, hatmac: { goalFame: 1 }, holiday: { money: .1 }, dynasty: { fame: .1 }, lny: { money: .1 }, santa: { mast: .1 },
 };
 let _tfxC = { id: null, t: 0, v: {} };
 function titleFx() { if (typeof S === "undefined" || !S || !S.title) return {}; const now = Date.now(); if (_tfxC.id === S.title && now - _tfxC.t < 2000) return _tfxC.v; const got = achRd(TITLE_KEY, {}); _tfxC = { id: S.title, t: now, v: got[S.title] ? (TITLE_FX[S.title] || {}) : {} }; return _tfxC.v; }
@@ -280,15 +284,19 @@ const TITLE_PROG = {
   oneclub: () => { const c = {}; ssn().forEach((x) => (c[x.club] = (c[x.club] || 0) + 1)); return [Math.max(0, ...Object.values(c)), 10]; },
   rival: () => [ssn().filter((s) => s.ballon && s.ballon <= 3 && s.rv && s.rv.b && s.rv.b <= 3).length, 3], king: () => [S.career.ballon || 0, 3],
   iron: () => [cApps(), 400], perfect: () => [S.career.goalsAll || 0, 5], beyond: () => [Object.values(S.trans || {}).filter((t) => t >= 3).length, 2], bad: () => [meS().rc || 0, 3],
+  h5partner: () => [W2Reward.sponsorCount(), 100],
+  lny: () => [(S.flags && S.flags.lny && S.flags.lny.n) || 0, 3],
+  santa: () => [(S.flags && S.flags.xmas && S.flags.xmas.n) || 0, 5],
 };
 const TITLE_NEW = ACH_PFX + "titles-new";
+const shownTitles = got => TITLES.filter(([id]) => id !== "h5partner" || got[id] || (typeof W2Reward !== "undefined" && W2Reward.sponsorVisible()));
 function titleName(id) { const t = TITLES.find((x) => x[0] === id); return t ? `${t[1]} ${T(t[2][0], t[2][1])}` : ""; }
 function titleTag() {
   if (!S) return "";
   const dot = localStorage.getItem(TITLE_NEW) ? `<i class="ttl-dot"></i>` : "";
   if (S.title) return `<span class="ttl ttl-btn" data-ttl-open="1" role="button">${titleName(S.title)}${dot}</span>`;
-  const got = achRd(TITLE_KEY, {}), n = TITLES.filter((t) => got[t[0]]).length;
-  return `<span class="ttl ttl-btn ttl-none" data-ttl-open="1" role="button">🎖️ ${T("칭호", "Titles")} ${n}/${TITLES.length}${dot}</span>`;
+  const got = achRd(TITLE_KEY, {}), list = shownTitles(got), n = list.filter((t) => got[t[0]]).length;
+  return `<span class="ttl ttl-btn ttl-none" data-ttl-open="1" role="button">🎖️ ${T("칭호", "Titles")} ${n}/${list.length}${dot}</span>`;
 }
 /* 메인 칭호 칸 · 결과 화면 "달기" 버튼 */
 document.addEventListener("click", (ev) => {
@@ -301,7 +309,7 @@ function titleCheck(opt = {}) {
   if (!S || !S.career) return [];
   const got = achRd(TITLE_KEY, {}), out = [];
   for (const [id, e, nm, , fn] of TITLES) {
-    if (got[id]) continue;
+    if (got[id] || (opt.only && opt.only !== id)) continue;
     let ok = false; try { ok = !!fn(); } catch { ok = false; }
     if (!ok) continue;
     got[id] = kstDay();
@@ -314,11 +322,12 @@ function titleCheck(opt = {}) {
   return out;
 }
 function openTitles() {
+  if (typeof W2Reward !== "undefined" && W2Reward.sponsorCount() >= 100 && titleCheck({ only: "h5partner" }).length) save();
   localStorage.removeItem(TITLE_NEW);
-  const got = achRd(TITLE_KEY, {}), n = TITLES.filter((t) => got[t[0]]).length;
+  const got = achRd(TITLE_KEY, {}), list = shownTitles(got), n = list.filter((t) => got[t[0]]).length;
   const prog = (id) => { const f = TITLE_PROG[id]; if (!f || !S || !S.career) return ""; let v; try { v = f(); } catch { return ""; } const [c, t] = v; return `<span class="ttl-pg"><i style="width:${Math.min(100, Math.round(c / t * 100))}%"></i></span><small class="ttl-pn">${Math.min(c, t)} / ${t}</small>`; };
-  const rows = TITLES.map(([id, e, nm, ds]) => `<button class="ach ttl-row ${got[id] ? "on" : ""} ${S && S.title === id ? "eq" : ""}" data-ttl="${got[id] ? id : ""}"><i>${got[id] ? e : "🔒"}</i><div><b>${T(nm[0], nm[1])}</b><small>${T(ds[0], ds[1])}</small><small class="ttl-fx">✨ ${titleFxText(id)}</small>${got[id] ? "" : prog(id)}</div><em>${S && S.title === id ? T("장착 중", "Equipped") : got[id] ? T("달기", "Equip") : ""}</em></button>`).join("");
-  modal({ title: `🎖️ ${T("칭호", "Titles")} ${n}/${TITLES.length}`, wide: true,
+  const rows = list.map(([id, e, nm, ds]) => `<button class="ach ttl-row ${got[id] ? "on" : ""} ${S && S.title === id ? "eq" : ""}" data-ttl="${got[id] ? id : ""}"><i>${got[id] ? e : "🔒"}</i><div><b>${T(nm[0], nm[1])}</b><small>${T(ds[0], ds[1])}</small><small class="ttl-fx">✨ ${titleFxText(id)}</small>${got[id] ? "" : prog(id)}</div><em>${S && S.title === id ? T("장착 중", "Equipped") : got[id] ? T("달기", "Equip") : ""}</em></button>`).join("");
+  modal({ title: `🎖️ ${T("칭호", "Titles")} ${n}/${list.length}`, wide: true,
     html: `<p class="small">${T("열린 칭호를 눌러 내 선수에게 달아요. 달고 있는 칭호 하나의 효과(✨)가 적용돼요. 메인 화면과 명예의 전당에 보이고, 칭호는 기기에 남아서 새 선수도 쓸 수 있어요.", "Tap an unlocked title to equip it. Only the equipped title's effect (✨) applies. It shows on the main screen and in the Hall of Fame, and titles stay on this device for future players.")}</p><div class="ach-list">${rows}</div>`,
     buttons: [{ label: T("칭호 떼기", "Remove title"), value: "off" }, { label: T("닫기", "Close"), value: 1, cls: "btn-primary" }] }).then((v) => { if (v === "off" && S) { S.title = null; save(); renderMain(); } });
   setTimeout(() => document.querySelectorAll("#modal [data-ttl]").forEach((b) => b.onclick = () => { if (!b.dataset.ttl || !S) return; S.title = b.dataset.ttl; save(); if (typeof renderMain === "function" && document.getElementById("scr-main").classList.contains("active")) renderMain(); openTitles(); }), 0);

@@ -13,7 +13,7 @@ const Bgm = (() => {
     if (ac.state === "suspended") ac.resume();
     return ac;
   }
-  const allowed = () => on && unlocked && !Sfx.muted && !document.hidden;
+  const allowed = () => on && unlocked && !Sfx.muted && !document.hidden && !W2Reward.audioPaused;
   function fade(to, sec = .8) { if (!ac) return; master.gain.cancelScheduledValues(ac.currentTime); master.gain.setValueAtTime(master.gain.value, ac.currentTime); master.gain.linearRampToValueAtTime(to, ac.currentTime + sec); }
 
   /* ---- 메뉴 음악: 베이스 + 화음 + 아르페지오 + 가벼운 리듬 ---- */
@@ -56,7 +56,7 @@ const Bgm = (() => {
   function stopCrowd() { if (!crowd) return; try { crowd.s.stop(); crowd.lfo.stop(); } catch {} crowd = null; }
   function loop() { if (!ac) return; if (mode === "menu") schedMenu(); }
   function apply() {
-    if (!allowed() || !mode) { if (ac) fade(0, .4); clearInterval(timer); timer = 0; setTimeout(() => { if (!allowed()) stopCrowd(); }, 450); return; }
+    if (!allowed() || !mode) { if (ac) fade(0, W2Reward.audioPaused ? 0 : .4); clearInterval(timer); timer = 0; setTimeout(() => { if (!allowed()) stopCrowd(); }, 450); return; }
     if (!ctx()) return;
     if (mode === "match") { clearInterval(timer); timer = 0; startCrowd(); fade(VOL.match); }
     else { stopCrowd(); if (!timer) { nextT = ac.currentTime + .1; timer = setInterval(loop, 90); } fade(VOL.menu); }
@@ -84,7 +84,7 @@ const Bgm = (() => {
 /* 효과음 더하기: 동전, 레벨업, 카드, 종료 휘슬, 페이지 */
 (() => {
   let ac = null;
-  const c = () => { if (Sfx.muted) return null; if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch { return null; } } if (ac.state === "suspended") ac.resume(); return ac; };
+  const c = () => { if (Sfx.muted || W2Reward.audioPaused) return null; if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch { return null; } } if (ac.state === "suspended") ac.resume(); return ac; };
   const tone = (f, d, type = "triangle", vol = .1, at = 0) => { const a = c(); if (!a) return; const t = a.currentTime + at, o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(vol, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + d + .02); };
   Sfx.coin = () => { tone(988, .08, "square", .05); tone(1319, .2, "square", .05, .07); };
   Sfx.levelup = () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, .22, "triangle", .1, i * .07));

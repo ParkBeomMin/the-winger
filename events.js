@@ -18,6 +18,21 @@ const clubSeasons = (S) => { let n = 0; const ss = (S.career && S.career.seasons
 
 const abroadCost = (S) => Math.round(Math.max(200, (S.contract && S.phase === "pro" ? S.contract.sal : 30) * 10));
 const EVENTS = [
+  { id: "xmascharity", emoji: "🎄", title: T("크리스마스 자선 경기", "Christmas Charity Match"), cd: 60,
+    when: (S) => typeof sevOn === "function" && sevOn("xmas") && S.turn > 1,
+    text: (S) => T("크리스마스를 맞아 어린이 병원 자선 경기에 초대받았어요. 산타 모자를 쓴 아이들이 기다리고 있대요.", "You were invited to a children’s hospital charity match for Christmas. Kids in Santa hats are waiting for you."),
+    choices: [
+      { label: T("🎅 산타 복장으로 뛰기", "🎅 Play in a Santa suit"), hint: T("명성 크게↑ 컨디션↓", "Fame↑↑ Condition↓"), fx: (S) => [addFame(S, 14), addCond(S, -8)].join(" · ") },
+      { label: T("🎁 선물을 한가득 들고 가기", "🎁 Bring a pile of gifts"), hint: T("💰 · 명성↑ 폼↑", "💰 · Fame↑ Form↑"), fx: (S) => { const c = Math.round(Math.max(40, (S.contract && S.phase === "pro" ? S.contract.sal : 20) * 2)); return [addMoney(S, -c), addFame(S, 8), addForm(S, 1)].join(" · "); } },
+      { label: T("🏡 가족과 조용히 보내기", "🏡 Spend it quietly with family"), hint: T("컨디션 크게↑", "Condition↑↑"), fx: (S) => addCond(S, 25) },
+    ] },
+  { id: "xmascard", emoji: "💌", title: T("라이벌의 크리스마스 카드", "A Christmas Card from Your Rival"), cd: 60,
+    when: (S) => typeof sevOn === "function" && sevOn("xmas") && S.turn > 1,
+    text: (S) => T(`${R(S)}에게서 크리스마스 카드가 왔어요. "올해도 고마웠다. 내년엔 내가 이긴다."`, `A Christmas card arrived from ${R(S)}: "Thanks for this year. Next year, I win."`),
+    choices: [
+      { label: T("💌 따뜻하게 답장", "💌 Reply warmly"), hint: T("라이벌 관계↑ 폼↑", "Rivalry↑ Form↑"), fx: (S) => [addRel(S, 12), addForm(S, 1)].join(" · ") },
+      { label: T("🔥 \"내년에도 내가 이겨\" 답장", "🔥 Reply: \"I’ll win again\""), hint: T("라이벌 관계↓ 숙련↑", "Rivalry↓ Mastery↑"), fx: (S) => [addRel(S, -6), mastLine(mainStat(S), 6)].join(" · ") },
+    ] },
   { id: "abroad", emoji: "✈️", title: "해외 단기 연수 제안", cd: 22,
     when: (S) => S.turn > 8 && S.money >= abroadCost(S) && (S.phase === "youth" || S.age <= 24),
     text: (S) => `유럽 명문 아카데미에서 2주 특별 연수를 제안했어요. 비용은 ${fmtMoney(abroadCost(S))}. 잠든 재능이 깨어날지도 몰라요.`,
@@ -321,7 +336,7 @@ function pickEvent(S) {
     try { return e.when(S); } catch { return false; }
   });
   // 지금 상황에 딱 맞는 이벤트(라이벌 팀전 전야, 강등권, 야유, 슬럼프, 해외 적응 등)가 있으면 절반 확률로 먼저
-  const PRI = ["derbyeve", "relegation", "fanboo", "slump", "homesick", "language", "captain", "lowtrust", "rumor", "veteran", "exam"];
+  const PRI = ["xmascharity", "xmascard", "derbyeve", "relegation", "fanboo", "slump", "homesick", "language", "captain", "lowtrust", "rumor", "veteran", "exam"];
   const pri = ok.filter((e) => PRI.includes(e.id));
   if (pri.length && Math.random() < .5) return pick(pri);
   return ok.length ? pick(ok) : null;

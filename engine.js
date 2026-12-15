@@ -10,7 +10,8 @@ const ENG5 = { on: true };
 /* 역할별 평점 보정: v5 기록 분포가 예전과 달라서 역할 평균 평점을 예전 수준에 맞춰요 */
 const RT_ADJ = { "df:cb": .14, "df:fb": .18, "df:wb": .38, "fw:ss": -.45, "fw:tg": -.4, gk: -.44, "mf:am": -.74, "mf:cm": -.26, "mf:dm": -.24, "wg:if": -.34, "wg:tw": -.18, df: 0, mf: -.3, wg: -.35, fw: -.45 };
 /* 조정값 (시뮬로 맞춘 값) */
-const ENGP = { shotMin: .055, shotK: 4.5, longShot: .06, clearP: .35, contestD: 4.2, dribP: .09, carryP: .08, dribS: 80, passS: 150, densP: .12, safeExp: 3, prog: 2, thrW: 3, crossW: 1, tackleP: .011, passT: 1.65, dead: 1.6, mk1: .65, mk2: .2, mk3: .12, pgMid: 3.5, pgHigh: 3, icP: .5, clrP: .6, passB: .86, defS: 150, recycle: 2.2, fwMax: .88, leadDamp: .45, spaceM: 1.8, spaceP: .06, fwRecv: .7, arrive: 1.2, homeP: .02, homeS: 1.12, dwCb: 3, dwFb: 1.3, dwDm: 1.4, dwZone: .45, dwDist: 8, dwReach: 16, dwLine: .66, dwPow: 1.5, dwIc: 1, tendPow: .8, amT: .35, mfT: 1, longU: .66, longMf: 2, penW: .035, penF: .15, cv0: .95, cvS: 115, saveP: .36, conv: 1.6, crossXg: .7, icAll: 1, cbHead: 6, ifT: 1.6, twT: 1.4, cnB: .55, cnS: .45, cnC: .3, amArr: .35, ifIn: .4, blk0: .12, cvMax: 1.4, bdDf: 2.6, bdGk: .8, shDecay: .15, xgRep: 1.17, gDecay: 3.5, bkU: .7, recycle0: 2.2 };
+/* v2.10.0 엔진 조정: 득점이 공격수 한 명에게 덜 몰리고(득점왕 18→15골/18경기), 중앙 미드 침투·풀백 오버래핑 슈팅이 늘고, 드리블 시도는 27→21회/경기, 센터백 빌드업 패스 51→53. 경기당 골·평점은 그대로 */
+const ENGP = { shotMin: .055, shotK: 4.5, longShot: .06, clearP: .35, contestD: 4.2, dribP: .07, carryP: .08, dribS: 80, passS: 150, densP: .12, safeExp: 3, prog: 2, thrW: 3, crossW: 1, tackleP: .011, passT: 1.65, dead: 1.6, mk1: .65, mk2: .2, mk3: .12, pgMid: 3.5, pgHigh: 3, icP: .5, clrP: .6, passB: .86, defS: 150, recycle: 2.2, fwMax: .88, leadDamp: .45, spaceM: 1.8, spaceP: .06, fwRecv: .7, arrive: 1.2, homeP: .02, homeS: 1.12, dwCb: 3, dwFb: 1.3, dwDm: 1.4, dwZone: .45, dwDist: 8, dwReach: 16, dwLine: .66, dwPow: 1.5, dwIc: 1, tendPow: .45, amT: .35, mfT: 1.5, longU: .66, longMf: 2, penW: .035, penF: .15, cv0: .95, cvS: 115, saveP: .36, conv: 1.8, crossXg: .7, icAll: 1, cbHead: 6, ifT: 1.8, twT: 1.4, cnB: .55, cnS: .45, cnC: .3, amArr: .35, ifIn: .4, blk0: .12, cvMax: 1.15, bdDf: 3.2, bdGk: .8, shDecay: .3, xgRep: 1.17, gDecay: 5, bkU: .7, recycle0: 2.2, dmT: 3, fbT: 4, cmArr: .9, fbUp: 1.1, fwT: .75 };
 const PLM = 105, PWM = 68;
 const ENG_T = { pass: 2.6, carry: 2.4, drib: 2.6, shot: 2, cross: 3 };   // 액션 평균 시간(초). 공이 실제로 굴러가는 시간 ≈ 55~60분이 되게
 const lenM = (a, b) => { const dx = (a.x - b.x) * PLM, dy = (a.y - b.y) * PWM; return Math.sqrt(dx * dx + dy * dy); };
@@ -100,9 +101,10 @@ function newSim(H, A, opt = {}) {
           u = clamp(f[0] * .95 + (bu - .35) * .55 + .06 + push, .05, o.role === "fw" ? ENGP.fwMax : .94); y = clamp(.5 + (f[1] - .5) * 1.12, .03, .97);
           // 마지막 3분의 1: 공격형·중앙 미드는 박스 쪽으로 올라오고, 인사이드 포워드는 안으로 좁혀 들어와요
           if (bu > .68) {
-            if (o.role === "mf" && o.p.sr !== "dm") u = Math.min(.88, u + (bu - .68) * ENGP.arrive * (o.p.sr === "am" ? ENGP.amArr : .5));
+            if (o.role === "mf" && o.p.sr !== "dm") u = Math.min(.88, u + (bu - .68) * ENGP.arrive * (o.p.sr === "am" ? ENGP.amArr : ENGP.cmArr));
             if (o.role === "wg" && o.p.sr === "if") { y = .5 + (y - .5) * ENGP.ifIn; u = Math.min(.9, u + .03); }
             if (o.role === "wg" && o.p.sr === "tw" && bu > .78) { y = .5 + (y - .5) * .8; }
+            if ((o.p.sr === "fb" || o.p.sr === "wb") && ENGP.fbUp) u = Math.min(.86, u + (bu - .68) * ENGP.fbUp);   // 풀백 오버래핑
           }
         }
         else { u = clamp(.02 + f[0] * .8 + (bu - .45) * .4 + line + (push > 0 ? push * .3 : push), .04, .85); y = clamp(f[1] * .7 + ball.y * .3, .05, .95); }
@@ -153,6 +155,10 @@ function newSim(H, A, opt = {}) {
   const meOn = (side) => P[side].find((q) => q.p.id === "me");
   let momLast = -99, momN = 0;
   const canMom = (p) => opt.moments && p && p.id === "me" && minute() - momLast >= 6 && momN < 5;
+  /* 수비수·미드필더 장비/전담팀 (life.js SHOP2, v2.9.6): 내 선수가 그 장면의 주인공일 때만 실제 확률이 바뀌어요 */
+  const GL = (id) => (typeof G === "function" ? G(id) : 0);
+  const MG = { studs: GL("studs"), aerial: GL("aerial"), cover: GL("cover"), reader: GL("reader"), balance: GL("balance"), vision: GL("vision"), creator: GL("creator") };
+  const isMe = (p) => !!p && p.id === "me";
 
   function give(side, q, at) { poss = side; carrier = q; ball = { x: at ? at.x : q.x, y: at ? at.y : q.y }; }
   function kickoff(side) {
@@ -182,7 +188,7 @@ function newSim(H, A, opt = {}) {
       const tryP = K0.tackleP * (1 + (TM[side2(side)].style === "prs" ? .6 : 0) + Math.max(0, 1.8 - ndD) * .5 + (up(side, ball.x) > .7 ? 1.5 : 0));
       if (Math.random() < tryP) {
         const xt = X(nd.p, side2(side)), xd = X(c.p, side); xt.ta++; xd.da++;
-        const wP = clamp(.48 + (ef(nd.p, "def") - (ef(c.p, "dri") * .7 + ef(c.p, "spd") * .3)) / 110, .2, .78);
+        const wP = clamp(clamp(.48 + (ef(nd.p, "def") - (ef(c.p, "dri") * .7 + ef(c.p, "spd") * .3)) / 110, .2, .78) + (isMe(nd.p) ? MG.studs * .03 : 0) - (isMe(c.p) ? MG.balance * .03 : 0), .12, .86);
         const a = lg({ k: "tackle", s: side2(side), p: nd.p, q: c.p, x0: ball.x, y0: ball.y, x1: ball.x, y1: ball.y, d: 1.4 });
         if (canMomDefDrib(nd.p, up(side, ball.x)) && up(side, ball.x) > .55) { a.pending = true; a.ps = 1 - wP; a.k = "drib"; a.s = side; a.p = c.p; a.vs = nd.p; xt.ta--; xd.da--; X(c.p, side).da++; X(nd.p, side2(side)).ta++; a.ev = { mom: "tackle", min: minute(), side, sh: c.p, df: nd.p, gk: (P[side2(side)].find((o) => o.role === "gk") || P[side2(side)][0]).p, xg: xgAt(up(side, ball.x), ball.y), dd: 1 }; momLast = minute(); momN++; return a; }
         if (Math.random() < wP) { xt.tc++; a.ok = true; if (Math.random() < .1) { a.foul = true; restart = "fk"; restartAt = side; } else give(side2(side), nd); lastPass = null; tick(a); return a; }
@@ -197,7 +203,7 @@ function newSim(H, A, opt = {}) {
     // 1) 슈팅: 좋은 자리면 (기대값 × 슈팅 성향) 확률로
     if (bu > .62 && !gkSide) {
       const press = clamp(.6 + ndD / 8, .6, 1.1), xg = clamp(xgAt(bu, ball.y) * press, .01, .6);
-      const tend = clamp(rwt(G_W, c.p, "g") / 2.2, .35, 1.2) * Math.pow(ef(c.p, "sho") / 70, K.tendPow) * (c.p.sr === "am" ? K.amT : c.role === "mf" ? K.mfT : c.p.sr === "if" ? K.ifT : c.p.sr === "tw" ? K.twT : 1) / (1 + (all.get(c.p) ? all.get(c.p).sh + all.get(c.p).g * K.gDecay : 0) * K.shDecay);
+      const tend = clamp(rwt(G_W, c.p, "g") / 2.2, .35, 1.2) * Math.pow(ef(c.p, "sho") / 70, K.tendPow) * (c.p.sr === "am" ? K.amT : c.role === "mf" ? (c.p.sr === "dm" ? K.dmT : K.mfT) : c.p.sr === "if" ? K.ifT : c.p.sr === "tw" ? K.twT : c.p.sr === "fb" || c.p.sr === "wb" ? K.fbT : c.role === "fw" ? K.fwT : 1) / (1 + (all.get(c.p) ? all.get(c.p).sh + all.get(c.p).g * K.gDecay : 0) * K.shDecay);
       const pS = xg > K.shotMin ? clamp(xg * K.shotK * gs * tend * (side === "home" ? K.homeS : 1), 0, .92) : K.longShot * tend * (bu > K.longU ? (c.role === "mf" || c.role === "df" ? K.longMf : 1) : 0);
       if (Math.random() < pS) return act({ k: "shot", xg }, c, nd, ndD, side, D, bu);
     }
@@ -251,7 +257,10 @@ function newSim(H, A, opt = {}) {
       ps = clamp(ps, .08, .985);
       const fwd = qu - bu;
       const cross = Math.abs(ball.y - .5) > .3 && bu > .7 && qu > .82;
-      let w = rwt(PASS_W, q.p, "p") * (q.role === "gk" ? .25 : q.role === "fw" ? ENGP.fwRecv : 1) * ps * ps * ps * Math.exp(fwd * K.prog * gs * (1 + stall[side] * .3)) * (1 + threatAt(qu, q.y) * K.thrW);
+      if (isMe(c.p) && MG.vision && fwd > .05) ps = clamp(ps + MG.vision * .015, .08, .985);
+      if (isMe(c.p) && MG.balance && ndD < 4) ps = clamp(ps + MG.balance * .012, .08, .985);   // 2) 밸런스 보드: 압박 속에서도 패스가 덜 끊겨요
+      if (isMe(mk && mk.p) && MG.reader && space < 6) ps = clamp(ps - MG.reader * .015, .08, .985);   // 4) 인터셉트 코치: 내가 붙은 선수에게 가는 패스는 덜 통해요
+      let w = rwt(PASS_W, q.p, "p") * (q.role === "gk" ? .25 : q.role === "fw" ? ENGP.fwRecv : 1) * ps * ps * ps * Math.exp(fwd * K.prog * gs * (1 + stall[side] * .3) * (isMe(c.p) && fwd > 0 ? 1 + MG.vision * .1 : 1)) * (1 + threatAt(qu, q.y) * K.thrW * (isMe(c.p) ? 1 + MG.creator * .2 : 1));
       if (sty === STYLES.pos) w *= Math.pow(ps, 1.5); else if (sty === STYLES.cnt) w *= Math.exp(fwd * 2);
       if (cross) w *= K.crossW;
       if (fwd < -.03 && (q.role === "df" || q.role === "gk") && bu < .7) w *= ndD < 5 ? K.recycle : K.recycle0;   // 압박받으면 뒤로 돌려 다시 만들기
@@ -266,12 +275,13 @@ function newSim(H, A, opt = {}) {
   function shotEv(c, side, D, xg, extra = {}) {
     const opp = P[D];
     const gk = opp.find((q) => q.role === "gk") || opp[0];
-    let df = null, dd = 99; for (const o of opp) { if (o === gk) continue; const d = segDistM(o, c, { x: side === "home" ? 1 : 0, y: .5 }); if (d < dd) { dd = d; df = o; } }
+    let df = null, dd = 99; for (const o of opp) { if (o === gk) continue; const d = segDistM(o, c, { x: side === "home" ? 1 : 0, y: .5 }) / (isMe(o.p) ? 1 + MG.cover * .15 : 1); if (d < dd) { dd = d; df = o; } }
     const as = lastPass && lastPass.side === side && acts.length - lastPass.n <= 4 && lastPass.p !== c.p ? lastPass.p : null;
+    if (isMe(as) && MG.creator) xg = Math.min(.65, xg * (1 + MG.creator * .05));
     return { min: minute(), side, sh: c.p, as, df: (df || gk).p, gk: gk.p, xg: Math.round(xg * (extra.pen ? 1 : ENGP.xgRep) * 100) / 100, dd, sx: ball.x, sy: ball.y, ...extra };
   }
   function resolveShot(ev) {
-    const pBlock = clamp(ENGP.blk0 + (eff(ev.df, "def") - eff(ev.sh, "dri")) / 220 + Math.max(0, 2.5 - ev.dd) * .06, .02, .38);
+    const pBlock = clamp(ENGP.blk0 + (eff(ev.df, "def") - eff(ev.sh, "dri")) / 220 + Math.max(0, 2.5 - ev.dd) * .06 , .02, .38) + (isMe(ev.df) ? MG.cover * .03 : 0);
     if (!ev.pen && Math.random() < pBlock) return "block";
     return Math.random() < (ev.pen ? goalP(ev) : goalP5(ev)) ? "goal" : Math.random() < ENGP.saveP ? "save" : "miss";
   }
@@ -306,7 +316,7 @@ function newSim(H, A, opt = {}) {
     }
     if (ch.k === "pass" || ch.k === "cross") {
       const q = ch.q, xp = X(c.p, side); xp.pa++;
-      let ok = Math.random() < ch.ps + (side === "home" ? ENGP.homeP : 0);
+      let ok = Math.random() < ch.ps + (side === "home" ? ENGP.homeP : 0) - (ch.k === "cross" && MG.aerial ? (() => { const [o, d] = near(P[D], q); return isMe(o && o.p) && d < 6 ? MG.aerial * .04 : 0; })() : 0);
       const a = lg({ k: ch.k, s: side, p: c.p, q: q.p, x0, y0, x1: q.x, y1: q.y, d: ENGP.passT + ch.L / 16 + rand(.4, 1.4) });
       if (ok) {
         xp.pc++; lastPass = { p: c.p, side, t, n: acts.length }; stall[side] = up(side, q.x) - up(side, x0) > .04 ? 0 : stall[side] + 1; give(side, q, { x: q.x + (side === "home" ? .012 : -.012), y: q.y });
@@ -320,7 +330,7 @@ function newSim(H, A, opt = {}) {
         }
       } else {
         // 가로채기: 길목에 가장 가까운 수비 / 아니면 밖으로
-        let best = null, bd = 99; for (const o of P[D]) { const d = segDistM(o, c, q) / Math.pow(DEF_W(o) || .3, up(D, o.x) < ENGP.dwZone ? ENGP.dwIc : ENGP.icAll); if (d < bd) { bd = d; best = o; } }
+        let best = null, bd = 99; for (const o of P[D]) { const d = segDistM(o, c, q) / Math.pow(DEF_W(o) || .3, up(D, o.x) < ENGP.dwZone ? ENGP.dwIc : ENGP.icAll) / (isMe(o.p) ? 1 + MG.reader * .12 : 1); if (d < bd) { bd = d; best = o; } }
         const [rv, rvd] = up(D, q.x) < ENGP.dwZone ? pickDef(D, q, 10) : near(P[D], q);
         if (best && bd < 1.6 && Math.random() < ENGP.icP) {
           X(best.p, D).ic++; a.ok = false; a.to = best.p; a.x1 = best.x; a.y1 = best.y; give(D, best);
@@ -341,6 +351,7 @@ function newSim(H, A, opt = {}) {
       if (ch.k === "drib") {
         // 골문 쪽으로 파고들면 그 앞을 지키는 수비 라인(센터백 위주)이 막아서요
         if (up(side, ch.to.x) > ENGP.dwLine) { const pk = pickDef(D, ch.to, ENGP.dwReach)[0]; if (pk && pk !== ch.nd) { const dri = ef(c.p, "dri") * .7 + ef(c.p, "spd") * .3; ch.ps = clamp(.5 + (dri - ef(pk.p, "def")) / ENGP.dribS, .12, .88); ch.nd = pk; a.vs = pk.p; } }
+        if (isMe(ch.nd.p) && MG.studs) ch.ps = clamp(ch.ps - MG.studs * .03, .1, .88);
         const xd = X(c.p, side), xt = X(ch.nd.p, D); xd.da++; xt.ta++;
         const inBox = up(side, ch.to.x) > .84 && Math.abs(ch.to.y - .5) < .3;
         if (canMomDefDrib(ch.nd.p, bu)) { a.pending = true; a.ps = ch.ps; a.ev = { mom: "tackle", min: minute(), side, sh: c.p, df: ch.nd.p, gk: (P[D].find((o) => o.role === "gk") || P[D][0]).p, xg: xgAt(up(side, ch.to.x), ch.to.y), dd: 1 }; momLast = minute(); momN++; return a; }
@@ -400,9 +411,9 @@ function newSim(H, A, opt = {}) {
       X(taker.p, side).pa++;
       // 박스 안 헤더 경합: 키 큰(수비·공격수) 선수
       const tgt = weighted(P[side].filter((q) => q.role !== "gk"), (q) => (q.p.id === "me" && typeof G === "function" ? 1 + G("jump") * .3 : 1) * (q.role === "df" ? (q.p.sr === "fb" || q.p.sr === "wb" ? .5 : ENGP.cbHead) : q.role === "fw" ? 1.6 : q.p.sr === "dm" ? .9 : .5) * (q.role === "fw" ? eff(q.p, "sho") * .6 + eff(q.p, "def") * .2 + eff(q.p, "sta") * .2 : eff(q.p, "sho") * .4 + eff(q.p, "def") * .4 + eff(q.p, "sta") * .2) / 70);
-      const dfn = weighted(P[side2(side)].filter((q) => q.role !== "gk"), (q) => (q.role === "df" ? 2 : .7) * eff(q.p, "def") / 70);
+      const dfn = weighted(P[side2(side)].filter((q) => q.role !== "gk"), (q) => (q.role === "df" ? 2 : .7) * eff(q.p, "def") / 70 * (isMe(q.p) ? 1 + MG.aerial * .4 : 1));
       const box = { x: side === "home" ? .93 : .07, y: .5 + rand(-.12, .12) };
-      if (Math.random() < clamp(.32 + (eff(taker.p, "pas") - eff(dfn.p, "def")) / 300, .18, .45)) {
+      if (Math.random() < clamp(.32 + (eff(taker.p, "pas") - eff(dfn.p, "def")) / 300, .18, .45) - (isMe(dfn.p) ? MG.aerial * .04 : 0)) {
         X(taker.p, side).pc++; lastPass = { p: taker.p, side, t, n: acts.length };
         give(side, { ...tgt, x: box.x, y: box.y }, box); carrier = tgt; tgt.x = box.x; tgt.y = box.y;
         const a1 = lg({ k: "cross", s: side, p: taker.p, q: tgt.p, x0: cx, y0: cy, x1: box.x, y1: box.y, d: 2, ok: true });

@@ -5,7 +5,7 @@
  * (cx, top) 기준, size = 전체 높이 */
 /* ---------- Muse 초상화 (assets/faces/pXX.webp) ----------
  * 셔츠는 마젠타로 그려져 있어서, 그릴 때 팀 유니폼 색으로 바꿔 입혀요 (명암은 그대로) */
-const FACE_IDS = Array.from({ length: 20 }, (_, i) => "p" + String(i + 1).padStart(2, "0"));
+const FACE_IDS = Array.from({ length: 32 }, (_, i) => "p" + String(i + 1).padStart(2, "0"));
 const FACE_IMG = {};
 const faceCache = new Map();
 function preloadFaces() {

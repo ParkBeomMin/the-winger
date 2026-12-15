@@ -21,6 +21,10 @@ const SHOP2 = [
   { id: "shin", cat: "gear", emoji: "🛡️", name: "카본 정강이 보호대", desc: "부상 위험 -20%", price: [300, 1200, 5000] },
   { id: "gps", cat: "gear", emoji: "📡", name: "GPS 트래킹 조끼", desc: "훈련 효율 +6%", price: [400, 1500, 6000] },
   { id: "jump", cat: "gear", emoji: "🦘", name: "점프 트레이너", desc: "헤더 결정력 +4 · 코너킥 헤더 기회 +30% (레벨마다)", price: [500, 2000, 7000] },
+  { id: "studs", cat: "gear", emoji: "🦵", name: "태클 스터드", desc: "내 태클 성공 +3%p · 1:1 돌파 허용 -3%p (레벨마다)", price: [400, 1500, 6000] },
+  { id: "aerial", cat: "gear", emoji: "🪖", name: "공중볼 경합 훈련기", desc: "상대 크로스·코너 막기 +4%p · 코너 수비 경합 +40% (레벨마다)", price: [400, 1500, 6000] },
+  { id: "balance", cat: "gear", emoji: "🛹", name: "밸런스 보드", desc: "압박 속 볼 간수: 태클에 뺏길 확률 -3%p · 압박받을 때 패스 +1.2%p (레벨마다)", price: [400, 1500, 6000] },
+  { id: "vision", cat: "gear", emoji: "🔭", name: "전진 패스 비전 훈련", desc: "앞으로 가는 패스 성공 +1.5%p · 전진 패스 선택 +10% (레벨마다)", price: [500, 2000, 7000] },
   { id: "trainer", cat: "staff", emoji: "🧑‍🏫", name: "개인 트레이너팀", desc: "훈련 효율 +10%", price: [300, 1000, 3000] },
   { id: "recovery", cat: "staff", emoji: "🧊", name: "재활·회복 센터", desc: "휴식 +8 · 훈련 피로 -2", price: [200, 700, 2000] },
   { id: "nutrition", cat: "staff", emoji: "🥗", name: "전담 영양사", desc: "매 턴 컨디션 +2", price: [250, 900, 3000] },
@@ -29,6 +33,9 @@ const SHOP2 = [
   { id: "agent", cat: "staff", emoji: "💼", name: "에이전트", desc: "이적 제안 +1 · 연봉 협상 +8%", price: [300, 2000, 10000] },
   { id: "chef", cat: "staff", emoji: "🍳", name: "개인 셰프", desc: "31세 이후 노쇠로 떨어지는 폭 -15%", price: [3000] },
   { id: "interp", cat: "staff", emoji: "🗣️", name: "통역·적응 매니저", desc: "새 팀에 가면 감독 신뢰 +10으로 시작", price: [1500] },
+  { id: "cover", cat: "staff", emoji: "🧱", name: "커버링 코치", desc: "슈팅 길목 커버 +15% · 내 슈팅 블록 +3%p (레벨마다)", price: [500, 2000, 7000] },
+  { id: "reader", cat: "staff", emoji: "🕵️", name: "인터셉트 분석 코치", desc: "길목 가로채기 +12% · 내가 붙은 선수에게 가는 패스 -1.5%p (레벨마다)", price: [500, 2000, 7000] },
+  { id: "creator", cat: "staff", emoji: "🎨", name: "플레이메이커 코치", desc: "내 패스로 만든 슈팅 기대 득점 +5% · 위협적인 패스 선택 +20% (레벨마다)", price: [600, 2500, 8000] },
   { id: "massage", cat: "item", emoji: "💆", name: "스포츠 마사지", desc: "컨디션 +30", cost: () => Math.max(30, payRef() * 1.5) },
   { id: "camp", cat: "item", emoji: "🏕️", name: "특별 개인 캠프", desc: "다음 훈련 2배", cost: () => Math.max(80, payRef() * 4) },
   { id: "cryo", cat: "item", emoji: "❄️", name: "크라이오 치료", desc: "부상 1턴 빨리 회복", cost: () => Math.max(100, payRef() * 6) },
@@ -43,6 +50,8 @@ const SHOP2 = [
   { id: "scholar", cat: "give", emoji: "🎓", name: "유소년 장학재단", desc: "명성 +60 · 커리어 점수 +10", price: [15000] },
   { id: "stadium", cat: "give", emoji: "🏟️", name: "고향 축구장 기증", desc: "명성 +400 · 커리어 점수 +40", price: [50000] },
 ];
+/* 상점 아이콘: assets/shop/<id>.webp (뮤즈 제작, 화풍 A). 그림을 못 불러오면 이모지로 */
+const shopIc = (it) => `<span class="shop-ic" data-e="${it.emoji}"><img src="assets/shop/${it.id}.webp" alt="" width="44" height="44" loading="lazy" onerror="this.parentNode.textContent=this.parentNode.dataset.e" /></span>`;
 const SHOP_CAT = [["gear", "🎽 장비"], ["staff", "👥 전담팀"], ["item", "🧴 소모품"], ["give", "💝 기부·생활"]];
 const G = (id) => (S && S.gear && S.gear[id]) || 0;
 function payRef() { return S.contract && S.phase === "pro" ? S.contract.sal : 20; }
@@ -107,14 +116,14 @@ function shopBuy(it, key) {
 async function openShop(cat = "gear") {
   const row = (it) => {
     const lv = G(it.id);
-    if (it.id === "talentlab") return `<div class="shop-row"><span>${it.emoji}</span><div><b>${it.name}</b><small>${T("고른 능력치 숙련 +6 · 각성·초월 변화를 미리 보고 살 수 있어요", "+6 mastery to a stat · preview awakening and breakthrough first")}</small></div><button class="btn btn-primary sm" data-tl="1">${T("열기", "Open")}</button></div>`;
-    if (it.cat === "item") return `<div class="shop-row"><span>${it.emoji}</span><div><b>${it.name}</b><small>${it.desc}</small></div><button class="btn btn-primary sm" data-buy="${it.id}" ${S.money < it.cost() ? "disabled" : ""}>${fmtMoney(Math.round(it.cost()))}</button></div>`;
+    if (it.id === "talentlab") return `<div class="shop-row">${shopIc(it)}<div><b>${it.name}</b><small>${T("고른 능력치 숙련 +6 · 각성·초월 변화를 미리 보고 살 수 있어요", "+6 mastery to a stat · preview awakening and breakthrough first")}</small></div><button class="btn btn-primary sm" data-tl="1">${T("열기", "Open")}</button></div>`;
+    if (it.cat === "item") return `<div class="shop-row">${shopIc(it)}<div><b>${it.name}</b><small>${it.desc}</small></div><button class="btn btn-primary sm" data-buy="${it.id}" ${S.money < it.cost() ? "disabled" : ""}>${fmtMoney(Math.round(it.cost()))}</button></div>`;
     const max = it.cat === "give" ? (it.repeat ? 99 : 1) : it.price.length;
     const done = !it.repeat && lv >= max;
     const price = it.price[it.repeat ? 0 : lv];
     const fee = it.cat === "staff" && lv ? ` · 유지비 ${fmtMoney(Math.round(it.price[lv - 1] * .25))}/시즌` : "";
     const given = it.repeat && S.flags["give_" + it.id] === (S.pro ? S.pro.season : S.year);
-    return `<div class="shop-row"><span>${it.emoji}</span><div><b>${it.name}${it.cat === "gear" || it.cat === "staff" ? ` Lv.${lv}/${max}` : lv ? " ✓" : ""}</b><small>${it.desc}${fee}</small></div>${done ? "<em>보유</em>" : given ? "<em>후원함</em>" : `<button class="btn btn-primary sm" data-buy="${it.id}" ${S.money < price ? "disabled" : ""}>${fmtMoney(price)}</button>`}</div>`;
+    return `<div class="shop-row">${shopIc(it)}<div><b>${it.name}${it.cat === "gear" || it.cat === "staff" ? ` Lv.${lv}/${max}` : lv ? " ✓" : ""}</b><small>${it.desc}${fee}</small></div>${done ? "<em>보유</em>" : given ? "<em>후원함</em>" : `<button class="btn btn-primary sm" data-buy="${it.id}" ${S.money < price ? "disabled" : ""}>${fmtMoney(price)}</button>`}</div>`;
   };
   const html = () => `<p class="small">💰 보유 <b>${fmtMoney(S.money)}</b>${staffFee() ? ` · 전담팀 유지비 ${fmtMoney(staffFee())}/시즌` : ""}</p>
     <div class="seg wrap lg-seg">${SHOP_CAT.map(([k, n]) => `<button class="${k === cat ? "on" : ""}" data-cat="${k}">${n}</button>`).join("")}</div>
@@ -356,7 +365,7 @@ function takeSig() {
   }
   return null;
 }
-const EV_IMG = new Set(["ad", "agent", "bench", "boots", "coachpos", "fan", "interview", "knee", "mentor", "mom", "national", "night", "no10", "party", "rivalhurt", "scout", "taunt", "together", "youtube"]);
+const EV_IMG = new Set(["ad", "agent", "bench", "boots", "coachpos", "fan", "interview", "knee", "mentor", "mom", "national", "night", "no10", "party", "rivalhurt", "scout", "taunt", "together", "youtube", "xmascharity", "xmascard"]);
 const SIG_IMG = { benched3: "bench", awful: "bench", superb: "interview", newclub: "together", rivalhattrick: "taunt", matchinjury: "knee", contractlast: "agent", transferblocked: "agent", winning4: "party", losing3: "night", newcoach: "coachpos", wcdropped: "night" };
 function evImg(id) { const k = SIG_IMG[id] || id; return EV_IMG.has(k) ? `assets/ev_${k}.webp` : null; }
 /* 명성 등급이 오르면 알려줘요 */

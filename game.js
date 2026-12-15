@@ -126,7 +126,18 @@ function initTitle() {
   bc.className = `btn ${hasSave ? "btn-primary" : "btn-ghost"}`; bn.className = `btn ${hasSave ? "btn-ghost" : "btn-primary"}`;
   if (hasSave && bn.nextElementSibling === bc) bn.parentNode.insertBefore(bc, bn);
   if (!hasSave && bc.nextElementSibling === bn) bc.parentNode.insertBefore(bn, bc);
+  // ⚡ 빠른 시작: 이름·외모·유스를 자동으로 정해 바로 라이벌 소개로 (처음 온 사람이 3단계 만들기에서 나가지 않게, v2.10.0)
+  let bq = $("btn-quick");
+  if (!bq) { bq = document.createElement("button"); bq.id = "btn-quick"; bn.parentNode.insertBefore(bq, bn); bq.onclick = quickStart; }
+  bq.hidden = hasSave; bq.className = "btn btn-primary";
+  let bh = $("btn-heir"); const hr = !hasSave && heirRd();
+  if (!bh) { bh = document.createElement("button"); bh.id = "btn-heir"; bq.parentNode.insertBefore(bh, bq); bh.onclick = startHeir; }
+  bh.hidden = !hr; bh.className = "btn btn-primary";
+  if (hr) { bh.innerHTML = T(`👶 2세로 시작 <small>${esc(hr.name)}의 재능을 물려받아요</small>`, `👶 Start as the next generation <small>Inherit ${esc(hr.name)}’s talent</small>`); bq.className = "btn btn-ghost"; }
+  bq.innerHTML = T("⚡ 빠른 시작 <small>윙어 · 이름·외모·유스는 자동으로</small>", "⚡ Quick start <small>Winger · name, look and academy picked for you</small>");
+  if (!hasSave) bn.className = "btn btn-ghost";
   $("ver").textContent = VERSION;
+  snowFx();
   show("scr-title");
 }
 function drawTitleArt() {
@@ -140,10 +151,39 @@ function drawTitleArt() {
   ctx.strokeStyle = "#0b1e14"; ctx.lineWidth = 5; ctx.strokeText("VS", 150, 92); ctx.fillText("VS", 150, 92);
 }
 
+/* ---------- 👶 2세 모드 (v2.10.0) ----------
+ * 은퇴하면 부모 기록(HEIR_KEY)을 남겨요. 새 선수를 2세로 시작하면 성(가문), 등번호, 피부색을 잇고
+ * 부모가 가장 잘했던 능력치 재능 별 +1, 명성(부모 점수의 5%, 최대 150), 지원금(부모 재산의 10%, 최대 2000만)을 받아요 */
+const HEIR_KEY = SAVE_KEY.replace("save-v1", "heir-v1");
+const heirRd = () => { try { return JSON.parse(localStorage.getItem(HEIR_KEY)); } catch { return null; } };
+function heirName(pn) {
+  const toks = String(pn || "").trim().split(/\s+/);
+  if (toks.length === 1 && KR_SUR.includes(pn.slice(0, 1))) return pn.slice(0, 1) + pick(KR_GIVEN);
+  if (toks.length > 1 && KR_SUR.includes(toks[toks.length - 1])) return pick(KR_GIVEN) + " " + toks[toks.length - 1];
+  if (toks.length > 1 && KR_SUR.includes(toks[0])) return toks[0] + " " + pick(KR_GIVEN);
+  if (toks.length > 1) return pick(EU_FIRST) + " " + toks[toks.length - 1];
+  return randomName("kr");
+}
+function heirGift(h) {
+  return { fame: Math.min(150, Math.round((h.score || 0) * .05)), money: Math.min(2000, Math.max(0, Math.round((h.money || 0) * .1))), star: h.top };
+}
+function heirBanner(h) {
+  const gf = heirGift(h), st = STATS.find((s) => s.key === gf.star);
+  return `<div class="heir-box">👨‍👦 ${T(`<b>${esc(h.name)}</b>의 2세`, `Child of <b>${esc(h.name)}</b>`)} <small>(${esc(h.grade || "")})</small><br/><small>${T("물려받는 것", "Inherited")}: ${st ? `${st.emoji} ${st.name} ${T("재능", "talent")} ★+1 · ` : ""}⭐ ${T("명성", "Fame")} +${gf.fame} · 💰 ${fmtMoney(gf.money)}</small></div>`;
+}
+function startHeir() {
+  const h = heirRd(); if (!h) return startCreate();
+  startCreate();
+  C.heir = h; C.name = heirName(h.name); C.pos = h.pos || "wg"; C.roll = rollStats(C.pos);
+  C.look = { ...C.look, skin: h.look ? h.look.skin : C.look.skin, number: h.look ? h.look.number : 11 };
+  if (typeof track === "function") track("heir_start", { gen: (h.gen || 1) + 1 });
+  renderCreate();
+}
+
 /* ---------- 선수 만들기 ---------- */
 const C = { step: 1, diff: "normal", name: "", pos: "wg", foot: "R", look: { skin: 1, hair: 0, hairColor: 0, number: 11 }, origin: null, roll: null };
 function startCreate() {
-  C.step = 1; C.name = randomName("kr"); C.pos = "wg"; C.foot = "R";
+  C.heir = null; C.step = 1; C.name = randomName("kr"); C.pos = "wg"; C.foot = "R";
   C.look = { skin: randi(0, 3), hair: randi(0, 4), hairColor: randi(0, 2), number: 11, face: pick(FACE_IDS.slice(0, 6)) };
   C.origin = null; C.roll = rollStats(C.pos);
   renderCreate(); show("scr-create");
@@ -154,6 +194,7 @@ function renderCreate() {
   if (C.step === 1) {
     el.innerHTML = `
       <h2>✏️ 선수 등록</h2>
+      ${C.heir ? heirBanner(C.heir) : ""}
       <div class="name-row"><input id="in-name" maxlength="8" value="${esc(C.name)}" placeholder="이름"/><button class="btn btn-ghost sm" id="b-rname">🎲</button></div>
       <p class="label">포지션</p>
       <div class="pos-grid">${Object.entries(POS).map(([k, p]) => `<button class="card ${C.pos === k ? "on" : ""}" data-pos="${k}"><b>${p.emoji} ${p.name}</b><small>${p.desc}</small></button>`).join("")}</div>
@@ -230,6 +271,14 @@ function makeRival() {
   };
 }
 
+/* ⚡ 빠른 시작: 윙어 · 보통 난이도 · 유스는 무작위, 이름·얼굴 자동 */
+function quickStart() {
+  C.step = 3; C.diff = "normal"; C.pos = "wg"; C.foot = Math.random() < .3 ? "L" : "R"; C.name = randomName("kr");
+  C.look = { skin: randi(0, 3), hair: randi(0, 4), hairColor: randi(0, 2), number: 11, face: pick(FACE_IDS.slice(0, 6)) };
+  C.origin = pick(Object.keys(ORIGINS)); C.roll = rollStats(C.pos); C.quick = true;
+  if (typeof track === "function") track("quick_start", { origin: C.origin });
+  newGame();
+}
 function newGame() {
   applyMem(null);
   S = {
@@ -244,8 +293,18 @@ function newGame() {
     career: { apps: 0, g: 0, a: 0, mom: 0, trophies: [], awards: [], seasons: [], peakOvr: 0, peakTier: 0, ballon: 0, ballonTop3: 0, caps: 0 },
     stars: WORLD_STARS.map(([n, o, a]) => ({ name: n, ovr: o, age: a })),
   };
+  if (C.quick) { S.flags.quick = 1; C.quick = false; }
+  if (C.heir) {
+    const h = C.heir, gf = heirGift(h); C.heir = null;
+    S.gen = (h.gen || 1) + 1; S.parent = { name: h.name, score: h.score, grade: h.grade, pos: h.pos, ballon: h.ballon || 0, gen: h.gen || 1 };
+    if (gf.star && S.talent[gf.star] < 5) S.talent[gf.star]++;
+    S.fame += gf.fame; S.money += gf.money; if (S.money >= 150) S.shopOpen = true;
+    localStorage.removeItem(HEIR_KEY);
+    if (typeof track === "function") track("heir_new", { gen: S.gen });
+  }
   W = null;
   addLog(`⚽ ${ORIGINS[S.origin].name} 입단! ${S.name}의 축구 인생이 시작됐어요.`);
+  if (S.parent) addLog(T(`👨‍👦 ${esc(S.parent.name)} 가문의 ${S.gen}세대 선수예요. 부모의 재능을 물려받았어요`, `👨‍👦 Generation ${S.gen} of the ${esc(S.parent.name)} family. You inherited your parent’s talent`));
   if (typeof track === "function") track("game_start", { pos: S.pos, origin: S.origin, diff: S.diff });
   const lg0 = typeof applyLegacy === "function" ? applyLegacy() : null;   // 🎁 주간 랭킹 보상
   save();
@@ -273,7 +332,7 @@ function showRivalIntro() {
   $("rv-them").appendChild(avatarCanvas(rv.look, ORIGINS[rv.origin].kit, 110, { mood: "smug" }));
   $("b-accept").onclick = async () => {
     show("scr-main"); renderMain();
-    await tip("t-start", "매달 훈련 하나를 골라요. 훈련하면 능력치가 오르고 <b>컨디션이 내려가요</b>.<br/>컨디션이 낮으면 훈련 효율이 떨어지고, <b>30 아래부터는 부상 위험</b>이 생겨요.<br/>위쪽 📅 일정에서 다음 대회까지 남은 달을 확인하세요.");
+    await tip("t-start", "매달 훈련 하나를 골라요. 훈련하면 능력치가 오르고 <b>컨디션이 내려가요</b>.<br/>컨디션이 낮으면 훈련 효율이 떨어지고, <b>30 아래부터는 부상 위험</b>이 생겨요.<br/>위쪽 📅 일정에서 다음 대회까지 남은 달을 확인하세요." + (S.flags.quick ? T("<br/>⏩ 반짝이는 <b>자동 진행</b>을 누르면 첫 대회까지 한 번에 가요.", "<br/>⏩ Tap the glowing <b>Auto</b> button to jump to your first tournament.") : ""));
   };
   show("scr-rival");
 }
@@ -343,6 +402,7 @@ function bestTrainKey() {
 }
 
 function renderMain() {
+  lnyBag(); xmasGift(); snowFx();
   const pro = S.phase === "pro";
   const hud = $("hud");
   hud.innerHTML = `
@@ -390,7 +450,7 @@ function renderMain() {
   const risk = injuryRisk(), inj = S.injured > 0;
   let html = STATS.map((s) => `<button class="act" data-train="${s.key}" ${inj ? "disabled" : ""}><span>${s.emoji}</span><b>${trainName(s)}</b><small>${trainPreview(s.key)}</small>${risk ? `<i class="risk">부상 ${risk}%</i>` : ""}</button>`).join("");
   html += `<button class="act rest" data-rest="1"><span>${inj ? "🏥" : "🛌"}</span><b>${inj ? "재활" : "휴식"}</b><small>컨디션 +${32 + S.gear.recovery * 8}</small></button>`;
-  if (S.phase === "youth") html += `<button class="act auto" data-auto="1" ${inj ? "disabled" : ""}><span>⏩</span><b>자동 진행</b><small>대회 직전까지</small></button>`;
+  if (S.phase === "youth") html += `<button class="act auto${S.flags.quick && S.turn === 0 ? " first" : ""}" data-auto="1" ${inj ? "disabled" : ""}><span>⏩</span><b>자동 진행</b><small>대회 직전까지</small></button>`;
   else html += `<button class="act auto" data-auto="1"><span>⏩</span><b>자동 진행</b><small>경기 전까지</small></button>`;
   const canTr = !inj && STATS.some((s) => atCapOf(s.key) && S.talent[s.key] >= 5 && trOf(s.key) < 3);
   if (canTr) html = `<div class="bold-tg"><span>${T("초월 도전 방식", "Breakthrough mode")}</span><button data-bold="0" class="${S.bold ? "" : "on"}">🌌 ${T("안전", "Safe")}<small>${T("실패해도 손해 없음", "no loss on fail")}</small></button><button data-bold="1" class="${S.bold ? "on bold" : ""}">🔥 ${T("모험", "Bold")}<small>${T("확률 2배 · 실패 시 −1", "2x odds · −1 on fail")}</small></button></div>` + html;
@@ -398,10 +458,11 @@ function renderMain() {
   if (ready) {
     const opp = S.pro.schedule[S.pro.round], home = S.pro.home[S.pro.round];
     html = `<div class="ready"><div class="ready-done">✅ 이번 라운드 준비 끝${readyChips(S.lastAct && S.lastAct.txt, S.cond)}</div>
-      <button class="btn btn-primary" id="b-kick">⚽ 경기장으로<small>R${S.pro.round + 1} vs ${esc(opp)} · ${home ? "홈" : "원정"}</small></button></div>`;
+      <button class="btn btn-primary" id="b-kick">⚽ 경기장으로<small>R${S.pro.round + 1} vs ${esc(opp)} · ${home ? "홈" : "원정"}</small></button>${W2Reward.trainingButton()}</div>`;
   }
   $("actions").innerHTML = html;
   if (ready) $("b-kick").onclick = (e) => { if (busy) return; e.currentTarget.disabled = true; proRound(); };
+  if (ready && $("b-h5-extra-training")) $("b-h5-extra-training").onclick = () => W2Reward.openTraining();
   const yReady = !pro && S.pending === "tournament";
   if (yReady) {
     $("actions").innerHTML = `<div class="ready"><div class="ready-done">${T("✅ 이번 달 준비 끝", "✅ Ready for this month")}${readyChips(S.lastAct && S.lastAct.txt, S.cond)}</div>
@@ -414,6 +475,8 @@ function renderMain() {
   $("actions").querySelectorAll("[data-bold]").forEach((b) => b.onclick = () => { S.bold = b.dataset.bold === "1"; if (typeof Sfx !== "undefined") Sfx.tap(); renderMain(); });
   const rs = $("actions").querySelector("[data-rest]"); if (rs) rs.onclick = (e) => turn({ kind: "rest" }, e.currentTarget);
   const au = $("actions").querySelector("[data-auto]"); if (au) au.onclick = openAuto;
+  { const xb = typeof W2Reward !== "undefined" && W2Reward.extraButtons ? W2Reward.extraButtons() : "";   // 📺 선택형 광고 보상 (꺼져 있으면 빈 문자열)
+    if (xb) { $("actions").insertAdjacentHTML("beforeend", `<div class="h5-extra">${xb}</div>`); const bp = $("b-h5-pay"), br = $("b-h5-rehab"); if (bp) bp.onclick = () => W2Reward.openPay(); if (br) br.onclick = () => W2Reward.openRehab(); } }
   const qk = $("actions").querySelector("[data-quick]"); if (qk) qk.onclick = quickSeason;
   $("actions-title").textContent = ready || yReady ? `킥오프 준비 완료` : pro ? `이번 라운드 준비 (경기 전 1번)` : `이번 달 뭘 할까요?`;
 
@@ -428,7 +491,9 @@ function renderMain() {
 function hudBtn(h) {
   if (h === "league") openLeague();
   else if (h === "news") openNews();
-  else if (h === "menu") modal({ title: "⚙️ 메뉴", html: `<p class="small">난이도: ${DF().name} · ${VERSION}</p>`, grid: true, buttons: [{ label: "❓ 도움말", value: "help" }, { label: Sfx.muted ? "🔇 소리 켜기" : "🔊 소리 끄기", value: "snd" }, { label: typeof Bgm !== "undefined" && Bgm.on ? "🎵 배경음악 끄기" : "🎵 배경음악 켜기", value: "bgm" }, { label: "📢 공지사항", value: "notice" }, { label: "🏅 업적", value: "ach" }, { label: T("🎖️ 칭호", "🎖️ Titles"), value: "titles" }, { label: T("🔗 친구에게 공유", "🔗 Share with friends"), value: "share" }, { label: T("🔒 개인정보처리방침", "🔒 Privacy Policy"), value: "privacy" }, { label: "☁️ 저장 · 기기 이전", value: "cloud" }, { label: "🏠 타이틀로", value: "home" }, { label: "닫기", value: null, cls: "btn-primary" }] }).then((v) => v && hudBtn(v));
+  else if (h === "menu") modal({ title: "⚙️ 메뉴", html: `<p class="small">난이도: ${DF().name} · ${VERSION}</p>`, grid: true, buttons: [{ label: "❓ 도움말", value: "help" }, { label: Sfx.muted ? "🔇 소리 켜기" : "🔊 소리 끄기", value: "snd" }, { label: typeof Bgm !== "undefined" && Bgm.on ? "🎵 배경음악 끄기" : "🎵 배경음악 켜기", value: "bgm" }, { label: "📢 공지사항", value: "notice" }, { label: "🏅 업적", value: "ach" }, { label: T("🎖️ 칭호", "🎖️ Titles"), value: "titles" }, { label: T("🔗 친구에게 공유", "🔗 Share with friends"), value: "share" }, { label: T("🔒 개인정보처리방침", "🔒 Privacy Policy"), value: "privacy" }, { label: "☁️ 저장 · 기기 이전", value: "cloud" }, ...W2Reward.button(), { label: "🏠 타이틀로", value: "home" }, { label: "닫기", value: null, cls: "btn-primary" }] }).then((v) => v && hudBtn(v));
+  else if (h === "reward-portrait") W2Reward.open();
+  else if (h === "reward-cash") W2Reward.openCash();
   else if (h === "ach") openAch();
   else if (h === "titles") openTitles();
   else if (h === "cloud") openCloud();
@@ -819,13 +884,17 @@ async function showResult(r, lines, btnLabel = "계속") {
     ${teamStatsHTML(r.tm)}
     ${r.goalsList.length ? `<div class="r-goals">${r.goalsList.map((g) => { const us = !r.mySide || g.side === r.mySide; return `<div class="gl ${us ? "us" : "them"}"><em>${g.min}'</em><span><i>⚽ ${g.sh.id === "me" ? "<b>" + esc(g.sh.n) + "</b>" : esc(g.sh.n)}</i>${g.as ? `<small>도움 ${g.as.id === "me" ? "<b>" + esc(g.as.n) + "</b>" : esc(g.as.n)}</small>` : ""}</span></div>`; }).join("")}</div>` : ""}
     <div class="r-lines">${lines.map((l) => `<div>${l}</div>`).join("")}</div>
+    ${S.rewardPay && S.rewardPay.fresh && typeof W2Reward !== "undefined" && W2Reward.payResultButton ? W2Reward.payResultButton() : ""}
     <button class="btn btn-primary" id="b-res">${btnLabel}</button>`;
   const body = $("mt-body");
   const old = body.querySelector(".result"); if (old) old.remove();
   body.appendChild(box);
   box.scrollIntoView({ behavior: "smooth", block: "start" });
   if (r.mom) Sfx.good();
+  const bp = box.querySelector("#b-h5-pay");   // 📺 광고 보고 이번 경기 수당 2배
+  if (bp) bp.onclick = async () => { bp.disabled = true; await W2Reward.openPay(); if (S.rewardPay && S.rewardPay.used) { bp.innerHTML = T(`✅ 수당 2배 받음 <small>+${fmtMoney(S.rewardPay.pay)}</small>`, `✅ Match pay doubled <small>+${fmtMoney(S.rewardPay.pay)}</small>`); bp.classList.add("done"); } else bp.disabled = false; };
   await new Promise((res) => ($("b-res").onclick = res));
+  if (S.rewardPay) S.rewardPay.fresh = false;
 }
 /* ⭐ 경기 명성: 지금 명성 등급에 걸맞은 활약을 해야 올라요.
  * 기대 평점 = 6.3 + 등급×0.07 (+ 리그 수준보다 높은 등급이면 등급마다 0.4씩 더 엄격하게)
@@ -1263,6 +1332,7 @@ async function proRound(quick = false) {
   const rvR = rvOpp ? [...res.ratings].find(([p]) => p.id === "rv")?.[1] : null;
   const lines = applyMatch(r, { rival: rvOpp, rvRating: rvR, prestige: lg.prestige });
   const pay = recordMine(r, "league", lg.pay);
+  S.rewardPay = pay > 0 ? { k: `${P.season}-${round}`, pay, used: false, fresh: true } : null;   // 📺 광고 보고 이번 경기 수당 2배 (rewarded.js)
   if (pay != null) lines.push(`💰 수당 +${fmtMoney(pay)}${r.mom ? " (⭐ MOM 보너스 포함)" : r.goals + r.assists ? " (공격포인트 보너스 포함)" : ""}`);
   if (syncTrust()) pushSig("newcoach", { n: coachOf(P.club).n, f: coachOf(P.club).f, s: coachOf(P.club).s });
   const tl = r.played ? addTrust(r.rating >= 8 ? 5 : r.rating >= 7.3 ? 3 : r.rating >= 6.6 ? 1 : r.rating <= 5.6 ? -5 : r.rating <= 6.1 ? -2 : 0, `평점 ${r.rating}`) : null;
@@ -1475,6 +1545,52 @@ function statCells(p, opt = {}) {
 }
 /* 시즌 기록 한 줄: 세부 역할의 핵심 기여 3개 (리그 순위 함께) + 골·도움 */
 /* 🎄 연말 이벤트 기간: 12/20 ~ 1/3 (한국 시각) */
+/* 🧧 시즌 이벤트 (v2.10.0): 기간은 한국 시각 날짜. 로컬 테스트는 ?evdate=YYYY-MM-DD (localhost에서만) */
+const SEV = [{ id: "xmas", from: "2026-12-20", to: "2026-12-31" }, { id: "lny", from: "2027-02-05", to: "2027-02-14" }, { id: "xmas", from: "2027-12-20", to: "2027-12-31" }, { id: "lny", from: "2028-01-24", to: "2028-02-02" }];
+function evNow() { try { const q = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get("evdate"); if (q && /^\d{4}-\d\d-\d\d$/.test(q)) return Date.parse(q + "T12:00:00+09:00"); } catch {} return Date.now(); }
+const kstYmd = (t) => new Date(t + 9 * 3600e3).toISOString().slice(0, 10);
+function sevOn(id, t = evNow()) { const d = kstYmd(t); return SEV.some((e) => e.id === id && d >= e.from && d <= e.to); }
+/* 🧧 설날 복주머니: 이벤트 기간에 하루 한 번 메인 화면에 오면 세뱃돈 (리그 수당의 2배쯤) + 명성 +3. 3일 모으면 칭호 */
+function lnyBag() {
+  if (!S || !sevOn("lny") || S.phase === "retired") return;
+  const d = kstYmd(evNow()); S.flags.lny = S.flags.lny || { n: 0, last: "" };
+  if (S.flags.lny.last === d) return;
+  const m = Math.round(Math.max(60, payRef() * 2));
+  S.flags.lny.last = d; S.flags.lny.n++; S.money += m; S.fame += 3; if (S.money >= 150) S.shopOpen = true;
+  addLog(T(`🧧 설날 복주머니 · 세뱃돈 💰 +${fmtMoney(m)} · ⭐ +3 (${S.flags.lny.n}일째)`, `🧧 Lunar New Year lucky bag · 💰 +${fmtMoney(m)} · ⭐ +3 (day ${S.flags.lny.n})`));
+  if (typeof track === "function") track("event_lny_bag", { n: S.flags.lny.n });
+  save();
+  setTimeout(() => toast(T(`🧧 새해 복 많이 받으세요! 세뱃돈 💰 +${fmtMoney(m)} · ⭐ +3<br/><small>설날 이벤트 ${S.flags.lny.n}일째 · 3일 모으면 칭호</small>`, `🧧 Happy Lunar New Year! 💰 +${fmtMoney(m)} · ⭐ +3<br/><small>Day ${S.flags.lny.n} · collect 3 days for a title</small>`), 4500), 400);
+}
+/* 🎅 크리스마스 선물 상자 (12/20~12/31): 하루 한 번 메인 화면에 오면 무작위 선물 하나. 5일 모으면 칭호 🎅 산타의 선물 */
+function xmasGift() {
+  if (!S || !sevOn("xmas") || S.phase === "retired") return;
+  const d = kstYmd(evNow()); S.flags.xmas = S.flags.xmas || { n: 0, last: "" };
+  if (S.flags.xmas.last === d) return;
+  const mk = Object.entries(POS[S.pos].w).sort((a, b) => b[1] - a[1])[0][0];
+  const opts = [
+    () => { const m = Math.round(Math.max(60, payRef() * 2)); S.money += m; if (S.money >= 150) S.shopOpen = true; return T(`💰 용돈 +${fmtMoney(m)}`, `💰 +${fmtMoney(m)}`); },
+    () => { const o = addMast(mk, 4); return T(`🧬 ${STAT_NAME[mk]} 숙련 +4`, `🧬 ${STAT_NAME[mk]} mastery +4`) + (o.length ? " · " + o.map((x) => x.msg).join(" · ") : ""); },
+    () => { S.cond = clamp(S.cond + 20, 0, 100); return T("🩹 컨디션 +20", "🩹 Condition +20"); },
+    () => { S.fame += 6; return T("⭐ 명성 +6", "⭐ Fame +6"); },
+  ];
+  const got = pick(opts)();
+  S.flags.xmas.last = d; S.flags.xmas.n++;
+  addLog(T(`🎁 크리스마스 선물 상자 · ${got} (${S.flags.xmas.n}일째)`, `🎁 Christmas gift box · ${got} (day ${S.flags.xmas.n})`));
+  if (typeof track === "function") track("event_xmas_gift", { n: S.flags.xmas.n });
+  save();
+  setTimeout(() => toast(T(`🎅 메리 크리스마스! 선물 상자: ${got}<br/><small>크리스마스 이벤트 ${S.flags.xmas.n}일째 · 5일 모으면 칭호</small>`, `🎅 Merry Christmas! Gift box: ${got}<br/><small>Day ${S.flags.xmas.n} · collect 5 days for a title</small>`), 4500), 400);
+}
+/* ❄️ 크리스마스 기간엔 화면에 눈이 내려요 (움직임 줄이기 설정이면 안 내려요) */
+function snowFx() {
+  const on = sevOn("xmas") && !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+  let el = document.getElementById("snow");
+  if (!on) { if (el) el.remove(); return; }
+  if (el) return;
+  el = document.createElement("div"); el.id = "snow"; el.setAttribute("aria-hidden", "true");
+  el.innerHTML = Array.from({ length: 22 }, (_, i) => `<i style="left:${(i * 37) % 100}%;animation-delay:${-(i * 1.3) % 9}s;animation-duration:${7 + (i % 5) * 1.6}s;font-size:${8 + (i % 4) * 3}px">❄</i>`).join("");
+  document.body.appendChild(el);
+}
 function holidayOn(t = Date.now()) { const md = new Date(t + 9 * 3600e3).toISOString().slice(5, 10); return md >= "12-20" || md <= "01-03"; }
 function seasonLine(p) {
   if (!p || !p.s || !p.s.ap || p.l == null) return T("시즌 기록 없음", "no season stats");
@@ -1546,6 +1662,8 @@ async function seasonEnd() {
   if (rank === 1) { awards.push({ k: "title", name: `🏆 ${lg.name} 우승`, w: 8 * lg.prestige }); S.career.trophies.push(`${P.season}시즌 ${lg.name}`); }
   // 🎄 연말 시상식 (12/20~1/3, 한국 시각): 평점 7.0 이상으로 시즌을 마치면 연말 특별상 + 리그 수당 3배 보너스 + 칭호
   if (holidayOn() && P.s.apps >= 9 && myAvg >= 7) { awards.push({ k: "holiday", name: T("🎄 연말 특별상", "🎄 Holiday Special Award"), w: 6 }); S.flags.holiday = 1; S.money += lg.pay * 3; addLog(T(`🎄 연말 특별상 · 💰 +${fmtMoney(lg.pay * 3)}`, `🎄 Holiday Special Award · 💰 +${fmtMoney(lg.pay * 3)}`)); }
+  // 🧧 설날 특별상: 설날 이벤트 기간에 평점 6.8 이상으로 시즌을 마치면 리그 수당 2배 보너스
+  if (sevOn("lny") && P.s.apps >= 9 && myAvg >= 6.8) { awards.push({ k: "lny", name: T("🧧 설날 특별상", "🧧 Lunar New Year Award"), w: 5 }); S.money += lg.pay * 2; addLog(T(`🧧 설날 특별상 · 💰 +${fmtMoney(lg.pay * 2)}`, `🧧 Lunar New Year Award · 💰 +${fmtMoney(lg.pay * 2)}`)); }
   for (const [k, c] of Object.entries(S.cups || {})) if (c.winner && c.winner === P.club) awards.push({ k: "cup", name: `${CUPS[k].emoji} ${CUPS[k].name} 우승`, w: 0 });
   const rvAwards = [];
   const RA = rvp.l != null ? AW[rvp.l] : null;
@@ -1906,8 +2024,12 @@ async function retire() {
   const hof = JSON.parse(localStorage.getItem(HOF_KEY) || "[]"); hof.push(entry); hof.sort((a, b) => b.score - a.score); localStorage.setItem(HOF_KEY, JSON.stringify(hof.slice(0, 30)));
   if (typeof hofSubmit === "function") hofSubmit(entry).then((ok) => ok && toast("🌍 세계 명예의 전당에 등록됐어요!", 3000));
   if (Sfx.fanfare) Sfx.fanfare();
+  { const top = STAT_KEYS.slice().sort((a, b) => S.stats[b] - S.stats[a])[0];
+    try { localStorage.setItem(HEIR_KEY, JSON.stringify({ name: S.name, score: sc, grade, pos: S.pos, look: S.look, top, money: Math.round(S.money || 0), ballon: S.career.ballon, gen: S.gen || 1, date: entry.date })); } catch {} }
   save();
   show("scr-end");
+  if (!$("b-heir")) { const b = document.createElement("button"); b.id = "b-heir"; b.className = "btn btn-primary"; $("b-again").parentNode.insertBefore(b, $("b-again")); b.onclick = startHeir; }
+  $("b-heir").innerHTML = T(`👶 2세로 이어하기 <small>${esc(S.name)}의 재능을 물려받아요</small>`, `👶 Continue as your child <small>Inherit ${esc(S.name)}’s talent</small>`);
   const rv = S.rival;
   const cmp = S.career.g + S.career.a - (rv.career.g + rv.career.a);
   $("end-body").innerHTML = `<div class="end-hero">${S.title && typeof titleName === "function" ? `<p class="ttl-end">${titleName(S.title)}</p>` : ""}<p>${esc(S.name)}, ${S.age}세. ${S.career.apps}경기의 여정을 마치고 축구화를 벗었어요.</p></div>
