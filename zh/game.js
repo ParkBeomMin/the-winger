@@ -664,7 +664,11 @@ async function turn(a, btn, fromAuto = false) {
 }
 function nextMonth() {
   S.month++;
-  if (S.month > 12) { S.month = 1; S.year++; S.age++; S.rival.age++; }
+  if (S.month > 12) {
+    S.month = 1; S.year++; S.age++; S.rival.age++;
+    // 계측: 유스 1·2년차가 끝나 다음 해로 넘어가는 순간 (월이 12를 넘는 건 한 해에 한 번)
+    if (S.phase === "youth" && (S.year === 2 || S.year === 3) && typeof track === "function") track(S.year === 2 ? "youth_y2" : "youth_y3", { ovr: OVR(), diff: S.diff });
+  }
   S.cond = clamp(S.cond + 4, 0, 100);
   S.money += 5;
   if (S.injured > 0) S.injured--;
@@ -1059,6 +1063,7 @@ async function runTournament() {
     const rvRating = rival ? [...res.ratings].find(([p]) => p.id === "rv")?.[1] : null;
     const lines = applyMatch(r, { rival, rvRating });
     if (r.played) { S.youth.apps++; S.youth.g += r.goals; S.youth.a += r.assists; S.youth.ratings.push(r.rating); }
+    if (r.played && S.youth.apps === 1 && typeof track === "function") track("youth_first_match", { ovr: OVR(), diff: S.diff });   // 계측: 유스 첫 경기 (0 → 1 한 번)
     if (r.mom) { S.money += 20; lines.push("💰 MOM 奖金 +20万"); }
     results.push({ label, opp, gf: r.gf, ga: r.ga, res: r.res, pk, rating: r.rating, rival });
     log.push(`${label} ${myName} ${r.gf}:${r.ga} ${opp}${pk}`);
@@ -1189,6 +1194,8 @@ function ensureWorld() {
 }
 
 async function youthEnd() {
+  // 계측: 입단 제안 화면 진입. 새로고침으로 다시 들어온 경우(pending이 이미 offers)는 안 찍어요
+  if (S.pending !== "offers" && typeof track === "function") track("youth_end", { ovr: OVR(), diff: S.diff });
   S.pending = "offers";
   if (!S.world || !S.world.p || !S.world.p.me || !S.world.p.me.cs) { initWorld(); initLeagues(); initCups(null); }
   W = S.world;
