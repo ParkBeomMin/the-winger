@@ -220,6 +220,67 @@ function applyLegacy() {
   return { nm, txt: wkRewardTxt(rw) };
 }
 let HW = null;   // 세계 전체 목록 상태 (더보기)
+async function hwInit() {
+  if (HW && Date.now() - HW.at <= 5 * 60e3) return;
+  const old = await hofQ({ where: { fieldFilter: { field: { fieldPath: "t" }, op: "LESS_THAN", value: tsv(HOF_ADJ_SINCE) } }, orderBy: [{ field: { fieldPath: "t" }, direction: "DESCENDING" }], limit: 300 });
+  HW = { at: Date.now(), byId: new Map(old.map((e) => [e.id, e])), cursor: null, end: false, shown: HOF_PAGE };
+}
+async function hwPage() {
+  const sq = { orderBy: [{ field: { fieldPath: "score" }, direction: "DESCENDING" }, { field: { fieldPath: "__name__" }, direction: "DESCENDING" }], limit: HOF_PAGE };
+  if (HW.cursor) sq.startAt = { values: [{ integerValue: String(HW.cursor.score) }, { referenceValue: HW.cursor._ref }], before: false };
+  const page = await hofQ(sq);
+  for (const e of page) HW.byId.set(e.id, e);
+  if (page.length < HOF_PAGE) HW.end = true; else HW.cursor = page[page.length - 1];
+}
+/* 점수 순서가 확실한 데까지만 (아직 안 가져온 쪽에 더 높은 점수가 없게) */
+function hwReady() { const cut = HW.end ? -1 : (HW.cursor ? Math.round(+HW.cursor.score) : Infinity); return [...HW.byId.values()].filter((e) => HW.end || e.sc >= cut).sort((a, b) => b.sc - a.sc); }
+
+/* ---------- ⭐ 베스트 11 (v2.12.0) ----------
+ * 명예의 전당 은퇴 기록에서 포지션마다 점수가 높은 순으로 뽑아요. 이 게임은 골키퍼를 키울 수 없어서
+ * 필드 선수 11명(4-2-3-2: 공격수 2 · 윙어 2 · 미드필더 3 · 수비수 4). 점수가 같으면 먼저 은퇴한 선수가 자리를 지켜요.
+ * 읽기만 해요 (저장 데이터·서버 쓰기 없음). */
+const XI_NEED = { fw: 2, wg: 2, mf: 3, df: 4 };
+const XI_SLOTS = [["fw", 35, 14], ["fw", 65, 14], ["wg", 14, 36], ["mf", 50, 38], ["wg", 86, 36], ["mf", 29, 60], ["mf", 71, 60], ["df", 14, 82], ["df", 38, 85], ["df", 62, 85], ["df", 86, 82]];
+function pickXI(rows) {
+  const by = { fw: [], wg: [], mf: [], df: [] }, at = (e) => Number.isFinite(+e.t) && +e.t > 0 ? +e.t : Number.isFinite(Date.parse(e.date)) ? Date.parse(e.date) : Infinity;
+  rows.slice().sort((a, b) => b.sc - a.sc || at(a) - at(b)).forEach((e) => { if (by[e.pos] && by[e.pos].length < XI_NEED[e.pos]) by[e.pos].push(e); });
+  const used = {};
+  return XI_SLOTS.map(([pos, x, y]) => { used[pos] = (used[pos] || 0) + 1; return { pos, x, y, e: by[pos][used[pos] - 1] || null }; });
+}
+const xiFull = (rows) => Object.keys(XI_NEED).every((k) => rows.filter((e) => e.pos === k).length >= XI_NEED[k]);
+const XI_PITCH = `<svg class="xi-lines" viewBox="0 0 100 130" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="rgba(255,255,255,.28)" stroke-width=".6"><rect x="3" y="3" width="94" height="124" rx="1"/><line x1="3" y1="65" x2="97" y2="65"/><circle cx="50" cy="65" r="11"/><rect x="25" y="3" width="50" height="17"/><rect x="38" y="3" width="24" height="6"/><rect x="25" y="110" width="50" height="17"/><rect x="38" y="121" width="24" height="6"/></g><circle cx="50" cy="65" r=".9" fill="rgba(255,255,255,.4)"/></svg>`;
+let XI_MODE = "all";
+async function openBestXI(mode = XI_MODE) {
+  XI_MODE = mode;
+  const box = $("hof-list"), tok = (openBestXI.tok = (openBestXI.tok || 0) + 1);
+  const N = (x) => Number.isFinite(+x) ? Math.round(+x) : 0;
+  const modes = `<div class="seg xi-mode"><button class="${mode === "all" ? "on" : ""}" data-xm="all">${T("🌍 历代", "🌍 All-time")}</button><button class="${mode === "week" ? "on" : ""}" data-xm="week">${T("📅 本周", "📅 This week")}</button></div>`;
+  const bindModes = () => box.querySelectorAll("[data-xm]").forEach((b) => b.onclick = () => { if (b.dataset.xm !== XI_MODE) openBestXI(b.dataset.xm); });
+  box.innerHTML = modes + `<p class="hint">${T("加载中…", "Loading…")}</p>`; bindModes();
+  if (typeof track === "function") track("best11_open", { mode });
+  const mine = new Set(rdj(HOF_SENT) || []);
+  try {
+    let rows;
+    if (mode === "week") rows = await hofWeek(weekStart());
+    else { await hwInit(); let n = 0; while (!HW.end && !xiFull(hwReady()) && n++ < 30) await hwPage(); rows = hwReady(); }
+    if (tok !== openBestXI.tok || !box.querySelector("[data-xm]")) return;   // 그사이 다른 탭으로 옮겼으면 그리지 않아요
+    const xi = pickXI(rows), got = xi.filter((s) => s.e).length;
+    const cut = {}; for (const s of xi) if (s.e) cut[s.pos] = Math.min(cut[s.pos] ?? Infinity, s.e.sc);
+    const myIn = xi.filter((s) => s.e && mine.has(s.e.id));
+    const myBest = rows.filter((e) => mine.has(e.id) && XI_NEED[e.pos] && !myIn.some((s) => s.e === e)).map((e) => ({ e, gap: (cut[e.pos] ?? 0) - e.sc + 1 })).sort((a, b) => a.gap - b.gap)[0];
+    const myLine = myIn.length ? `<p class="xi-my in">${T(`🎉 你的 ${myIn.map((s) => esc(s.e.name)).join("、")} 入选了最佳阵容！`, `🎉 Your ${myIn.map((s) => esc(s.e.name)).join(", ")} made the Best XI!`)}</p>`
+      : myBest ? `<p class="xi-my">${T(`你最好的${POS[myBest.e.pos].name} ${esc(myBest.e.name)} · ${N(myBest.e.sc)}分 → 距最佳阵容还差 ${N(Math.max(1, myBest.gap))} 分`, `Your best ${POS[myBest.e.pos].short} ${esc(myBest.e.name)} · ${N(myBest.e.sc)} → ${N(Math.max(1, myBest.gap))} pts to the Best XI`)}</p>` : "";
+    const slot = (s, i) => `<button class="xi-slot${s.e ? "" : " empty"}${s.e && mine.has(s.e.id) ? " me" : ""}" style="left:${s.x}%;top:${s.y}%;animation-delay:${i * 45}ms" data-xi="${i}"${s.e ? "" : " disabled"} aria-label="${s.e ? T(`查看 ${esc(s.e.name)} 的生涯`, `View ${esc(s.e.name)}'s career`) : T(`${POS[s.pos].name}位置空缺`, `${POS[s.pos].short} slot open`)}"><span class="xi-av">${s.e ? "" : "?"}</span><b>${s.e ? esc(s.e.name) : T("空缺", "Open")}</b><small>${POS[s.pos].short}${s.e ? ` · ${N(s.e.sc)}` : ""}</small></button>`;
+    box.innerHTML = modes + `<div class="xi-pitch">${XI_PITCH}<span class="xi-form">4-2-3-2</span>${xi.map(slot).join("")}</div>` + myLine
+      + `<p class="small xi-hint">${mode === "week" ? T("从本周（周一0点起）退役的球员中选出。", "Picked from players retired this week (since Monday 0:00 KST). ") : ""}${T("每个位置由名人堂分数最高的球员入选（前锋2 · 边锋2 · 中场3 · 后卫4）。门将无法培养，所以只选场上球员。分数相同时，先退役的球员保住位置。点击球员可查看生涯。", "The top Hall of Fame score at each position gets in (FW 2 · WG 2 · MF 3 · DF 4). Keepers can't be played, so it's outfield only. On a tie, the earlier retiree keeps the spot. Tap a player to see the career.")}${got < 11 ? `<br/>${T("空缺位置只要以该位置退役就能立刻入选！", "Retire at an open position to take the spot!")}` : ""}</p>`;
+    bindModes();
+    box.querySelectorAll("[data-xi]").forEach((b) => {
+      const s = xi[+b.dataset.xi]; if (!s.e) return;
+      b.onclick = () => hofDetailFetch(s.e, 0);
+      try { b.querySelector(".xi-av").appendChild(avatarCanvas({ face: FACE_IDS.includes(s.e.face) ? s.e.face : FACE_IDS[0], skin: 0, hair: 0, hairColor: 0, number: 0 }, [/^#[0-9a-f]{3,8}$/i.test(s.e.kit0) ? s.e.kit0 : "#3b7fd6", "#ffffff"], 40)); } catch { b.querySelector(".xi-av").textContent = "⚽"; }
+    });
+  } catch { if (tok === openBestXI.tok) { box.innerHTML = modes + `<p class="hint">${T("连接失败，请稍后再试。", "Couldn't connect. Please try again later.")}</p>`; bindModes(); } }
+}
 async function openHofWorld(mode = "all") {
   const box = $("hof-list");
   box.innerHTML = `<p class="hint">${T("加载中…", "Loading…")}</p>`;
@@ -244,18 +305,8 @@ async function openHofWorld(mode = "all") {
       return go();
     }
     // 전체: 옛 기록(배율 따로)은 한 번에, 나머지는 점수 순으로 50명씩
-    if (!HW || Date.now() - HW.at > 5 * 60e3) {
-      const old = await hofQ({ where: { fieldFilter: { field: { fieldPath: "t" }, op: "LESS_THAN", value: tsv(HOF_ADJ_SINCE) } }, orderBy: [{ field: { fieldPath: "t" }, direction: "DESCENDING" }], limit: 300 });
-      HW = { at: Date.now(), byId: new Map(old.map((e) => [e.id, e])), cursor: null, end: false, shown: HOF_PAGE };
-    }
-    const fetchPage = async () => {
-      const sq = { orderBy: [{ field: { fieldPath: "score" }, direction: "DESCENDING" }, { field: { fieldPath: "__name__" }, direction: "DESCENDING" }], limit: HOF_PAGE };
-      if (HW.cursor) sq.startAt = { values: [{ integerValue: String(HW.cursor.score) }, { referenceValue: HW.cursor._ref }], before: false };
-      const page = await hofQ(sq);
-      for (const e of page) HW.byId.set(e.id, e);
-      if (page.length < HOF_PAGE) HW.end = true; else HW.cursor = page[page.length - 1];
-    };
-    const ready = () => { const cut = HW.end ? -1 : (HW.cursor ? Math.round(+HW.cursor.score) : Infinity); return [...HW.byId.values()].filter((e) => HW.end || e.sc >= cut).sort((a, b) => b.sc - a.sc); };
+    await hwInit();
+    const fetchPage = hwPage, ready = hwReady;
     while (!HW.end && ready().length < HW.shown) await fetchPage();
     const go = () => {
       const all = ready(), rows = all.slice(0, HW.shown);
