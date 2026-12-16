@@ -254,12 +254,11 @@ async function openBestXI(mode = XI_MODE) {
   XI_MODE = mode;
   const box = $("hof-list"), tok = (openBestXI.tok = (openBestXI.tok || 0) + 1);
   const N = (x) => Number.isFinite(+x) ? Math.round(+x) : 0;
-  const modes = xiViews() + `<div class="seg xi-mode"><button class="${mode === "all" ? "on" : ""}" data-xm="all">${T("🌍 历代", "🌍 All-time")}</button><button class="${mode === "week" ? "on" : ""}" data-xm="week">${T("📅 本周", "📅 This week")}</button></div>`;
-  const bindModes = () => { box.querySelectorAll("[data-xm]").forEach((b) => b.onclick = () => { if (b.dataset.xm !== XI_MODE) openBestXI(b.dataset.xm); }); box.querySelectorAll("[data-xv]").forEach((b) => b.onclick = () => { if (b.dataset.xv !== XI_VIEW) { XI_VIEW = b.dataset.xv; openBestXI(XI_MODE); } }); };
+  const modes = `<div class="seg xi-mode"><button class="${mode === "all" ? "on" : ""}" data-xm="all">${T("🌍 历代", "🌍 All-time")}</button><button class="${mode === "week" ? "on" : ""}" data-xm="week">${T("📅 本周", "📅 This week")}</button></div>`;
+  const bindModes = () => box.querySelectorAll("[data-xm]").forEach((b) => b.onclick = () => { if (b.dataset.xm !== XI_MODE) openBestXI(b.dataset.xm); });
   box.innerHTML = modes + `<p class="hint">${T("加载中…", "Loading…")}</p>`; bindModes();
-  if (typeof track === "function") track("best11_open", { mode, view: XI_VIEW });
+  if (typeof track === "function") track("best11_open", { mode });
   const mine = new Set(rdj(HOF_SENT) || []);
-  if (XI_VIEW !== "xi") return statRank(mode, box, tok, modes, bindModes, mine, N);
   try {
     let rows;
     if (mode === "week") rows = await hofWeek(weekStart());
@@ -283,12 +282,12 @@ async function openBestXI(mode = XI_MODE) {
     });
   } catch { if (tok === openBestXI.tok) { box.innerHTML = modes + `<p class="hint">${T("连接失败，请稍后再试。", "Couldn't connect. Please try again later.")}</p>`; bindModes(); } }
 }
-/* ---------- ⚽🅰️🛡️ 기록 순위 (v2.12.0, 베스트 11 탭 안) ----------
+/* ---------- ⚽🅰️🛡️ 기록 순위 (v2.12.0, 세계 랭킹·주간 랭킹 탭 안) ----------
  * 득점, 도움은 서버에서 그 값 높은 순으로 20명. 수비는 선수 상세(d.df)에만 있어서 수비수 기록을 받아 폰에서 합산해요.
  * 읽기만 해요 (저장 형식·서버 쓰기 변화 없음). */
-let XI_VIEW = "xi";
+let RK_VIEW = "sum";
 const STAT_TOP = 20;
-function xiViews() { return `<div class="seg xi-view">${[["xi", T("⭐ 最佳11人", "⭐ Best XI")], ["g", T("⚽ 进球", "⚽ Goals")], ["a", T("🅰️ 助攻", "🅰️ Assists")], ["d", T("🛡️ 防守", "🛡️ Defense")]].map(([k, l]) => `<button class="${XI_VIEW === k ? "on" : ""}" data-xv="${k}">${l}</button>`).join("")}</div>`; }
+function rkViews() { return `<div class="seg rk-view">${[["sum", T("🏛️ 综合", "🏛️ Overall")], ["g", T("⚽ 进球", "⚽ Goals")], ["a", T("🅰️ 助攻", "🅰️ Assists")], ["d", T("🛡️ 防守", "🛡️ Defense")]].map(([k, l]) => `<button class="${RK_VIEW === k ? "on" : ""}" data-rv="${k}">${l}</button>`).join("")}</div>`; }
 function defPts(e) {
   if (e._df !== undefined) return e._df;
   let d = e.d; if (typeof d === "string") { try { d = JSON.parse(d); } catch { d = null; } }
@@ -296,13 +295,13 @@ function defPts(e) {
   return (e._df = f ? { tc: f[0] | 0, ic: f[1] | 0, cs: f[3] | 0, v: (f[0] | 0) + (f[1] | 0) + (f[3] | 0) } : null);
 }
 async function statRank(mode, box, tok, head, bind, mine, N) {
-  const v = XI_VIEW;
+  const v = RK_VIEW;
   try {
     let rows;
     if (mode === "week") rows = await hofWeek(weekStart());
     else if (v === "d") rows = await hofQ({ where: { fieldFilter: { field: { fieldPath: "pos" }, op: "EQUAL", value: { stringValue: "df" } } }, limit: 500 });
     else rows = await hofQ({ orderBy: [{ field: { fieldPath: v }, direction: "DESCENDING" }], limit: STAT_TOP });
-    if (tok !== openBestXI.tok || !box.querySelector("[data-xv]")) return;
+    if (tok !== openHofWorld.tok || !box.querySelector("[data-rv]")) return;
     const val = (e) => v === "d" ? (defPts(e) ? defPts(e).v : -1) : N(e[v]);
     if (v === "d") rows = rows.filter((e) => e.pos === "df");
     rows = rows.filter((e) => val(e) > 0).sort((a, b) => val(b) - val(a) || b.sc - a.sc).slice(0, STAT_TOP);
@@ -318,17 +317,23 @@ async function statRank(mode, box, tok, head, bind, mine, N) {
       const e = rows[+r.dataset.sr]; r.onclick = () => hofDetailFetch(e, 0);
       try { r.querySelector(".hav").appendChild(avatarCanvas({ face: FACE_IDS.includes(e.face) ? e.face : FACE_IDS[0], skin: 0, hair: 0, hairColor: 0, number: 0 }, [/^#[0-9a-f]{3,8}$/i.test(e.kit0) ? e.kit0 : "#3b7fd6", "#ffffff"], 44)); } catch { r.querySelector(".hav").textContent = "⚽"; }
     });
-  } catch { if (tok === openBestXI.tok) { box.innerHTML = head + `<p class="hint">${T("连接失败，请稍后再试。", "Couldn't connect. Please try again later.")}</p>`; bind(); } }
+  } catch { if (tok === openHofWorld.tok) { box.innerHTML = head + `<p class="hint">${T("连接失败，请稍后再试。", "Couldn't connect. Please try again later.")}</p>`; bind(); } }
 }
-async function openHofWorld(mode = "all") {
-  const box = $("hof-list");
-  box.innerHTML = `<p class="hint">${T("加载中…", "Loading…")}</p>`;
+async function openHofWorld(mode = "all", view = RK_VIEW) {
+  RK_VIEW = view;
+  const box = $("hof-list"), tok = (openHofWorld.tok = (openHofWorld.tok || 0) + 1), views = rkViews();
+  const bindV = () => box.querySelectorAll("[data-rv]").forEach((b) => b.onclick = () => { if (b.dataset.rv !== RK_VIEW) openHofWorld(mode, b.dataset.rv); });
+  box.innerHTML = views + `<p class="hint">${T("加载中…", "Loading…")}</p>`;
   const mine = new Set(rdj(HOF_SENT) || []);
   const N = (x) => Number.isFinite(+x) ? Math.round(+x) : 0;
+  bindV();
+  if (view !== "sum") { if (typeof track === "function") track("hof_rank_open", { mode, view }); return statRank(mode, box, tok, views, bindV, mine, N); }
   const row = (e, i) => `<div class="hof-row ${mine.has(e.id) ? "me" : ""}"><span>${i + 1}</span><div class="hav" data-w="${i}"></div><div><b>${esc(e.name)} ${hofTtl(e) ? `<i class="ttl">${esc(hofTtl(e))}</i> ` : ""}<small>${POS[e.pos] ? POS[e.pos].short : ""} · ${ORIGINS[e.origin] ? ORIGINS[e.origin].flag : ""} · ${T("最高", "peak")} ${N(e.peak)}${DIFF[e.diff] && e.diff !== "normal" ? ` · ${DIFF[e.diff].name}&nbsp;×${DIFF[e.diff].mult}` : ""}</small></b><span>${esc(gradeOf(e.sc))}</span><small>⚽${N(e.g)} 🅰️${N(e.a)} 🏆${N(e.trophies)} 🏅${N(e.ballon)} · ${esc(e.club)}</small></div><em>${N(e.sc)}</em></div>`;
   const draw = (rows, head, more, foot) => {
-    box.innerHTML = head + (rows.length ? rows.map(row).join("") : `<p class="hint">${mode === "week" ? T("本周还没有退役的球员。来当第一个吧！", "No retirements this week yet. Be the first!") : T("还没有登记的球员。来当第一个传奇吧！", "No players yet. Be the first legend!")}</p>`)
+    if (tok !== openHofWorld.tok) return;
+    box.innerHTML = views + head + (rows.length ? rows.map(row).join("") : `<p class="hint">${mode === "week" ? T("本周还没有退役的球员。来当第一个吧！", "No retirements this week yet. Be the first!") : T("还没有登记的球员。来当第一个传奇吧！", "No players yet. Be the first legend!")}</p>`)
       + (more ? `<button class="btn btn-ghost" id="hof-more">${T("查看更多", "Show more")}</button>` : "") + (foot || "");
+    bindV();
     box.querySelectorAll("[data-w]").forEach((d) => { const r = d.closest(".hof-row"); if (r) r.onclick = () => hofDetailFetch(rows[+d.dataset.w], +d.dataset.w + 1); });
     box.querySelectorAll("[data-w]").forEach((d) => { const e = rows[+d.dataset.w]; try { d.appendChild(avatarCanvas({ face: FACE_IDS.includes(e.face) ? e.face : FACE_IDS[0], skin: 0, hair: 0, hairColor: 0, number: 0 }, [/^#[0-9a-f]{3,8}$/i.test(e.kit0) ? e.kit0 : "#3b7fd6", "#ffffff"], 44)); } catch { d.textContent = "⚽"; } });
   };
@@ -356,7 +361,7 @@ async function openHofWorld(mode = "all") {
       const b = $("hof-more"); if (b) b.onclick = async () => { b.disabled = true; b.textContent = T("加载中…", "Loading…"); HW.shown += HOF_PAGE; while (!HW.end && ready().length < HW.shown) await fetchPage(); go(); };
     };
     go();
-  } catch { box.innerHTML = `<p class="hint">${T("连接失败了。请稍后再试。", "Couldn't connect. Please try again later.")}</p>`; }
+  } catch { if (tok !== openHofWorld.tok) return; box.innerHTML = views + `<p class="hint">${T("连接失败了。请稍后再试。", "Couldn't connect. Please try again later.")}</p>`; bindV(); }
 }
 /* 자세히 보기: 목록엔 상세가 다 있어서 그대로 열어요 */
 function hofDetailFetch(e, rank) { openHofDetail(e, rank); }
