@@ -48,10 +48,24 @@ const W2Reward = (() => {
       choose: "请选择球员头像。", tile: "头像", changed: "球员头像已更换。",
       notice: "网页版可选广告奖励", body: "可在生涯菜单选择。每段生涯可更换一次头像；首次参加职业比赛后，每天完整观看1条广告可获得500万游戏币。职业比赛开始前，还可为所选能力永久提升1点，每场1次、每天最多5次。",
     },
+    ja: {
+      trainButton: "追加練習 · 広告", trainTitle: "広告で追加練習", trainPick: "能力をひとつ選んでください。広告を1本最後まで見ると永久に+1されます。", trainPrompt: "広告を1本最後まで見ると、この能力が永久に+1されます。1試合1回、1日最大5回までです。", trainSuccess: "永久+1を反映しました", trainLeft: "今日の残り回数", trainReset: "残り回数は韓国時間の0時にリセットされます。",
+      payButton: "今の試合の出場給2倍 · 広告", payTitle: "出場給2倍", payPrompt: "広告を1本最後まで見ると、今の試合の出場給をもう1回分もらえます。1日3回までです。", payDone: "出場給をもう1回分もらいました！",
+      rehabButton: "リハビリを1ターン短縮 · 広告", rehabTitle: "集中リハビリ", rehabPrompt: "広告を1本最後まで見ると、ケガの期間が1ターン短くなります。1日1回までです。", rehabDone: "リハビリが1ターン早まりました！",
+      cashEntry: "広告を見てゲームマネー500万ウォン", cashTitle: "プロ支援金",
+      cashPrompt: "広告を1本最後まで見ると、ゲームマネー500万ウォンをもらえます。1日1回、現金への交換や他の人への譲渡はできません。",
+      cashReceived: "ゲームマネー500万ウォンを受け取りました！", cashSaveFailed: "報酬を保存できませんでした。少し待ってからもう一度お試しください。",
+      entry: "広告で選手の顔を変える", portrait: "選手の顔を変える", cancel: "キャンセル", watch: "広告を見る",
+      prompt: "広告を最後まで見ると、今の選手の顔をもう一度選び直せます。試合や順位には影響しません。",
+      loading: "見られる広告があるか確認しています。", playing: "広告を再生中です。",
+      unavailable: "今見られる広告がありません。ゲームはこのまま続けられます。", dismissed: "広告を最後まで見なかったため、報酬は付与されませんでした。",
+      choose: "好きな顔を選んでください。", tile: "顔", changed: "選手の顔を変えました。",
+      notice: "Web版の任意広告報酬", body: "キャリアメニューから選べます。顔はキャリアごとに1回変更でき、プロ初出場後は広告を1本最後まで見ると、ゲームマネー500万ウォンを1日1回もらえます。プロの試合直前には、好きな能力に永久+1（1試合1回、1日最大5回）をもらえます。",
+    },
   })[locale] || null;
   const query = new URLSearchParams(location.search);
   const local = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname) && /^https?:$/.test(location.protocol);
-  const firstParty = location.origin === "https://parkbeommin.github.io" && /^\/the-winger(?:\/(?:en|zh))?(?:\/index\.html|\/)?$/.test(location.pathname);
+  const firstParty = location.origin === "https://parkbeommin.github.io" && /^\/the-winger(?:\/(?:en|zh|ja))?(?:\/index\.html|\/)?$/.test(location.pathname);
   const embedded = window.top !== window.self || /\b(?:wv|FBAN|FBAV|Instagram|Line|KAKAOTALK)\b|; wv\)/i.test(navigator.userAgent) ||
     !!window.ReactNativeWebView || !!window.Capacitor?.isNativePlatform?.();
   const modes = ["viewed", "dismissed", "nofill", "timeout", "duplicate", "error"];

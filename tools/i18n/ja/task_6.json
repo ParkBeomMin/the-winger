@@ -1,0 +1,2193 @@
+[
+ {
+  "id": "j487",
+  "kind": "str",
+  "file": "match.js",
+  "raw": "\"⚽ 슛 찬스!\"",
+  "en": "\"⚽ Shot chance!\""
+ },
+ {
+  "id": "j488",
+  "kind": "str",
+  "file": "match.js",
+  "raw": "\"골문 빈 곳을 탭! 키퍼가 몸을 날려요\"",
+  "en": "\"Tap an open spot in the goal! The keeper dives\""
+ },
+ {
+  "id": "j489",
+  "kind": "str",
+  "file": "match.js",
+  "raw": "\"🎯 킬패스 각!\"",
+  "en": "\"🎯 Killer pass on!\""
+ },
+ {
+  "id": "j490",
+  "kind": "str",
+  "file": "match.js",
+  "raw": "\"수비가 붙지 않은 동료를 빠르게 탭\"",
+  "en": "\"Quickly tap the unmarked teammate\""
+ },
+ {
+  "id": "j491",
+  "kind": "str",
+  "file": "match.js",
+  "raw": "\"🏃 1:1 돌파!\"",
+  "en": "\"🏃 1v1 take-on!\""
+ },
+ {
+  "id": "j492",
+  "kind": "str",
+  "file": "match.js",
+  "raw": "\"막대가 초록 구간에 오면 탭\"",
+  "en": "\"Tap when the bar hits the green zone\""
+ },
+ {
+  "id": "j493",
+  "kind": "str",
+  "file": "match.js",
+  "raw": "\"🛡️ 상대 역습!\"",
+  "en": "\"🛡️ Counterattack!\""
+ },
+ {
+  "id": "j494",
+  "kind": "str",
+  "file": "match.js",
+  "raw": "\"상대가 어느 쪽으로 칠지 읽고 탭\"",
+  "en": "\"Read which way they'll go and tap\""
+ },
+ {
+  "id": "j495",
+  "kind": "tpl",
+  "file": "match.js",
+  "raw": "`\n      <div class=\"m-board\">\n        <div class=\"m-team home\">${crestId(cfg.home.name) ? crestHTML(cfg.home.name, 20) : `<i style=\"background:${cfg.home.kit[0]}\"></i>`}${esc(cfg.home.name)}</div>\n        <div class=\"m-score\"><b id=\"m-gf\">0</b><span>:</span><b id=\"m-ga\">0</b><small id=\"m-min\">0'</small></div>\n        <div class=\"m-team away\">${esc(cfg.away.name)}${crestId(cfg.away.name) ? crestHTML(cfg.away.name, 20) : `<i style=\"background:${cfg.away.kit[0]}\"></i>`}</div>\n      </div>\n      <div class=\"m-pitch-wrap\"><canvas class=\"m-pitch\"></canvas><div class=\"m-overlay\" hidden></div><div class=\"m-flash\" hidden></div></div>\n      <div class=\"m-ctrl\">\n        <button class=\"auto-sw ${auto ? \"on\" : \"\"}\" id=\"m-auto\" role=\"switch\" aria-checked=\"${auto}\"><span class=\"sw\"><i></i></span><span class=\"sw-txt\"><b>승부처</b><em>${auto ? \"🤖 자동\" : \"🎮 직접\"}</em></span></button>\n        <div class=\"m-spd\"><button data-s=\"1\" class=\"on\">1x</button><button data-s=\"2\">2x</button><button data-s=\"4\">4x</button><button id=\"m-skip\">⏭️ 결과</button></div>\n      </div>\n      <div class=\"m-feed\" id=\"m-feed\"></div>\n      <div class=\"m-result\" id=\"m-result\" hidden></div>`",
+  "en": "`\n      <div class=\"m-board\">\n        <div class=\"m-team home\">${crestId(cfg.home.name) ? crestHTML(cfg.home.name, 20) : `<i style=\"background:${cfg.home.kit[0]}\"></i>`}${esc(cfg.home.name)}</div>\n        <div class=\"m-score\"><b id=\"m-gf\">0</b><span>:</span><b id=\"m-ga\">0</b><small id=\"m-min\">0'</small></div>\n        <div class=\"m-team away\">${esc(cfg.away.name)}${crestId(cfg.away.name) ? crestHTML(cfg.away.name, 20) : `<i style=\"background:${cfg.away.kit[0]}\"></i>`}</div>\n      </div>\n      <div class=\"m-pitch-wrap\"><canvas class=\"m-pitch\"></canvas><div class=\"m-overlay\" hidden></div><div class=\"m-flash\" hidden></div></div>\n      <div class=\"m-ctrl\">\n        <button class=\"auto-sw ${auto ? \"on\" : \"\"}\" id=\"m-auto\" role=\"switch\" aria-checked=\"${auto}\"><span class=\"sw\"><i></i></span><span class=\"sw-txt\"><b>Key moment</b><em>${auto ? \"🤖 Auto\" : \"🎮 Manual\"}</em></span></button>\n        <div class=\"m-spd\"><button data-s=\"1\" class=\"on\">1x</button><button data-s=\"2\">2x</button><button data-s=\"4\">4x</button><button id=\"m-skip\">⏭️ Result</button></div>\n      </div>\n      <div class=\"m-feed\" id=\"m-feed\"></div>\n      <div class=\"m-result\" id=\"m-result\" hidden></div>`"
+ },
+ {
+  "id": "j496",
+  "kind": "str",
+  "file": "match.js",
+  "raw": "\"🤖 자동\"",
+  "en": "\"🤖 Auto\""
+ },
+ {
+  "id": "j497",
+  "kind": "str",
+  "file": "match.js",
+  "raw": "\"🎮 직접\"",
+  "en": "\"🎮 Manual\""
+ },
+ {
+  "id": "j498",
+  "kind": "str",
+  "file": "match.js",
+  "raw": "\"키퍼 캐치\"",
+  "en": null
+ },
+ {
+  "id": "j499",
+  "kind": "str",
+  "file": "match.js",
+  "raw": "\"크로스\"",
+  "en": null
+ },
+ {
+  "id": "j500",
+  "kind": "str",
+  "file": "match.js",
+  "raw": "\"스루패스\"",
+  "en": null
+ },
+ {
+  "id": "j501",
+  "kind": "str",
+  "file": "match.js",
+  "raw": "\"측면 전환\"",
+  "en": null
+ },
+ {
+  "id": "j502",
+  "kind": "str",
+  "file": "match.js",
+  "raw": "\"스로인\"",
+  "en": null
+ },
+ {
+  "id": "j503",
+  "kind": "str",
+  "file": "match.js",
+  "raw": "\"코너킥\"",
+  "en": null
+ },
+ {
+  "id": "j504",
+  "kind": "str",
+  "file": "match.js",
+  "raw": "\"골킥\"",
+  "en": null
+ },
+ {
+  "id": "j505",
+  "kind": "str",
+  "file": "match.js",
+  "raw": "\"프리킥\"",
+  "en": null
+ },
+ {
+  "id": "j506",
+  "kind": "str",
+  "file": "match.js",
+  "raw": "\"후반 \"",
+  "en": "\"2H \""
+ },
+ {
+  "id": "j507",
+  "kind": "str",
+  "file": "match.js",
+  "raw": "\"전반 \"",
+  "en": "\"1H \""
+ },
+ {
+  "id": "j508",
+  "kind": "tpl",
+  "file": "match.js",
+  "raw": "`🔁 ${me.name} 교체 투입!`",
+  "en": "`🔁 ${me.name} comes on!`"
+ },
+ {
+  "id": "j509",
+  "kind": "tpl",
+  "file": "match.js",
+  "raw": "`${me.name}의 골`",
+  "en": "`${me.name}'s goal`"
+ },
+ {
+  "id": "j510",
+  "kind": "tpl",
+  "file": "match.js",
+  "raw": "`⚠️ 페널티킥 선언! 키커 ${nm(ev.sh)}`",
+  "en": "`⚠️ Penalty given! Taker: ${nm(ev.sh)}`"
+ },
+ {
+  "id": "j511",
+  "kind": "tpl",
+  "file": "match.js",
+  "raw": "`🔥 승부처! ${nm(ev.sh)}의 돌파를 막아라`",
+  "en": "`🔥 Key moment! Stop ${nm(ev.sh)}'s run`"
+ },
+ {
+  "id": "j512",
+  "kind": "tpl",
+  "file": "match.js",
+  "raw": "`🔥 <b>${esc(me.name)}</b>, 페널티킥 키커로 나서요`",
+  "en": "`🔥 <b>${esc(me.name)}</b> steps up to take the penalty`"
+ },
+ {
+  "id": "j513",
+  "kind": "tpl",
+  "file": "match.js",
+  "raw": "`🔥 승부처! 공이 <b>${esc(me.name)}</b>에게`",
+  "en": "`🔥 Key moment! The ball's with <b>${esc(me.name)}</b>`"
+ },
+ {
+  "id": "j514",
+  "kind": "tpl",
+  "file": "match.js",
+  "raw": "`🟨 <b>${esc(me.name)}</b> 경고`",
+  "en": "`🟨 Yellow card: <b>${esc(me.name)}</b>`"
+ },
+ {
+  "id": "j515",
+  "kind": "tpl",
+  "file": "match.js",
+  "raw": "`⚽ ${nm(ev.sh)}의 ${ev.pen ? \"페널티킥 \" : \"\"}골!${ev.as ? ` (도움 ${nm(ev.as)})` : \"\"}`",
+  "en": "`⚽ ${ev.pen ? \"Penalty goal\" : \"Goal\"} by ${nm(ev.sh)}!${ev.as ? ` (assist: ${nm(ev.as)})` : \"\"}`"
+ },
+ {
+  "id": "j516",
+  "kind": "str",
+  "file": "match.js",
+  "raw": "\"실점…\"",
+  "en": "\"Conceded…\""
+ },
+ {
+  "id": "j517",
+  "kind": "tpl",
+  "file": "match.js",
+  "raw": "`🧤 ${nm(ev.gk)}, 페널티킥 선방!`",
+  "en": "`🧤 ${nm(ev.gk)} saves the penalty!`"
+ },
+ {
+  "id": "j518",
+  "kind": "tpl",
+  "file": "match.js",
+  "raw": "`💨 ${nm(ev.sh)} 페널티킥 실축`",
+  "en": "`💨 ${nm(ev.sh)} misses the penalty`"
+ },
+ {
+  "id": "j519",
+  "kind": "tpl",
+  "file": "match.js",
+  "raw": "`🧤 ${nm(ev.gk)} 선방! (${nm(ev.sh)}의 슈팅)`",
+  "en": "`🧤 Save by ${nm(ev.gk)}! (shot from ${nm(ev.sh)})`"
+ },
+ {
+  "id": "j520",
+  "kind": "tpl",
+  "file": "match.js",
+  "raw": "`🛡️ ${nm(ev.df)}의 수비 (${nm(ev.sh)} 차단)`",
+  "en": "`🛡️ ${nm(ev.df)} defends (blocks ${nm(ev.sh)})`"
+ },
+ {
+  "id": "j521",
+  "kind": "tpl",
+  "file": "match.js",
+  "raw": "`💨 ${nm(ev.sh)}의 슈팅이 빗나가요`",
+  "en": "`💨 ${nm(ev.sh)}'s shot goes wide`"
+ },
+ {
+  "id": "j522",
+  "kind": "tpl",
+  "file": "match.js",
+  "raw": "`🟨 ${nm(i.p)} 경고`",
+  "en": "`🟨 Yellow card: ${nm(i.p)}`"
+ },
+ {
+  "id": "j523",
+  "kind": "tpl",
+  "file": "match.js",
+  "raw": "`🟨🟥 ${nm(i.p)} 경고 누적 퇴장!`",
+  "en": "`🟨🟥 ${nm(i.p)} sent off for a second yellow!`"
+ },
+ {
+  "id": "j524",
+  "kind": "tpl",
+  "file": "match.js",
+  "raw": "`🟥 ${nm(i.p)} 레드카드, 퇴장!`",
+  "en": "`🟥 ${nm(i.p)} red card, sent off!`"
+ },
+ {
+  "id": "j525",
+  "kind": "tpl",
+  "file": "match.js",
+  "raw": "`🚑 ${nm(i.p)} 부상${i.sub ? ` → ${nm(i.sub)} 교체 투입` : \" (교체 카드가 없어 10명으로)\"}`",
+  "en": "`🚑 ${nm(i.p)} injured${i.sub ? ` → ${nm(i.sub)} comes on` : \" (no subs left, down to 10 men)\"}`"
+ },
+ {
+  "id": "j526",
+  "kind": "str",
+  "file": "match.js",
+  "raw": "\"부상…\"",
+  "en": "\"Injury…\""
+ },
+ {
+  "id": "j527",
+  "kind": "str",
+  "file": "match.js",
+  "raw": "\"퇴장…\"",
+  "en": "\"Sent off…\""
+ },
+ {
+  "id": "j528",
+  "kind": "tpl",
+  "file": "match.js",
+  "raw": "`🏟️ ${esc(cfg.home.name)} vs ${esc(cfg.away.name)} 킥오프!`",
+  "en": "`🏟️ ${esc(cfg.home.name)} vs ${esc(cfg.away.name)} kick-off!`"
+ },
+ {
+  "id": "j529",
+  "kind": "tpl",
+  "file": "match.js",
+  "raw": "`⚔️ 상대에 라이벌 <b>${esc(josa(cfg.rival.name, \"이/가\"))}</b> 뛰어요`",
+  "en": "`⚔️ Rival <b>${esc(josa(cfg.rival.name, \"이/가\"))}</b> plays for the opponent`"
+ },
+ {
+  "id": "j530",
+  "kind": "tpl",
+  "file": "match.js",
+  "raw": "`🤝 라이벌 <b>${esc(josa(cfg.rival.name, \"과/와\"))}</b> 같은 편으로 뛰어요`",
+  "en": "`🤝 Playing alongside Rival <b>${esc(josa(cfg.rival.name, \"과/와\"))}</b>`"
+ },
+ {
+  "id": "j531",
+  "kind": "tpl",
+  "file": "match.js",
+  "raw": "`🪑 ${josa(me.name, \"은/는\")} 벤치에서 시작해요`",
+  "en": "`🪑 ${josa(me.name, \"은/는\")} starts on the bench`"
+ },
+ {
+  "id": "j532",
+  "kind": "tpl",
+  "file": "match.js",
+  "raw": "`🪑 ${josa(me.name, \"은/는\")} 오늘 출전하지 못해요`",
+  "en": "`🪑 ${josa(me.name, \"은/는\")} won't play today`"
+ },
+ {
+  "id": "j533",
+  "kind": "tpl",
+  "file": "match.js",
+  "raw": "`🔁 교체: ${nm(it.sub.in)} IN · ${nm(it.sub.out)} OUT`",
+  "en": "`🔁 Sub: ${nm(it.sub.in)} IN · ${nm(it.sub.out)} OUT`"
+ },
+ {
+  "id": "j534",
+  "kind": "tpl",
+  "file": "match.js",
+  "raw": "`⏸️ 전반 종료 ${gf} : ${ga}`",
+  "en": "`⏸️ Half time ${gf} : ${ga}`"
+ },
+ {
+  "id": "j535",
+  "kind": "str",
+  "file": "match.js",
+  "raw": "\"▶️ 후반 시작! 진영을 바꿨어요\"",
+  "en": "\"▶️ Second half! Teams switched ends\""
+ },
+ {
+  "id": "j536",
+  "kind": "tpl",
+  "file": "match.js",
+  "raw": "`🛡️ <b>${esc(me.name)}</b> 태클 성공!`",
+  "en": "`🛡️ <b>${esc(me.name)}</b> wins the tackle!`"
+ },
+ {
+  "id": "j537",
+  "kind": "tpl",
+  "file": "match.js",
+  "raw": "`💨 ${nm(ev.sh)}에게 뚫렸어요`",
+  "en": "`💨 ${nm(ev.sh)} got past you`"
+ },
+ {
+  "id": "j538",
+  "kind": "str",
+  "file": "match.js",
+  "raw": "\"🔔 경기 종료!\"",
+  "en": "\"🔔 Full time!\""
+ },
+ {
+  "id": "j539",
+  "kind": "str",
+  "file": "minigames.js",
+  "raw": "\"🥅 페널티킥!\"",
+  "en": "\"🥅 Penalty!\""
+ },
+ {
+  "id": "j540",
+  "kind": "str",
+  "file": "minigames.js",
+  "raw": "\"⚽ 슈팅 찬스!\"",
+  "en": "\"⚽ Shooting chance!\""
+ },
+ {
+  "id": "j541",
+  "kind": "str",
+  "file": "minigames.js",
+  "raw": "\"① 코스를 고르고 ② 파워 게이지를 초록에서 멈춰요\"",
+  "en": "\"① Pick a spot ② Stop the power gauge in the green\""
+ },
+ {
+  "id": "j542",
+  "kind": "str",
+  "file": "minigames.js",
+  "raw": "\"키퍼 위치를 보고 ① 빈 코스 탭 → ② 파워를 초록에서 멈춰요\"",
+  "en": "\"Watch the keeper: ① tap an open spot → ② stop the power in the green\""
+ },
+ {
+  "id": "j543",
+  "kind": "str",
+  "file": "minigames.js",
+  "raw": "\"머뭇거리다 기회를 놓쳤어요\"",
+  "en": "\"You hesitated and missed the chance\""
+ },
+ {
+  "id": "j544",
+  "kind": "tpl",
+  "file": "minigames.js",
+  "raw": "`\n        <div class=\"mg-goal3\">\n          ${[0, 1, 2, 3, 4, 5, 6, 7, 8].map((z) => `<button data-z=\"${z}\"></button>`).join(\"\")}\n          <div class=\"mg-gk\" style=\"left:${16.6 + lean * 33.3}%\">🧤</div>\n          <div class=\"mg-ball\">⚽</div>\n        </div>\n        <div class=\"mg-power\" hidden><i class=\"sweet\"></i><i class=\"mk\"></i><span>파워</span></div>\n        <button class=\"btn btn-primary mg-tap\" hidden>슛!</button>`",
+  "en": "`\n        <div class=\"mg-goal3\">\n          ${[0, 1, 2, 3, 4, 5, 6, 7, 8].map((z) => `<button data-z=\"${z}\"></button>`).join(\"\")}\n          <div class=\"mg-gk\" style=\"left:${16.6 + lean * 33.3}%\">🧤</div>\n          <div class=\"mg-ball\">⚽</div>\n        </div>\n        <div class=\"mg-power\" hidden><i class=\"sweet\"></i><i class=\"mk\"></i><span>Power</span></div>\n        <button class=\"btn btn-primary mg-tap\" hidden>Shoot!</button>`"
+ },
+ {
+  "id": "j545",
+  "kind": "str",
+  "file": "minigames.js",
+  "raw": "\"힘이 너무 들어가 크로스바를 넘겼어요\"",
+  "en": "\"Too much power, it flew over the bar\""
+ },
+ {
+  "id": "j546",
+  "kind": "str",
+  "file": "minigames.js",
+  "raw": "\"힘이 실려 골대를 벗어났어요\"",
+  "en": "\"Too much power, it went wide\""
+ },
+ {
+  "id": "j547",
+  "kind": "str",
+  "file": "minigames.js",
+  "raw": "\"구석을 노리다 골대를 맞고 나갔어요\"",
+  "en": "\"Went for the corner, hit the post and out\""
+ },
+ {
+  "id": "j548",
+  "kind": "str",
+  "file": "minigames.js",
+  "raw": "\"힘이 약해 키퍼에게 막혔어요\"",
+  "en": "\"Too weak, the keeper saved it\""
+ },
+ {
+  "id": "j549",
+  "kind": "str",
+  "file": "minigames.js",
+  "raw": "\"키퍼가 코스를 읽었어요\"",
+  "en": "\"The keeper read your shot\""
+ },
+ {
+  "id": "j550",
+  "kind": "str",
+  "file": "minigames.js",
+  "raw": "\"구석에 꽂히는 완벽한 슈팅!\"",
+  "en": "\"A perfect shot into the corner!\""
+ },
+ {
+  "id": "j551",
+  "kind": "str",
+  "file": "minigames.js",
+  "raw": "\"키퍼 반대쪽으로 침착하게!\"",
+  "en": "\"Calmly sent the keeper the wrong way!\""
+ },
+ {
+  "id": "j552",
+  "kind": "str",
+  "file": "minigames.js",
+  "raw": "\"🎯 침투 패스!\"",
+  "en": "\"🎯 Through ball!\""
+ },
+ {
+  "id": "j553",
+  "kind": "str",
+  "file": "minigames.js",
+  "raw": "\"오프사이드 라인(점선)을 넘기 전, 마크가 없는 동료를 탭\"",
+  "en": "\"Tap the unmarked teammate before they cross the offside line (dotted)\""
+ },
+ {
+  "id": "j554",
+  "kind": "str",
+  "file": "minigames.js",
+  "raw": "\"패스 타이밍을 놓쳤어요\"",
+  "en": "\"You missed the passing window\""
+ },
+ {
+  "id": "j555",
+  "kind": "tpl",
+  "file": "minigames.js",
+  "raw": "`<div class=\"mg-pitch\"><i class=\"line\"></i>${[0, 1, 2].map((k) => `<button class=\"run\" data-k=\"${k}\">${k + 1}</button>`).join(\"\")}<i class=\"dfn\"></i><i class=\"dfn\"></i><b class=\"me\">나</b></div>`",
+  "en": "`<div class=\"mg-pitch\"><i class=\"line\"></i>${[0, 1, 2].map((k) => `<button class=\"run\" data-k=\"${k}\">${k + 1}</button>`).join(\"\")}<i class=\"dfn\"></i><i class=\"dfn\"></i><b class=\"me\">Me</b></div>`"
+ },
+ {
+  "id": "j556",
+  "kind": "str",
+  "file": "minigames.js",
+  "raw": "\"🚩 오프사이드! 한 박자 늦었어요\"",
+  "en": "\"🚩 Offside! A beat too late\""
+ },
+ {
+  "id": "j557",
+  "kind": "str",
+  "file": "minigames.js",
+  "raw": "\"마크맨에게 막혔어요\"",
+  "en": "\"Blocked by the marker\""
+ },
+ {
+  "id": "j558",
+  "kind": "str",
+  "file": "minigames.js",
+  "raw": "\"수비 뒷공간을 정확히 찔렀어요!\"",
+  "en": "\"Perfectly split the defense!\""
+ },
+ {
+  "id": "j559",
+  "kind": "str",
+  "file": "minigames.js",
+  "raw": "\"좁은 틈을 뚫는 패스!\"",
+  "en": "\"Threaded through a tiny gap!\""
+ },
+ {
+  "id": "j560",
+  "kind": "str",
+  "file": "minigames.js",
+  "raw": "\"수비가 한쪽으로 쏠린 순간(빨간 화살표), 반대쪽 버튼!\"",
+  "en": "\"When the defender leans one way (red arrow), tap the other side!\""
+ },
+ {
+  "id": "j561",
+  "kind": "str",
+  "file": "minigames.js",
+  "raw": "\"망설이다 공을 뺏겼어요\"",
+  "en": "\"You hesitated and lost the ball\""
+ },
+ {
+  "id": "j562",
+  "kind": "tpl",
+  "file": "minigames.js",
+  "raw": "`<div class=\"mg-duel\"><div class=\"dfn-big\">🧍<i class=\"arrow\"></i></div><div class=\"att\">🏃</div></div>\n        <div class=\"mg-two\"><button data-d=\"L\">⬅️ 왼쪽으로</button><button data-d=\"R\">오른쪽으로 ➡️</button></div>`",
+  "en": "`<div class=\"mg-duel\"><div class=\"dfn-big\">🧍<i class=\"arrow\"></i></div><div class=\"att\">🏃</div></div>\n        <div class=\"mg-two\"><button data-d=\"L\">⬅️ Go left</button><button data-d=\"R\">Go right ➡️</button></div>`"
+ },
+ {
+  "id": "j563",
+  "kind": "str",
+  "file": "minigames.js",
+  "raw": "\"수비가 버티고 서 있었어요\"",
+  "en": "\"The defender held his ground\""
+ },
+ {
+  "id": "j564",
+  "kind": "str",
+  "file": "minigames.js",
+  "raw": "\"무게중심을 완벽하게 뺏었어요!\"",
+  "en": "\"Totally wrong-footed him!\""
+ },
+ {
+  "id": "j565",
+  "kind": "str",
+  "file": "minigames.js",
+  "raw": "\"수비가 쏠린 쪽으로 들어갔어요\"",
+  "en": "\"You went the way the defender leaned\""
+ },
+ {
+  "id": "j566",
+  "kind": "str",
+  "file": "minigames.js",
+  "raw": "\"힘으로 밀고 나갔어요!\"",
+  "en": "\"Powered right through!\""
+ },
+ {
+  "id": "j567",
+  "kind": "tpl",
+  "file": "minigames.js",
+  "raw": "`🛡️ ${o.name ? esc(o.name) + \"의 \" : \"\"}돌파!`",
+  "en": "`🛡️ ${o.name ? esc(o.name) + \"'s \" : \"\"}take-on!`"
+ },
+ {
+  "id": "j568",
+  "kind": "str",
+  "file": "minigames.js",
+  "raw": "\"상대가 공을 길게 친 순간(초록) 태클! 너무 빠르면 파울\"",
+  "en": "\"Tackle when they knock it long (green)! Too early = foul\""
+ },
+ {
+  "id": "j569",
+  "kind": "str",
+  "file": "minigames.js",
+  "raw": "\"뒤로 물러서다 뚫렸어요\"",
+  "en": "\"Backed off and got beaten\""
+ },
+ {
+  "id": "j570",
+  "kind": "tpl",
+  "file": "minigames.js",
+  "raw": "`<div class=\"mg-touch\"><span class=\"att\">🏃</span><i class=\"zone\"></i><span class=\"ball\">⚽</span></div><button class=\"btn btn-primary mg-tap\">태클!</button>`",
+  "en": "`<div class=\"mg-touch\"><span class=\"att\">🏃</span><i class=\"zone\"></i><span class=\"ball\">⚽</span></div><button class=\"btn btn-primary mg-tap\">Tackle!</button>`"
+ },
+ {
+  "id": "j571",
+  "kind": "str",
+  "file": "minigames.js",
+  "raw": "\"공만 깔끔하게 빼냈어요!\"",
+  "en": "\"Cleanly won the ball!\""
+ },
+ {
+  "id": "j572",
+  "kind": "str",
+  "file": "minigames.js",
+  "raw": "\"발을 너무 일찍 뻗었어요\"",
+  "en": "\"You stuck your foot out too early\""
+ },
+ {
+  "id": "j573",
+  "kind": "str",
+  "file": "minigames.js",
+  "raw": "\"아슬아슬하게 닿았어요\"",
+  "en": "\"Just got a toe on it!\""
+ },
+ {
+  "id": "j574",
+  "kind": "str",
+  "file": "minigames.js",
+  "raw": "\"🟨 무리한 태클, 파울!\"",
+  "en": "\"🟨 Reckless tackle, foul!\""
+ },
+ {
+  "id": "j956",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"🌱 무명\"",
+  "en": "\"🌱 Unknown\""
+ },
+ {
+  "id": "j957",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"🌿 유망주\"",
+  "en": "\"🌿 Prospect\""
+ },
+ {
+  "id": "j958",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"⭐ 주목받는 신예\"",
+  "en": "\"⭐ Rising Talent\""
+ },
+ {
+  "id": "j959",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"👕 1군 주전\"",
+  "en": "\"👕 First-team Regular\""
+ },
+ {
+  "id": "j960",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"🌟 리그 스타\"",
+  "en": "\"🌟 League Star\""
+ },
+ {
+  "id": "j961",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"📣 팬들의 영웅\"",
+  "en": "\"📣 Fan Favourite\""
+ },
+ {
+  "id": "j962",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"🏅 국가대표급\"",
+  "en": "\"🏅 International Class\""
+ },
+ {
+  "id": "j963",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"🎯 리그의 얼굴\"",
+  "en": "\"🎯 Face of the League\""
+ },
+ {
+  "id": "j964",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"💫 월드스타\"",
+  "en": "\"💫 World Star\""
+ },
+ {
+  "id": "j965",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"🚀 슈퍼스타\"",
+  "en": "\"🚀 Superstar\""
+ },
+ {
+  "id": "j966",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"👑 레전드급\"",
+  "en": "\"👑 Legend Class\""
+ },
+ {
+  "id": "j967",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"🏛️ 살아있는 전설\"",
+  "en": "\"🏛️ Living Legend\""
+ },
+ {
+  "id": "j968",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"🐐 축구 아이콘\"",
+  "en": "\"🐐 Football Icon\""
+ },
+ {
+  "id": "j969",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"⚡ 축구의 신\"",
+  "en": "\"⚡ God of Football\""
+ },
+ {
+  "id": "j970",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"맞춤 축구화\"",
+  "en": "\"Custom boots\""
+ },
+ {
+  "id": "j971",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"슈팅·드리블 +2\"",
+  "en": "\"Shooting·Dribbling +2\""
+ },
+ {
+  "id": "j972",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"스피드 깔창\"",
+  "en": "\"Speed insoles\""
+ },
+ {
+  "id": "j973",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"스피드 +2\"",
+  "en": "\"Speed +2\""
+ },
+ {
+  "id": "j974",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"카본 정강이 보호대\"",
+  "en": "\"Carbon shin guards\""
+ },
+ {
+  "id": "j975",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"부상 위험 -20%\"",
+  "en": "\"Injury risk -20%\""
+ },
+ {
+  "id": "j976",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"GPS 트래킹 조끼\"",
+  "en": "\"GPS tracking vest\""
+ },
+ {
+  "id": "j977",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"훈련 효율 +6%\"",
+  "en": "\"Training efficiency +6%\""
+ },
+ {
+  "id": "j978",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"점프 트레이너\"",
+  "en": "\"Jump trainer\""
+ },
+ {
+  "id": "j979",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"헤더 결정력 +4 · 코너킥 헤더 기회 +30% (레벨마다)\"",
+  "en": "\"Heading finishing +4 · corner header chances +30% (per level)\""
+ },
+ {
+  "id": "j980",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"태클 스터드\"",
+  "en": "\"Tackle Studs\""
+ },
+ {
+  "id": "j981",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"내 태클 성공 +3%p · 1:1 돌파 허용 -3%p (레벨마다)\"",
+  "en": "\"My tackle success +3%p · opponents beat me 1v1 -3%p (per level)\""
+ },
+ {
+  "id": "j982",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"공중볼 경합 훈련기\"",
+  "en": "\"Aerial Duel Trainer\""
+ },
+ {
+  "id": "j983",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"상대 크로스·코너 막기 +4%p · 코너 수비 경합 +40% (레벨마다)\"",
+  "en": "\"Stop opponent crosses and corners +4%p · contest defensive corners +40% (per level)\""
+ },
+ {
+  "id": "j984",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"밸런스 보드\"",
+  "en": "\"Balance Board\""
+ },
+ {
+  "id": "j985",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"압박 속 볼 간수: 태클에 뺏길 확률 -3%p · 압박받을 때 패스 +1.2%p (레벨마다)\"",
+  "en": "\"Keep the ball under pressure: chance of being tackled -3%p · passes under pressure +1.2%p (per level)\""
+ },
+ {
+  "id": "j986",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"전진 패스 비전 훈련\"",
+  "en": "\"Forward Pass Vision Training\""
+ },
+ {
+  "id": "j987",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"앞으로 가는 패스 성공 +1.5%p · 전진 패스 선택 +10% (레벨마다)\"",
+  "en": "\"Forward pass success +1.5%p · choose forward passes +10% (per level)\""
+ },
+ {
+  "id": "j988",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"개인 트레이너팀\"",
+  "en": "\"Personal trainer team\""
+ },
+ {
+  "id": "j989",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"훈련 효율 +10%\"",
+  "en": "\"Training efficiency +10%\""
+ },
+ {
+  "id": "j990",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"재활·회복 센터\"",
+  "en": "\"Rehab & recovery center\""
+ },
+ {
+  "id": "j991",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"휴식 +8 · 훈련 피로 -2\"",
+  "en": "\"Rest +8 · Training fatigue -2\""
+ },
+ {
+  "id": "j992",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"전담 영양사\"",
+  "en": "\"Personal nutritionist\""
+ },
+ {
+  "id": "j993",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"매 턴 컨디션 +2\"",
+  "en": "\"Condition +2 every turn\""
+ },
+ {
+  "id": "j994",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"멘탈 코치\"",
+  "en": "\"Mental coach\""
+ },
+ {
+  "id": "j995",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"못한 경기에도 폼 유지 25%\"",
+  "en": "\"25% chance to keep Form after bad games\""
+ },
+ {
+  "id": "j996",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"전력 분석관\"",
+  "en": "\"Match analyst\""
+ },
+ {
+  "id": "j997",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"자동 승부처 성공 +4%p\"",
+  "en": "\"Auto Key moment success +4%p\""
+ },
+ {
+  "id": "j998",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"에이전트\"",
+  "en": "\"Agent\""
+ },
+ {
+  "id": "j999",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"이적 제안 +1 · 연봉 협상 +8%\"",
+  "en": "\"Transfer offers +1 · Salary talks +8%\""
+ },
+ {
+  "id": "j1000",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"개인 셰프\"",
+  "en": "\"Personal chef\""
+ },
+ {
+  "id": "j1001",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"31세 이후 노쇠로 떨어지는 폭 -15%\"",
+  "en": "\"Aging decline after 31 -15%\""
+ },
+ {
+  "id": "j1002",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"통역·적응 매니저\"",
+  "en": "\"Interpreter & settling manager\""
+ },
+ {
+  "id": "j1003",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"새 팀에 가면 감독 신뢰 +10으로 시작\"",
+  "en": "\"Start at a new club with +10 coach trust\""
+ },
+ {
+  "id": "j1004",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"커버링 코치\"",
+  "en": "\"Cover Coach\""
+ },
+ {
+  "id": "j1005",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"슈팅 길목 커버 +15% · 내 슈팅 블록 +3%p (레벨마다)\"",
+  "en": "\"Cover shooting lanes +15% · my shot blocks +3%p (per level)\""
+ },
+ {
+  "id": "j1006",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"인터셉트 분석 코치\"",
+  "en": "\"Interception Analyst\""
+ },
+ {
+  "id": "j1007",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"길목 가로채기 +12% · 내가 붙은 선수에게 가는 패스 -1.5%p (레벨마다)\"",
+  "en": "\"Interceptions in passing lanes +12% · passes to the player I mark -1.5%p (per level)\""
+ },
+ {
+  "id": "j1008",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"플레이메이커 코치\"",
+  "en": "\"Playmaker Coach\""
+ },
+ {
+  "id": "j1009",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"내 패스로 만든 슈팅 기대 득점 +5% · 위협적인 패스 선택 +20% (레벨마다)\"",
+  "en": "\"xG of shots from my passes +5% · choose dangerous passes +20% (per level)\""
+ },
+ {
+  "id": "j1010",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"스포츠 마사지\"",
+  "en": "\"Sports massage\""
+ },
+ {
+  "id": "j1011",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"컨디션 +30\"",
+  "en": "\"Condition +30\""
+ },
+ {
+  "id": "j1012",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"특별 개인 캠프\"",
+  "en": "\"Special personal camp\""
+ },
+ {
+  "id": "j1013",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"다음 훈련 2배\"",
+  "en": "\"Next training x2\""
+ },
+ {
+  "id": "j1014",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"크라이오 치료\"",
+  "en": "\"Cryotherapy\""
+ },
+ {
+  "id": "j1015",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"부상 1턴 빨리 회복\"",
+  "en": "\"Recover from injury 1 turn sooner\""
+ },
+ {
+  "id": "j1016",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"감독 면담\"",
+  "en": "\"Talk with the coach\""
+ },
+ {
+  "id": "j1017",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"감독 신뢰 +8 (시즌 2번까지)\"",
+  "en": "\"Coach trust +8 (twice per season)\""
+ },
+ {
+  "id": "j1018",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"멘탈 리셋\"",
+  "en": "\"Mental reset\""
+ },
+ {
+  "id": "j1019",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"폼 한 단계 회복\"",
+  "en": "\"Form up one step\""
+ },
+ {
+  "id": "j1020",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"상대 분석 영상\"",
+  "en": "\"Opponent video analysis\""
+ },
+ {
+  "id": "j1021",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"다음 경기 자동 승부처 성공 +10%\"",
+  "en": "\"Next match: auto key moments +10%\""
+ },
+ {
+  "id": "j1022",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"재능 개발 프로그램\"",
+  "en": "\"Talent development program\""
+ },
+ {
+  "id": "j1023",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"고른 능력치 숙련 +6 (버튼에서 능력치 선택)\"",
+  "en": "\"Chosen stat Mastery +6 (pick a stat on the button)\""
+ },
+ {
+  "id": "j1024",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"유소년 축구 교실 후원\"",
+  "en": "\"Sponsor a youth football school\""
+ },
+ {
+  "id": "j1025",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"명성 +30 (시즌 1회)\"",
+  "en": "\"Fame +30 (once per season)\""
+ },
+ {
+  "id": "j1026",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"슈퍼카\"",
+  "en": "\"Supercar\""
+ },
+ {
+  "id": "j1027",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"명성 +15\"",
+  "en": "\"Fame +15\""
+ },
+ {
+  "id": "j1028",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"바닷가 저택\"",
+  "en": "\"Beachfront mansion\""
+ },
+ {
+  "id": "j1029",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"명성 +25\"",
+  "en": "\"Fame +25\""
+ },
+ {
+  "id": "j1030",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"자선 재단 설립\"",
+  "en": "\"Found a charity\""
+ },
+ {
+  "id": "j1031",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"명성 +150 · 커리어 점수 +20\"",
+  "en": "\"Fame +150 · Career score +20\""
+ },
+ {
+  "id": "j1032",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"유소년 장학재단\"",
+  "en": "\"Youth scholarship foundation\""
+ },
+ {
+  "id": "j1033",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"명성 +60 · 커리어 점수 +10\"",
+  "en": "\"Fame +60 · Career score +10\""
+ },
+ {
+  "id": "j1034",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"고향 축구장 기증\"",
+  "en": "\"Donate a hometown pitch\""
+ },
+ {
+  "id": "j1035",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"명성 +400 · 커리어 점수 +40\"",
+  "en": "\"Fame +400 · Career score +40\""
+ },
+ {
+  "id": "j1036",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"🎽 장비\"",
+  "en": "\"🎽 Gear\""
+ },
+ {
+  "id": "j1037",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"👥 전담팀\"",
+  "en": "\"👥 Staff\""
+ },
+ {
+  "id": "j1038",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"🧴 소모품\"",
+  "en": "\"🧴 Consumables\""
+ },
+ {
+  "id": "j1039",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"💝 기부·생활\"",
+  "en": "\"💝 Giving & Life\""
+ },
+ {
+  "id": "j1040",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`💸 돈이 모자라요 (${fmtMoney(c - S.money)} 더 필요)`",
+  "en": null
+ },
+ {
+  "id": "j1041",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"🙆 지금은 다친 곳이 없어요\"",
+  "en": null
+ },
+ {
+  "id": "j1042",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"🙆 컨디션이 이미 가득이에요\"",
+  "en": null
+ },
+ {
+  "id": "j1043",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"🏕️ 다음 훈련 2배가 이미 걸려 있어요\"",
+  "en": null
+ },
+ {
+  "id": "j1044",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"📋 이번 시즌 면담은 2번 다 했어요\"",
+  "en": null
+ },
+ {
+  "id": "j1045",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"🙆 감독 신뢰가 이미 최고예요\"",
+  "en": null
+ },
+ {
+  "id": "j1046",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"🙆 폼이 이미 좋아요\"",
+  "en": null
+ },
+ {
+  "id": "j1047",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"🎬 다음 경기 분석은 이미 준비돼 있어요\"",
+  "en": null
+ },
+ {
+  "id": "j1048",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`컨디션 ${Math.round(b0)} → ${Math.round(S.cond)}`",
+  "en": null
+ },
+ {
+  "id": "j1049",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`감독 신뢰 ${Math.round(t0)} → ${Math.round(S.trust)} (이번 시즌 ${S.flags.talk[ssnK]}/2)`",
+  "en": null
+ },
+ {
+  "id": "j1050",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`폼 → ${formStr(S.form)}`",
+  "en": null
+ },
+ {
+  "id": "j1051",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"다음 경기 자동 승부처 +10%\"",
+  "en": null
+ },
+ {
+  "id": "j1052",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`부상 ${S.injured}턴 남음`",
+  "en": null
+ },
+ {
+  "id": "j1053",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"부상 회복!\"",
+  "en": null
+ },
+ {
+  "id": "j1054",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`🧬 ${STAT_NAME[key]} 숙련 +6`",
+  "en": "`🧬 ${STAT_NAME[key]} Mastery +6`"
+ },
+ {
+  "id": "j1055",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"이미 가지고 있어요\"",
+  "en": null
+ },
+ {
+  "id": "j1056",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"🙆 이번 시즌은 이미 후원했어요\"",
+  "en": null
+ },
+ {
+  "id": "j1057",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"최고 레벨이에요\"",
+  "en": null
+ },
+ {
+  "id": "j1058",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`💸 돈이 모자라요 (${fmtMoney(price - S.money)} 더 필요)`",
+  "en": null
+ },
+ {
+  "id": "j1059",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`<div class=\"shop-row\">${shopIc(it)}<div><b>${it.name}</b><small>${T(\"고른 능력치 숙련 +6 · 각성·초월 변화를 미리 보고 살 수 있어요\", \"+6 mastery to a stat · preview awakening and breakthrough first\")}</small></div><button class=\"btn btn-primary sm\" data-tl=\"1\">${T(\"열기\", \"Open\")}</button></div>`",
+  "en": "`<div class=\"shop-row\">${shopIc(it)}<div><b>${it.name}</b><small>${T(\"고른 능력치 숙련 +6 · 각성·초월 변화를 미리 보고 살 수 있어요\", \"+6 mastery to a stat · preview awakening and breakthrough first\")}</small></div><button class=\"btn btn-primary sm\" data-tl=\"1\">${T(\"열기\", \"Open\")}</button></div>`"
+ },
+ {
+  "id": "j1060",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "` · 유지비 ${fmtMoney(Math.round(it.price[lv - 1] * .25))}/시즌`",
+  "en": "` · Upkeep ${fmtMoney(Math.round(it.price[lv - 1] * .25))}/season`"
+ },
+ {
+  "id": "j1061",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`<div class=\"shop-row\">${shopIc(it)}<div><b>${it.name}${it.cat === \"gear\" || it.cat === \"staff\" ? ` Lv.${lv}/${max}` : lv ? \" ✓\" : \"\"}</b><small>${it.desc}${fee}</small></div>${done ? \"<em>보유</em>\" : given ? \"<em>후원함</em>\" : `<button class=\"btn btn-primary sm\" data-buy=\"${it.id}\" ${S.money < price ? \"disabled\" : \"\"}>${fmtMoney(price)}</button>`}</div>`",
+  "en": "`<div class=\"shop-row\">${shopIc(it)}<div><b>${it.name}${it.cat === \"gear\" || it.cat === \"staff\" ? ` Lv.${lv}/${max}` : lv ? \" ✓\" : \"\"}</b><small>${it.desc}${fee}</small></div>${done ? \"<em>Owned</em>\" : given ? \"<em>Donated</em>\" : `<button class=\"btn btn-primary sm\" data-buy=\"${it.id}\" ${S.money < price ? \"disabled\" : \"\"}>${fmtMoney(price)}</button>`}</div>`"
+ },
+ {
+  "id": "j1062",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`<p class=\"small\">💰 보유 <b>${fmtMoney(S.money)}</b>${staffFee() ? ` · 전담팀 유지비 ${fmtMoney(staffFee())}/시즌` : \"\"}</p>\n    <div class=\"seg wrap lg-seg\">${SHOP_CAT.map(([k, n]) => `<button class=\"${k === cat ? \"on\" : \"\"}\" data-cat=\"${k}\">${n}</button>`).join(\"\")}</div>\n    ${cat === \"staff\" ? `<p class=\"small\">전담팀은 시즌이 시작될 때마다 유지비가 나가요. 돈이 모자라면 계약이 끝나요.</p>` : \"\"}\n    ${SHOP2.filter((x) => x.cat === cat).map(row).join(\"\")}`",
+  "en": "`<p class=\"small\">💰 Balance <b>${fmtMoney(S.money)}</b>${staffFee() ? ` · Staff upkeep ${fmtMoney(staffFee())}/season` : \"\"}</p>\n    <div class=\"seg wrap lg-seg\">${SHOP_CAT.map(([k, n]) => `<button class=\"${k === cat ? \"on\" : \"\"}\" data-cat=\"${k}\">${n}</button>`).join(\"\")}</div>\n    ${cat === \"staff\" ? `<p class=\"small\">Staff upkeep is paid at the start of every season. If you run out of money, their contracts end.</p>` : \"\"}\n    ${SHOP2.filter((x) => x.cat === cat).map(row).join(\"\")}`"
+ },
+ {
+  "id": "j1063",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"🛍️ 상점\"",
+  "en": "\"🛍️ Shop\""
+ },
+ {
+  "id": "j1064",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"닫기\"",
+  "en": "\"Close\""
+ },
+ {
+  "id": "j1065",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`지금 ${Math.round(S.cond)}`",
+  "en": null
+ },
+ {
+  "id": "j1066",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"적용 중\"",
+  "en": null
+ },
+ {
+  "id": "j1067",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`부상 ${S.injured}턴`",
+  "en": null
+ },
+ {
+  "id": "j1068",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"다친 곳 없음\"",
+  "en": null
+ },
+ {
+  "id": "j1069",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`신뢰 ${Math.round(S.trust ?? 50)} · ${tk}/2`",
+  "en": null
+ },
+ {
+  "id": "j1070",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`지금 ${formStr(S.form || 0)}`",
+  "en": null
+ },
+ {
+  "id": "j1071",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"준비됨\"",
+  "en": null
+ },
+ {
+  "id": "j1072",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`⚡ ${e.i}번째에 ★${e.to - 1} → ★${e.to} 각성!`",
+  "en": null
+ },
+ {
+  "id": "j1073",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`숙련 ${Math.round(have)} → ${Math.round(pv.m)} / ${need} · 각성까지 ${tlToNext(k) - qty}번 더`",
+  "en": null
+ },
+ {
+  "id": "j1074",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`숙련 ${Math.round(have)} / ${need} · 각성까지 ${tlToNext(k)}번`",
+  "en": null
+ },
+ {
+  "id": "j1075",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"🌌 게이지 가득 · 다음 초월 도전은 확정 성공 (훈련으로 도전)\"",
+  "en": null
+ },
+ {
+  "id": "j1076",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`🌌 초월 게이지 ${Math.round(g)}% → ${Math.round(pv.tg)}% · 초월 확률 ${transChance(k)}% → ${pv.chance}%`",
+  "en": null
+ },
+ {
+  "id": "j1077",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`🌌 초월 게이지 ${Math.round(g)}% · 초월 확률 ${transChance(k)}%`",
+  "en": null
+ },
+ {
+  "id": "j1078",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"✦✦✦ 완성\"",
+  "en": null
+ },
+ {
+  "id": "j1079",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`${k === near ? `<em class=\"tl-bd near\">${T(\"⚡ 각성 임박\", \"⚡ Close\")}</em>` : \"\"}${main.includes(k) ? `<em class=\"tl-bd main\">${T(\"🎯 주력\", \"🎯 Key\")}</em>` : \"\"}`",
+  "en": "`${k === near ? `<em class=\"tl-bd near\">${T(\"⚡ 각성 임박\", \"⚡ Close\")}</em>` : \"\"}${main.includes(k) ? `<em class=\"tl-bd main\">${T(\"🎯 주력\", \"🎯 Key\")}</em>` : \"\"}`"
+ },
+ {
+  "id": "j1080",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`<p class=\"small\">${T(\"1회\", \"Each\")} <b>${fmtMoney(c)}</b> · ${T(\"숙련\", \"mastery\")} +${fb ? `<s>6</s> <b>${amt}</b> 🎉${T(\"피버\", \"Fever\")}` : \"6\"} · 💰 ${T(\"보유\", \"You have\")} <b>${fmtMoney(S.money)}</b><br/><span class=\"tl-note\">${T(\"가격은 연봉 기준이라 연봉이 오르면 같이 올라요\", \"Price follows your salary\")}</span></p>\n      <div class=\"tl-list\">${rows}</div>\n      <div class=\"tl-qty\"><span>${T(\"횟수\", \"Times\")}</span>${[1, 2, 3, 4, 5].map((q) => `<button class=\"${q === qty ? \"on\" : \"\"}\" data-q=\"${q}\" ${q > maxQ ? \"disabled\" : \"\"}>×${q}</button>`).join(\"\")}</div>\n      <button class=\"btn btn-primary tl-go\" id=\"tl-go\" ${sel && S.money >= c * qty ? \"\" : \"disabled\"}>${sel ? `🧬 ${T(`${STAT_NAME[sel]}에 쓰기`, `Use on ${STAT_NAME[sel]}`)} ×${qty} · ${fmtMoney(c * qty)}<small>${T(\"남는 돈\", \"Left\")} ${fmtMoney(S.money - c * qty)}</small>` : T(\"능력치를 골라 주세요\", \"Pick a stat\")}</button>`",
+  "en": "`<p class=\"small\">${T(\"1회\", \"Each\")} <b>${fmtMoney(c)}</b> · ${T(\"숙련\", \"mastery\")} +${fb ? `<s>6</s> <b>${amt}</b> 🎉${T(\"피버\", \"Fever\")}` : \"6\"} · 💰 ${T(\"보유\", \"You have\")} <b>${fmtMoney(S.money)}</b><br/><span class=\"tl-note\">${T(\"가격은 연봉 기준이라 연봉이 오르면 같이 올라요\", \"Price follows your salary\")}</span></p>\n      <div class=\"tl-list\">${rows}</div>\n      <div class=\"tl-qty\"><span>${T(\"횟수\", \"Times\")}</span>${[1, 2, 3, 4, 5].map((q) => `<button class=\"${q === qty ? \"on\" : \"\"}\" data-q=\"${q}\" ${q > maxQ ? \"disabled\" : \"\"}>×${q}</button>`).join(\"\")}</div>\n      <button class=\"btn btn-primary tl-go\" id=\"tl-go\" ${sel && S.money >= c * qty ? \"\" : \"disabled\"}>${sel ? `🧬 ${T(`${STAT_NAME[sel]}에 쓰기`, `Use on ${STAT_NAME[sel]}`)} ×${qty} · ${fmtMoney(c * qty)}<small>${T(\"남는 돈\", \"Left\")} ${fmtMoney(S.money - c * qty)}</small>` : T(\"능력치를 골라 주세요\", \"Pick a stat\")}</button>`"
+ },
+ {
+  "id": "j1081",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"돈이 모자라요\"",
+  "en": "\"Not enough money\""
+ },
+ {
+  "id": "j1082",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"재능 각성!\"",
+  "en": null
+ },
+ {
+  "id": "j1083",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`<p class=\"tl-aw\">${aw.map((x) => x.msg).join(\"<br/>\")}</p><p class=\"small\">${T(\"별이 오를수록 훈련 성장 폭이 커져요\", \"Higher stars mean bigger training gains\")}</p>`",
+  "en": "`<p class=\"tl-aw\">${aw.map((x) => x.msg).join(\"<br/>\")}</p><p class=\"small\">${T(\"별이 오를수록 훈련 성장 폭이 커져요\", \"Higher stars mean bigger training gains\")}</p>`"
+ },
+ {
+  "id": "j1084",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"좋아요\"",
+  "en": null
+ },
+ {
+  "id": "j1085",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`🧬 ${STAT_NAME[k]} ${S.talent[k] < 5 ? T(`숙련 ${Math.round(S.mast[k] || 0)} / ${mastNeed(k)}`, `mastery ${Math.round(S.mast[k] || 0)} / ${mastNeed(k)}`) : T(`초월 게이지 ${Math.round(tgOf(k))}%`, `gauge ${Math.round(tgOf(k))}%`)}`",
+  "en": "`🧬 ${STAT_NAME[k]} ${S.talent[k] < 5 ? T(`숙련 ${Math.round(S.mast[k] || 0)} / ${mastNeed(k)}`, `mastery ${Math.round(S.mast[k] || 0)} / ${mastNeed(k)}`) : T(`초월 게이지 ${Math.round(tgOf(k))}%`, `gauge ${Math.round(tgOf(k))}%`)}`"
+ },
+ {
+  "id": "j1086",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`👔 감독 신뢰 ${v > 0 ? \"+\" : \"\"}${S.trust - before}${why ? ` (${why})` : \"\"}`",
+  "en": "`👔 Coach trust ${v > 0 ? \"+\" : \"\"}${S.trust - before}${why ? ` (${why})` : \"\"}`"
+ },
+ {
+  "id": "j1087",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"💚 절대 신임\"",
+  "en": "\"💚 Total faith\""
+ },
+ {
+  "id": "j1088",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"🙂 신뢰\"",
+  "en": "\"🙂 Trusted\""
+ },
+ {
+  "id": "j1089",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"😐 보통\"",
+  "en": "\"😐 Neutral\""
+ },
+ {
+  "id": "j1090",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"😟 의심\"",
+  "en": "\"😟 Doubtful\""
+ },
+ {
+  "id": "j1091",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"🧊 냉대\"",
+  "en": "\"🧊 Cold shoulder\""
+ },
+ {
+  "id": "j1092",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`${esc(o.club)} 계약 협상`",
+  "en": "`${esc(o.club)} contract talks`"
+ },
+ {
+  "id": "j1093",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`<p>구단 제안: <b>${yrs}년</b> · 라운드 수당 <b>${fmtMoney(base)}</b><br/><small>바이아웃 ${fmtMV(releaseOf(base))} · 골·도움마다 수당의 15% 보너스</small></p>\n      <p class=\"small\">에이전트 Lv.${G(\"agent\")} · 명성 ${fameGrade(S.fame).name}</p>`",
+  "en": "`<p>Club offer: <b>${yrs} yrs</b> · Match fee <b>${fmtMoney(base)}</b><br/><small>Release clause ${fmtMV(releaseOf(base))} · 15% fee bonus per goal/assist</small></p>\n      <p class=\"small\">Agent Lv.${G(\"agent\")} · Fame ${fameGrade(S.fame).name}</p>`"
+ },
+ {
+  "id": "j1094",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`🤝 그대로 서명 (${fmtMoney(base)})`",
+  "en": "`🤝 Sign as is (${fmtMoney(base)})`"
+ },
+ {
+  "id": "j1095",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`📈 조금 더 (+15%)`",
+  "en": "`📈 Ask a bit more (+15%)`"
+ },
+ {
+  "id": "j1096",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`성공 확률 ${Math.round(pAsk * 100)}%`",
+  "en": "`Success chance ${Math.round(pAsk * 100)}%`"
+ },
+ {
+  "id": "j1097",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`💰 크게 부르기 (+35%)`",
+  "en": "`💰 Ask big (+35%)`"
+ },
+ {
+  "id": "j1098",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`성공 확률 ${Math.round(pBig * 100)}% · 실패하면 감독 신뢰 -5`",
+  "en": "`Success chance ${Math.round(pBig * 100)}% · Fail: Coach trust -5`"
+ },
+ {
+  "id": "j1099",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"제안대로 서명했어요\"",
+  "en": "\"Signed the offer as is\""
+ },
+ {
+  "id": "j1100",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"협상 성공! 수당 +15%\"",
+  "en": "\"Talks succeeded! Fee +15%\""
+ },
+ {
+  "id": "j1101",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"구단이 거절해서 처음 제안으로 서명했어요\"",
+  "en": "\"The club refused, so you signed the original offer\""
+ },
+ {
+  "id": "j1102",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"대박 협상! 수당 +35%\"",
+  "en": "\"Huge deal! Fee +35%\""
+ },
+ {
+  "id": "j1103",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"구단이 불쾌해했어요. 처음 제안으로 서명\"",
+  "en": "\"The club was annoyed. Signed the original offer\""
+ },
+ {
+  "id": "j1104",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`✍️ ${o.club} ${yrs}년 계약 · 라운드 수당 ${fmtMoney(sal)} · ${msg}`",
+  "en": "`✍️ ${o.club} ${yrs}-yr contract · Match fee ${fmtMoney(sal)} · ${msg}`"
+ },
+ {
+  "id": "j1105",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`💰 계약금 +${fmtMoney(b)} (${free ? \"자유 이적\" : \"이적료 \" + fmtMV(fee)}의 ${pct})`",
+  "en": null
+ },
+ {
+  "id": "j1106",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`💰 계약금 +${fmtMoney(b)}`",
+  "en": null
+ },
+ {
+  "id": "j1107",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`✍️ 계약 ${c.years}년 남음 · 라운드 수당 ${fmtMoney(c.sal)} · 바이아웃 ${fmtMV(c.rel)}`",
+  "en": "`✍️ ${c.years} yrs left on contract · Match fee ${fmtMoney(c.sal)} · Release clause ${fmtMV(c.rel)}`"
+ },
+ {
+  "id": "j1108",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`🇰🇷 A매치 명단 발표 · 주장 ${[...kr.xi].sort((a, b) => pOvr(b) - pOvr(a))[0].n}${inXI || inBench ? ` · ${S.name} 발탁` : \"\"}`",
+  "en": "`🇰🇷 International squad announced · Captain ${[...kr.xi].sort((a, b) => pOvr(b) - pOvr(a))[0].n}${inXI || inBench ? ` · ${S.name} called up` : \"\"}`"
+ },
+ {
+  "id": "j1109",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"A매치가 취소됐어요\"",
+  "en": "\"The international match was canceled\""
+ },
+ {
+  "id": "j1110",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`🇰🇷 대한민국 ${res.hg}:${res.ag} ${NATIONS[d.opp].flag} ${NATIONS[d.opp].name}`",
+  "en": "`🇰🇷 South Korea ${res.hg}:${res.ag} ${NATIONS[d.opp].flag} ${NATIONS[d.opp].name}`"
+ },
+ {
+  "id": "j1111",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`${x.mins}분 출전 · 평점 ${res.ratings.get(x.p)}${x.g ? ` · ⚽${x.g}` : \"\"}${x.a ? ` · 🅰️${x.a}` : \"\"} · A매치 ${S.career.caps}경기`",
+  "en": "`${x.mins} mins played · Rating ${res.ratings.get(x.p)}${x.g ? ` · ⚽${x.g}` : \"\"}${x.a ? ` · 🅰️${x.a}` : \"\"} · ${S.career.caps} caps`"
+ },
+ {
+  "id": "j1112",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`🇰🇷 ${S.name}, A매치 ${NATIONS[d.opp].name}전 골!`",
+  "en": "`🇰🇷 ${S.name} scores vs ${NATIONS[d.opp].name} in an international match!`"
+ },
+ {
+  "id": "j1113",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"벤치에서 지켜봤어요 · \"",
+  "en": "\"Watched from the bench · \""
+ },
+ {
+  "id": "j1114",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`⭐ 명성 등급 상승: ${n}`",
+  "en": "`⭐ Fame grade up: ${n}`"
+ },
+ {
+  "id": "j1115",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`⭐ 명성 등급 UP! ${n}`",
+  "en": "`⭐ Fame grade UP! ${n}`"
+ },
+ {
+  "id": "j1116",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`⭐ ${S.name}, 이제 '${n.replace(/^\\S+\\s/, \"\")}'`",
+  "en": "`⭐ ${S.name} is now '${n.replace(/^\\S+\\s/, \"\")}'`"
+ },
+ {
+  "id": "j1117",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`⭐ 명성 등급 하락: ${n}`",
+  "en": "`⭐ Fame grade down: ${n}`"
+ },
+ {
+  "id": "j1118",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`⭐ 명성 등급 DOWN… ${n}`",
+  "en": "`⭐ Fame grade DOWN… ${n}`"
+ },
+ {
+  "id": "j1119",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"초월 I\"",
+  "en": "\"Transcend I\""
+ },
+ {
+  "id": "j1120",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"초월 II\"",
+  "en": "\"Transcend II\""
+ },
+ {
+  "id": "j1121",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"초월 III\"",
+  "en": "\"Transcend III\""
+ },
+ {
+  "id": "j1122",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`${o.kind === \"trans\" ? \"🌌\" : \"🧬\"} 라이벌 ${E.name}, ${STAT_NAME[k]} ${o.kind === \"trans\" ? TRANS_NAME[E.trans[k]] + \" 도달\" : \"재능 ★5 각성\"}`",
+  "en": "`${o.kind === \"trans\" ? \"🌌\" : \"🧬\"} Rival ${E.name}: ${STAT_NAME[k]} ${o.kind === \"trans\" ? TRANS_NAME[E.trans[k]] + \" reached\" : \"Talent ★5 awakened\"}`"
+ },
+ {
+  "id": "j1123",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`⚔️ 라이벌 ${E.name}: ${o.msg.replace(/^\\S+\\s/, \"\")}`",
+  "en": "`⚔️ Rival ${E.name}: ${o.msg.replace(/^\\S+\\s/, \"\")}`"
+ },
+ {
+  "id": "j1124",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`${o.kind === \"trans\" ? \"🌌\" : \"🧬\"} ${S.name}, ${STAT_NAME[k]} ${o.kind === \"trans\" ? TRANS_NAME[S.trans[k]] + \" 도달\" : \"재능 ★5 각성\"}`",
+  "en": "`${o.kind === \"trans\" ? \"🌌\" : \"🧬\"} ${S.name}: ${STAT_NAME[k]} ${o.kind === \"trans\" ? TRANS_NAME[S.trans[k]] + \" reached\" : \"Talent ★5 awakened\"}`"
+ },
+ {
+  "id": "j1125",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`🧬 재능 각성! ${STAT_NAME[k]} ★${E.talent[k] - 1} → ★${E.talent[k]}`",
+  "en": "`🧬 Talent awakening! ${STAT_NAME[k]} ★${E.talent[k] - 1} → ★${E.talent[k]}`"
+ },
+ {
+  "id": "j1126",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`🌌 초월! ${STAT_NAME[k]} ${TRANS_NAME[E.trans[k]]} · 최대치 ${statCap(k, E)}`",
+  "en": "`🌌 Transcend! ${STAT_NAME[k]} ${TRANS_NAME[E.trans[k]]} · Max ${statCap(k, E)}`"
+ },
+ {
+  "id": "j1127",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`${STAT_NAME[k]} 숙련 +${n}${o.length ? \" · \" + o.map((x) => x.msg).join(\" · \") : \"\"}`",
+  "en": "`${STAT_NAME[k]} Mastery +${n}${o.length ? \" · \" + o.map((x) => x.msg).join(\" · \") : \"\"}`"
+ },
+ {
+  "id": "j1128",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"한계를 넘어섰어요!\"",
+  "en": "\"You broke through your limit!\""
+ },
+ {
+  "id": "j1129",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"재능이 깨어났어요!\"",
+  "en": "\"Your talent awakened!\""
+ },
+ {
+  "id": "j1130",
+  "kind": "tpl",
+  "file": "life.js",
+  "raw": "`${list.map((x) => `<p class=\"awake ${x.kind}\">${x.msg}</p>`).join(\"\")}<p class=\"small\">${tr ? \"초월한 능력치는 99를 넘어 자랄 수 있고, 나이 들어도 덜 떨어져요.\" : \"별이 많을수록 훈련으로 더 빨리 자라요. ★5 다음은 초월이에요.\"}</p>`",
+  "en": "`${list.map((x) => `<p class=\"awake ${x.kind}\">${x.msg}</p>`).join(\"\")}<p class=\"small\">${tr ? \"Transcended stats can grow past 99 and decline less with age.\" : \"More stars means faster growth from training. After ★5 comes Transcend.\"}</p>`"
+ },
+ {
+  "id": "j1131",
+  "kind": "str",
+  "file": "life.js",
+  "raw": "\"좋아!\"",
+  "en": "\"Nice!\""
+ },
+ {
+  "id": "j1132",
+  "kind": "str",
+  "file": "world.js",
+  "raw": "\"점유\"",
+  "en": "\"Possession\""
+ },
+ {
+  "id": "j1133",
+  "kind": "str",
+  "file": "world.js",
+  "raw": "\"역습\"",
+  "en": "\"Counter\""
+ },
+ {
+  "id": "j1134",
+  "kind": "str",
+  "file": "world.js",
+  "raw": "\"전방 압박\"",
+  "en": "\"High press\""
+ },
+ {
+  "id": "j1135",
+  "kind": "str",
+  "file": "world.js",
+  "raw": "\"수비적\"",
+  "en": "\"Defensive\""
+ },
+ {
+  "id": "j1136",
+  "kind": "str",
+  "file": "world.js",
+  "raw": "\"균형\"",
+  "en": "\"Balanced\""
+ },
+ {
+  "id": "j1137",
+  "kind": "str",
+  "file": "world.js",
+  "raw": "\"재현\"",
+  "en": "\"Jaehyun\""
+ },
+ {
+  "id": "j1138",
+  "kind": "str",
+  "file": "world.js",
+  "raw": "\"승우\"",
+  "en": "\"Seungwoo\""
+ },
+ {
+  "id": "j1139",
+  "kind": "str",
+  "file": "world.js",
+  "raw": "\"민재\"",
+  "en": "\"Minjae\""
+ },
+ {
+  "id": "j1140",
+  "kind": "str",
+  "file": "world.js",
+  "raw": "\"강인\"",
+  "en": "\"Kangin\""
+ },
+ {
+  "id": "j1141",
+  "kind": "str",
+  "file": "world.js",
+  "raw": "\"희찬\"",
+  "en": "\"Heechan\""
+ },
+ {
+  "id": "j1142",
+  "kind": "str",
+  "file": "world.js",
+  "raw": "\"준호\"",
+  "en": "\"Junho\""
+ },
+ {
+  "id": "j1143",
+  "kind": "str",
+  "file": "world.js",
+  "raw": "\"현우\"",
+  "en": "\"Hyunwoo\""
+ },
+ {
+  "id": "j1144",
+  "kind": "str",
+  "file": "world.js",
+  "raw": "\"우진\"",
+  "en": "\"Woojin\""
+ },
+ {
+  "id": "j1145",
+  "kind": "str",
+  "file": "world.js",
+  "raw": "\"지훈\"",
+  "en": "\"Jihoon\""
+ },
+ {
+  "id": "j1146",
+  "kind": "str",
+  "file": "world.js",
+  "raw": "\"성민\"",
+  "en": "\"Seongmin\""
+ },
+ {
+  "id": "j1147",
+  "kind": "str",
+  "file": "world.js",
+  "raw": "\"동현\"",
+  "en": "\"Donghyun\""
+ },
+ {
+  "id": "j1148",
+  "kind": "str",
+  "file": "world.js",
+  "raw": "\"태양\"",
+  "en": "\"Taeyang\""
+ },
+ {
+  "id": "j1149",
+  "kind": "str",
+  "file": "world.js",
+  "raw": "\"한결\"",
+  "en": "\"Hangyeol\""
+ },
+ {
+  "id": "j1150",
+  "kind": "str",
+  "file": "world.js",
+  "raw": "\"다온\"",
+  "en": "\"Daon\""
+ },
+ {
+  "id": "j1151",
+  "kind": "str",
+  "file": "world.js",
+  "raw": "\"시온\"",
+  "en": "\"Sion\""
+ },
+ {
+  "id": "j1152",
+  "kind": "str",
+  "file": "world.js",
+  "raw": "\"도윤\"",
+  "en": "\"Doyun\""
+ },
+ {
+  "id": "j1153",
+  "kind": "str",
+  "file": "world.js",
+  "raw": "\"정우\"",
+  "en": "\"Jungwoo\""
+ },
+ {
+  "id": "j1154",
+  "kind": "str",
+  "file": "world.js",
+  "raw": "\"윤호\"",
+  "en": "\"Yunho\""
+ },
+ {
+  "id": "j1155",
+  "kind": "str",
+  "file": "world.js",
+  "raw": "\"상훈\"",
+  "en": "\"Sanghoon\""
+ },
+ {
+  "id": "j1156",
+  "kind": "str",
+  "file": "world.js",
+  "raw": "\"규민\"",
+  "en": "\"Gyumin\""
+ },
+ {
+  "id": "j1157",
+  "kind": "str",
+  "file": "world.js",
+  "raw": "\"범준\"",
+  "en": "\"Beomjun\""
+ },
+ {
+  "id": "j1158",
+  "kind": "str",
+  "file": "world.js",
+  "raw": "\"찬영\"",
+  "en": "\"Chanyoung\""
+ },
+ {
+  "id": "j1159",
+  "kind": "str",
+  "file": "world.js",
+  "raw": "\"세진\"",
+  "en": "\"Sejin\""
+ },
+ {
+  "id": "j1160",
+  "kind": "str",
+  "file": "world.js",
+  "raw": "\"형준\"",
+  "en": "\"Hyungjun\""
+ },
+ {
+  "id": "j1161",
+  "kind": "str",
+  "file": "world.js",
+  "raw": "\" 주니어\"",
+  "en": "\" Jr.\""
+ },
+ {
+  "id": "j1162",
+  "kind": "tpl",
+  "file": "world.js",
+  "raw": "`🔁 ${lg.flag} ⬆️ ${lg.name} 승격: ${up.join(\", \")} · ⬇️ ${lo.name} 강등: ${down.join(\", \")}`",
+  "en": "`🔁 ${lg.flag} ⬆️ Promoted to ${lg.name}: ${up.join(\", \")} · ⬇️ Relegated to ${lo.name}: ${down.join(\", \")}`"
+ },
+ {
+  "id": "j1163",
+  "kind": "tpl",
+  "file": "world.js",
+  "raw": "`🟥 ${p.n}(${shortName(p.c || \"\")}) 퇴장, ${tgt.ban}경기 출전 정지`",
+  "en": "`🟥 ${p.n}(${shortName(p.c || \"\")}) sent off, ${tgt.ban}-game suspension`"
+ },
+ {
+  "id": "j1164",
+  "kind": "tpl",
+  "file": "world.js",
+  "raw": "`🚑 라이벌 ${p.n} 경기 중 부상, ${n}경기 결장`",
+  "en": "`🚑 Rival ${p.n} injured in a match, out ${n} games`"
+ },
+ {
+  "id": "j1165",
+  "kind": "tpl",
+  "file": "world.js",
+  "raw": "`🚑 ${p.n}(${shortName(p.c || \"\")}) 부상, ${n}경기 결장 예상`",
+  "en": "`🚑 ${p.n}(${shortName(p.c || \"\")}) injured, expected out ${n} games`"
+ },
+ {
+  "id": "j1166",
+  "kind": "tpl",
+  "file": "world.js",
+  "raw": "`⚽⚽⚽ ${x.p.n}(${shortName(x.p.c || \"\")}) 해트트릭! ${LEAGUES[lgId].flag} ${hName} ${res.hg}:${res.ag} ${aName}`",
+  "en": "`⚽⚽⚽ ${x.p.n}(${shortName(x.p.c || \"\")}) hat-trick! ${LEAGUES[lgId].flag} ${hName} ${res.hg}:${res.ag} ${aName}`"
+ },
+ {
+  "id": "j1167",
+  "kind": "tpl",
+  "file": "world.js",
+  "raw": "`📈 ${lg.flag} ${leader}, ${lg.name} 선두 등극`",
+  "en": "`📈 ${lg.flag} ${leader} takes the lead in ${lg.name}`"
+ },
+ {
+  "id": "j1168",
+  "kind": "tpl",
+  "file": "world.js",
+  "raw": "` (승부차기 ${so ? `${so.a}:${so.b}` : \"\"} ${win} 승)`",
+  "en": "` (${win} win ${so ? `${so.a}:${so.b}` : \"\"} on pens)`"
+ },
+ {
+  "id": "j1169",
+  "kind": "tpl",
+  "file": "world.js",
+  "raw": "`${CUP_STAGE[c.stage] || c.stage + \"강\"} ${h} ${res.hg}:${res.ag} ${a}${pk}`",
+  "en": "`${CUP_STAGE[c.stage] || \"Round of \" + c.stage} ${h} ${res.hg}:${res.ag} ${a}${pk}`"
+ },
+ {
+  "id": "j1170",
+  "kind": "tpl",
+  "file": "world.js",
+  "raw": "`${CUPS[key].emoji} ${winners[0]}, ${CUPS[key].name} 우승!`",
+  "en": "`${CUPS[key].emoji} ${winners[0]} wins the ${CUPS[key].name}!`"
+ },
+ {
+  "id": "j1171",
+  "kind": "str",
+  "file": "world.js",
+  "raw": "\"억\"",
+  "en": null
+ },
+ {
+  "id": "j1172",
+  "kind": "tpl",
+  "file": "world.js",
+  "raw": "`${S.pro.season}시즌 오프시즌`",
+  "en": "`Season ${S.pro.season} off-season`"
+ },
+ {
+  "id": "j1173",
+  "kind": "tpl",
+  "file": "world.js",
+  "raw": "`${S.pro.season}시즌 R${(S.pro.round || 0) + 1}`",
+  "en": "`Season ${S.pro.season} R${(S.pro.round || 0) + 1}`"
+ },
+ {
+  "id": "j1174",
+  "kind": "tpl",
+  "file": "world.js",
+  "raw": "`${hit.some((h) => !h.includes(\"★5\")) ? \"🌌\" : \"🧬\"} ${p.n}(${shortName(p.c)}) 재능 각성: ${hit.join(\", \")}`",
+  "en": "`${hit.some((h) => !h.includes(\"★5\")) ? \"🌌\" : \"🧬\"} ${p.n}(${shortName(p.c)}) Talent awakening: ${hit.join(\", \")}`"
+ },
+ {
+  "id": "j1175",
+  "kind": "tpl",
+  "file": "world.js",
+  "raw": "`👋 ${p.n}(${p.a}세), 은퇴 발표. 통산 ${p.h.reduce((s, x) => s + hObj(x).g, 0)}골`",
+  "en": "`👋 ${p.n} (age ${p.a}) announces retirement. Career ${p.h.reduce((s, x) => s + hObj(x).g, 0)} goals`"
+ },
+ {
+  "id": "j1176",
+  "kind": "tpl",
+  "file": "world.js",
+  "raw": "`🔄 ${club}, ${co.n} 감독 ${co.a >= 68 ? \"은퇴\" : \"경질\"} → 새 감독 ${nc.n}(${NATIONS[nc.nat].flag}) · ${nc.f} ${STYLES[nc.s].name}`",
+  "en": "`🔄 ${club}: coach ${co.n} ${co.a >= 68 ? \"retires\" : \"sacked\"} → new coach ${nc.n}(${NATIONS[nc.nat].flag}) · ${nc.f} ${STYLES[nc.s].name}`"
+ },
+ {
+  "id": "j1177",
+  "kind": "tpl",
+  "file": "world.js",
+  "raw": "`💰 ${name}, 이적료 수입 ${fmtMV(Math.round(spend))}으로 전력 보강 (전력 +${d.toFixed(1)})`",
+  "en": null
+ },
+ {
+  "id": "j1178",
+  "kind": "tpl",
+  "file": "world.js",
+  "raw": "`💸 ${name}, 재정난으로 주축 정리 (전력 ${d.toFixed(1)})`",
+  "en": null
+ },
+ {
+  "id": "j1179",
+  "kind": "tpl",
+  "file": "world.js",
+  "raw": "`📉 ${club}, 주축 세대교체로 리빌딩 (전력 ${d.toFixed(1)})`",
+  "en": null
+ },
+ {
+  "id": "j1180",
+  "kind": "tpl",
+  "file": "world.js",
+  "raw": "`🔁 ${p.n}(${NATIONS[p.nat].flag}) ${from} → ${dest.name}, 이적료 ${fmtMV(fee)}`",
+  "en": "`🔁 ${p.n}(${NATIONS[p.nat].flag}) ${from} → ${dest.name}, transfer fee ${fmtMV(fee)}`"
+ }
+]

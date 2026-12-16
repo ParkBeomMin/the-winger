@@ -1,0 +1,786 @@
+[
+ {
+  "id": "j1520",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"🇰🇷 대한민국 4강 진출!\"",
+  "en": null
+ },
+ {
+  "id": "j1521",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"🇰🇷 대한민국 조별리그 탈락\"",
+  "en": null
+ },
+ {
+  "id": "j1522",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`${year}시즌 월드컵 조별리그 결과`",
+  "en": null
+ },
+ {
+  "id": "j1523",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`${wcTable(0, true)}${wcTable(1, true)}<p class=\"small\">${T(\"조 1·2위가 4강에 올라가요 (초록 줄)\", \"Top 2 of each group go to the semis (green)\")}${krOut ? \" · \" + krOut : \"\"}</p>`",
+  "en": "`${wcTable(0, true)}${wcTable(1, true)}<p class=\"small\">${T(\"조 1·2위가 4강에 올라가요 (초록 줄)\", \"Top 2 of each group go to the semis (green)\")}${krOut ? \" · \" + krOut : \"\"}</p>`"
+ },
+ {
+  "id": "j1524",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"4강으로\"",
+  "en": null
+ },
+ {
+  "id": "j1525",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`4강 ${NATIONS[sf1.a].flag} ${sf1.hg}:${sf1.ag} ${NATIONS[sf1.b].flag}${sf1.pk}`",
+  "en": "`Semi-final ${NATIONS[sf1.a].flag} ${sf1.hg}:${sf1.ag} ${NATIONS[sf1.b].flag}${sf1.pk}`"
+ },
+ {
+  "id": "j1526",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`4강 ${NATIONS[sf2.a].flag} ${sf2.hg}:${sf2.ag} ${NATIONS[sf2.b].flag}${sf2.pk}`",
+  "en": "`Semi-final ${NATIONS[sf2.a].flag} ${sf2.hg}:${sf2.ag} ${NATIONS[sf2.b].flag}${sf2.pk}`"
+ },
+ {
+  "id": "j1527",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`결승 ${NATIONS[fin.a].flag} ${fin.hg}:${fin.ag} ${NATIONS[fin.b].flag}${fin.pk}`",
+  "en": "`Final ${NATIONS[fin.a].flag} ${fin.hg}:${fin.ag} ${NATIONS[fin.b].flag}${fin.pk}`"
+ },
+ {
+  "id": "j1528",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`🌍 월드컵 우승: ${NATIONS[champ].flag} ${NATIONS[champ].name}! 득점왕 ${boot ? boot.n + \" \" + scorer[topId] + \"골\" : \"-\"}`",
+  "en": "`🌍 World Cup winner: ${NATIONS[champ].flag} ${NATIONS[champ].name}! Golden Boot ${boot ? boot.n + \" \" + scorer[topId] + \" goals\" : \"-\"}`"
+ },
+ {
+  "id": "j1529",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"🏆 우승\"",
+  "en": "\"🏆 Champions\""
+ },
+ {
+  "id": "j1530",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"미출전\"",
+  "en": "\"Did not qualify\""
+ },
+ {
+  "id": "j1531",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`${year}시즌 ${krRes}`",
+  "en": "`Season ${year} ${krRes}`"
+ },
+ {
+  "id": "j1532",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`${year}시즌 월드컵`",
+  "en": "`Season ${year} World Cup`"
+ },
+ {
+  "id": "j1533",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`${year}시즌 🌍 월드컵 우승`",
+  "en": "`Season ${year} 🌍 World Cup winner`"
+ },
+ {
+  "id": "j1534",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`${year}시즌 🌍 월드컵 득점왕`",
+  "en": "`Season ${year} 🌍 World Cup Golden Boot`"
+ },
+ {
+  "id": "j1535",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`🌍 월드컵 대한민국 ${krRes}`",
+  "en": "`🌍 World Cup South Korea: ${krRes}`"
+ },
+ {
+  "id": "j1536",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`월드컵 우승: ${NATIONS[champ].flag} ${NATIONS[champ].name}`",
+  "en": "`World Cup winner: ${NATIONS[champ].flag} ${NATIONS[champ].name}`"
+ },
+ {
+  "id": "j1537",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`<p>🇰🇷 대한민국: <b>${krRes}</b>${boot ? ` · 👟 득점왕 ${esc(boot.n)} ${scorer[topId]}골` : \"\"}</p><div class=\"wc-log\">${log.map((l) => `<div>${l}</div>`).join(\"\")}</div>`",
+  "en": "`<p>🇰🇷 South Korea: <b>${krRes}</b>${boot ? ` · 👟 Golden Boot ${esc(boot.n)} ${scorer[topId]} goals` : \"\"}</p><div class=\"wc-log\">${log.map((l) => `<div>${l}</div>`).join(\"\")}</div>`"
+ },
+ {
+  "id": "j1538",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"이적 시장으로\"",
+  "en": "\"To the transfer window\""
+ },
+ {
+  "id": "j1539",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"나이가 들며 스피드와 체력이 떨어졌어요\"",
+  "en": "\"Age is catching up: your Speed and Stamina dropped\""
+ },
+ {
+  "id": "j1540",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`⬆️ ${P.club}, ${LEAGUES[P.league].name} 승격!`",
+  "en": "`⬆️ ${P.club} promoted to ${LEAGUES[P.league].name}!`"
+ },
+ {
+  "id": "j1541",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`⬇️ ${P.club}, ${LEAGUES[P.league].name}로 강등`",
+  "en": "`⬇️ ${P.club} relegated to ${LEAGUES[P.league].name}`"
+ },
+ {
+  "id": "j1542",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"1부 승격!\"",
+  "en": "\"Promoted!\""
+ },
+ {
+  "id": "j1543",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"2부 강등\"",
+  "en": "\"Relegated\""
+ },
+ {
+  "id": "j1544",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`<p><b>${esc(P.club)}</b>가 <b>${LEAGUES[P.league].flag} ${LEAGUES[P.league].name}</b>로 올라갔어요!<br/>더 강한 팀들과 붙어요. 명성 +8</p>`",
+  "en": "`<p><b>${esc(P.club)}</b> moved up to <b>${LEAGUES[P.league].flag} ${LEAGUES[P.league].name}</b>!<br/>Tougher opponents ahead. Fame +8</p>`"
+ },
+ {
+  "id": "j1545",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`<p><b>${esc(P.club)}</b>가 <b>${LEAGUES[P.league].flag} ${LEAGUES[P.league].name}</b>로 떨어졌어요.<br/>계약은 그대로예요. 이적 시장에서 다른 팀 제안을 받을 수 있어요.</p>`",
+  "en": "`<p><b>${esc(P.club)}</b> dropped to <b>${LEAGUES[P.league].flag} ${LEAGUES[P.league].name}</b>.<br/>Your contract stays the same. You can take offers from other clubs in the transfer window.</p>`"
+ },
+ {
+  "id": "j1546",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`🔁 라이벌 ${S.rival.name}, ${oldRv} → ${S.rival.club}`",
+  "en": "`🔁 Rival ${S.rival.name}, ${oldRv} → ${S.rival.club}`"
+ },
+ {
+  "id": "j1547",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"시즌이 끝나면 <b>이적 제안</b>이 와요. 제안마다 그 팀 순위, 같은 자리 경쟁자, 선발 가능성이 보여요.<br/>AI 선수들도 매 오프시즌 실제로 이적하고, 은퇴하고, 신인이 들어와요. 📰 뉴스에서 확인할 수 있어요.\"",
+  "en": "\"When the season ends, <b>transfer offers</b> arrive. Each offer shows the team's rank, your rivals for the spot, and your starting chance.<br/>AI players also really move, retire, and debut every offseason. Check 📰 News to follow it all.\""
+ },
+ {
+  "id": "j1548",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"💼 이적 시장\"",
+  "en": "\"💼 Transfer window\""
+ },
+ {
+  "id": "j1549",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`${decl.length ? \"⏳ \" + decl.join(\", \") + \"<br/>\" : \"\"}${free ? \"📝 <b>계약 만료!</b> 자유롭게 이적하거나 재계약할 수 있어요.<br/>\" : `✍️ 계약 ${ct.years}년 남음 · 이적하려면 구단 동의가 필요해요.<br/>`}현재 ${LEAGUES[P.league].flag} <b>${esc(P.club)}</b> (전력 ${Math.round(clubStr(P.league, P.club))}, 선발 가능성 ${Math.round(starterProb(P.club) * 100)}%) · 종합 ${OVR()} · 시장가치 ${fmtMV(marketValue(W.p.me))}<br/>${rvMoved ? `📰 라이벌 ${esc(S.rival.name)}, <b>${esc(S.rival.club)}</b>로 이적!` : `라이벌 ${esc(josa(S.rival.name, \"은/는\"))} ${esc(S.rival.club)}에 남아요.`}`",
+  "en": "`${decl.length ? \"⏳ \" + decl.join(\", \") + \"<br/>\" : \"\"}${free ? \"📝 <b>Contract expired!</b> You can move freely or renew.<br/>\" : `✍️ ${ct.years} yr(s) left on contract · Moving needs club approval.<br/>`}Now: ${LEAGUES[P.league].flag} <b>${esc(P.club)}</b> (Strength ${Math.round(clubStr(P.league, P.club))}, starting chance ${Math.round(starterProb(P.club) * 100)}%) · OVR ${OVR()} · Market value ${fmtMV(marketValue(W.p.me))}<br/>${rvMoved ? `📰 Rival ${esc(S.rival.name)} moves to <b>${esc(S.rival.club)}</b>!` : `Rival ${esc(josa(S.rival.name, \"은/는\"))} stays at ${esc(S.rival.club)}.`}`"
+ },
+ {
+  "id": "j1550",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`✍️ ${P.club}와 재계약 협상`",
+  "en": "`✍️ Renewal talks with ${P.club}`"
+ },
+ {
+  "id": "j1551",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`🤝 ${P.club}에 남는다 (계약 ${ct.years}년 남음)`",
+  "en": "`🤝 Stay at ${P.club} (${ct.years} yr(s) left)`"
+ },
+ {
+  "id": "j1552",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`⛔ ${P.club}가 ${choice.club} 이적을 거부했어요`",
+  "en": "`⛔ ${P.club} blocked your move to ${choice.club}`"
+ },
+ {
+  "id": "j1553",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"이적 불발\"",
+  "en": "\"Transfer blocked\""
+ },
+ {
+  "id": "j1554",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`<p><b>${esc(P.club)}</b>가 이적에 동의하지 않았어요.<br/>계약이 ${ct.years}년 남아 있어요.</p>`",
+  "en": "`<p><b>${esc(P.club)}</b> didn't approve the transfer.<br/>You still have ${ct.years} yr(s) on your contract.</p>`"
+ },
+ {
+  "id": "j1555",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "` (이적료 ${fmtMV(fee)})`",
+  "en": "` (Fee ${fmtMV(fee)})`"
+ },
+ {
+  "id": "j1556",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\" (자유 이적)\"",
+  "en": "\" (Free transfer)\""
+ },
+ {
+  "id": "j1557",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`💼 ${LEAGUES[choice.league].flag} ${choice.club}로 이적!${paid}`",
+  "en": "`💼 Moving to ${LEAGUES[choice.league].flag} ${choice.club}!${paid}`"
+ },
+ {
+  "id": "j1558",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`🔁 ${S.name}, ${from} → ${choice.club} 이적${paid}`",
+  "en": "`🔁 ${S.name}, ${from} → ${choice.club}${paid}`"
+ },
+ {
+  "id": "j1559",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "` · 이적료는 ${from} 구단 자금으로`",
+  "en": null
+ },
+ {
+  "id": "j1560",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`✍️ ${esc(choice.club)} 입단 협상`",
+  "en": "`✍️ Signing talks with ${esc(choice.club)}`"
+ },
+ {
+  "id": "j1561",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`✍️ ${esc(P.club)} 재계약 협상`",
+  "en": "`✍️ Renewal talks with ${esc(P.club)}`"
+ },
+ {
+  "id": "j1562",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`📰 라이벌 ${S.rival.name}, ${S.rival.club}로 이적`",
+  "en": "`📰 Rival ${S.rival.name} moves to ${S.rival.club}`"
+ },
+ {
+  "id": "j1563",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`<p class=\"small zone-lg\">${l.down != null ? `<i class=\"z-rel\"></i> 강등권 (${LEAGUES[l.down].name})` : `<i class=\"z-pro\"></i> 승격권 (${LEAGUES[l.up].name})`}</p>`",
+  "en": "`<p class=\"small zone-lg\">${l.down != null ? `<i class=\"z-rel\"></i> Relegation zone (${LEAGUES[l.down].name})` : `<i class=\"z-pro\"></i> Promotion zone (${LEAGUES[l.up].name})`}</p>`"
+ },
+ {
+  "id": "j1564",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`<div class=\"seg lg-div\"><button class=\"${cur.div === 1 ? \"on\" : \"\"}\" data-lg=\"${top.id}\">1부</button><button class=\"${cur.div === 2 ? \"on\" : \"\"}\" data-lg=\"${top.down}\">2부</button></div>`",
+  "en": "`<div class=\"seg lg-div\"><button class=\"${cur.div === 1 ? \"on\" : \"\"}\" data-lg=\"${top.id}\">Tier 1</button><button class=\"${cur.div === 2 ? \"on\" : \"\"}\" data-lg=\"${top.down}\">Tier 2</button></div>`"
+ },
+ {
+  "id": "j1565",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"순위\"",
+  "en": "\"Rank\""
+ },
+ {
+  "id": "j1566",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"득점\"",
+  "en": "\"Goals\""
+ },
+ {
+  "id": "j1567",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"패스%\"",
+  "en": "\"Pass%\""
+ },
+ {
+  "id": "j1568",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"대륙컵\"",
+  "en": "\"Continental Cup\""
+ },
+ {
+  "id": "j1569",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`<table class=\"tbl\"><tr><th>#</th><th>클럽</th><th>경기</th><th>승</th><th>무</th><th>패</th><th>득실</th><th>승점</th></tr>${sortedTable(lgId).map(([n, t], i) =>\n      `<tr class=\"${n === S.pro.club ? \"me\" : n === W.p.rv.c ? \"rv\" : \"\"} ${zoneCls(lgId, i)}\"><td>${i + 1}</td><td><a class=\"pl\" data-club=\"${esc(n)}\">${crestHTML(n, 14)} ${esc(n)}</a></td><td>${t.p}</td><td>${t.w}</td><td>${t.d}</td><td>${t.l}</td><td>${t.gf - t.ga}</td><td><b>${t.pts}</b></td></tr>`).join(\"\")}</table>`",
+  "en": "`<table class=\"tbl\"><tr><th>#</th><th>Club</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GD</th><th>Pts</th></tr>${sortedTable(lgId).map(([n, t], i) =>\n      `<tr class=\"${n === S.pro.club ? \"me\" : n === W.p.rv.c ? \"rv\" : \"\"} ${zoneCls(lgId, i)}\"><td>${i + 1}</td><td><a class=\"pl\" data-club=\"${esc(n)}\">${crestHTML(n, 14)} ${esc(n)}</a></td><td>${t.p}</td><td>${t.w}</td><td>${t.d}</td><td>${t.l}</td><td>${t.gf - t.ga}</td><td><b>${t.pts}</b></td></tr>`).join(\"\")}</table>`"
+ },
+ {
+  "id": "j1570",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`<div class=\"rep\"><div>${crestHTML(x.h, 16)} <b>${esc(x.h)}</b> <em>${x.hg}:${x.ag}</em> <b>${esc(x.a)}</b> ${crestHTML(x.a, 16)}</div><small>${x.g.map((g) => `${g[0]}' ${esc(g[2])}${g[3] ? ` (${esc(g[3])})` : \"\"}`).join(\" · \") || \"득점 없음\"}${x.mom ? ` · ⭐ ${esc(x.mom[0])} ${x.mom[1]}` : \"\"}${(x.rc || []).map((c) => ` · ${c[2] === \"inj\" ? \"🚑\" : \"🟥\"} ${esc(c[1])} ${c[0]}'`).join(\"\")}${x.ts ? `<br/>점유 ${x.ts[0]}:${100 - x.ts[0]} · 슈팅 ${x.ts[1]}(${x.ts[2]}):${x.ts[4]}(${x.ts[5]}) · xG ${x.ts[3]}:${x.ts[6]} · 패스 ${x.ts[7]}%:${x.ts[8]}%` : \"\"}</small></div>`",
+  "en": "`<div class=\"rep\"><div>${crestHTML(x.h, 16)} <b>${esc(x.h)}</b> <em>${x.hg}:${x.ag}</em> <b>${esc(x.a)}</b> ${crestHTML(x.a, 16)}</div><small>${x.g.map((g) => `${g[0]}' ${esc(g[2])}${g[3] ? ` (${esc(g[3])})` : \"\"}`).join(\" · \") || \"No goals\"}${x.mom ? ` · ⭐ ${esc(x.mom[0])} ${x.mom[1]}` : \"\"}${(x.rc || []).map((c) => ` · ${c[2] === \"inj\" ? \"🚑\" : \"🟥\"} ${esc(c[1])} ${c[0]}'`).join(\"\")}${x.ts ? `<br/>Poss ${x.ts[0]}:${100 - x.ts[0]} · Shots ${x.ts[1]}(${x.ts[2]}):${x.ts[4]}(${x.ts[5]}) · xG ${x.ts[3]}:${x.ts[6]} · Pass ${x.ts[7]}%:${x.ts[8]}%` : \"\"}</small></div>`"
+ },
+ {
+  "id": "j1571",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"<p>아직 경기가 없어요.</p>\"",
+  "en": "\"<p>No matches yet.</p>\""
+ },
+ {
+  "id": "j1572",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`<div class=\"ss-card\"><h4>${CUPS[k].emoji} ${CUPS[k].name}</h4><div class=\"small\">출전: ${c.teams.map(esc).join(\", \")}</div>${c.log.map((l) => `<div class=\"small\">${esc(l)}</div>`).join(\"\") || `<div class=\"small\">${CUPS[k].at[0]}라운드 뒤에 시작해요</div>`}${c.winner ? `<div>🏆 <b>${esc(c.winner)}</b></div>` : c.alive.length > 1 ? `<div class=\"small\">생존: ${c.alive.map(esc).join(\", \")}</div>` : \"\"}</div>`",
+  "en": "`<div class=\"ss-card\"><h4>${CUPS[k].emoji} ${CUPS[k].name}</h4><div class=\"small\">Teams: ${c.teams.map(esc).join(\", \")}</div>${c.log.map((l) => `<div class=\"small\">${esc(l)}</div>`).join(\"\") || `<div class=\"small\">Starts after Round ${CUPS[k].at[0]}</div>`}${c.winner ? `<div>🏆 <b>${esc(c.winner)}</b></div>` : c.alive.length > 1 ? `<div class=\"small\">Still in: ${c.alive.map(esc).join(\", \")}</div>` : \"\"}</div>`"
+ },
+ {
+  "id": "j1573",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`<table class=\"tbl\"><tr><th>#</th><th>선수</th><th>클럽</th><th>경기</th><th>⚽</th><th>🅰️</th>${extra ? `<th>${extra[0]}</th>` : \"\"}<th>평점</th></tr>${list.map((p, i) =>\n      `<tr class=\"${p.id === \"me\" ? \"me\" : p.id === \"rv\" ? \"rv\" : \"\"}\"><td>${i + 1}</td><td>${NATIONS[p.nat].flag}${pl(p)}${p.id === \"rv\" ? \"⚔️\" : \"\"}</td><td>${esc(shortName(p.c))}</td><td>${p.s.ap}</td><td>${p.s.g}</td><td>${p.s.a}</td>${extra ? `<td><b>${extra[1](p)}</b></td>` : \"\"}<td>${pAvg(p).toFixed(2)}</td></tr>`).join(\"\")}</table>`",
+  "en": "`<table class=\"tbl\"><tr><th>#</th><th>Player</th><th>Club</th><th>Apps</th><th>⚽</th><th>🅰️</th>${extra ? `<th>${extra[0]}</th>` : \"\"}<th>Rating</th></tr>${list.map((p, i) =>\n      `<tr class=\"${p.id === \"me\" ? \"me\" : p.id === \"rv\" ? \"rv\" : \"\"}\"><td>${i + 1}</td><td>${NATIONS[p.nat].flag}${pl(p)}${p.id === \"rv\" ? \"⚔️\" : \"\"}</td><td>${esc(shortName(p.c))}</td><td>${p.s.ap}</td><td>${p.s.g}</td><td>${p.s.a}</td>${extra ? `<td><b>${extra[1](p)}</b></td>` : \"\"}<td>${pAvg(p).toFixed(2)}</td></tr>`).join(\"\")}</table>`"
+ },
+ {
+  "id": "j1574",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"<p>아직 기록이 없어요.</p>\"",
+  "en": "\"<p>No records yet.</p>\""
+ },
+ {
+  "id": "j1575",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"🏆 세계 축구\"",
+  "en": "\"🏆 World Football\""
+ },
+ {
+  "id": "j1576",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`🩹 ${T(\"컨디션\", \"Condition\")} ${Math.round(cond)}`",
+  "en": "`🩹 ${T(\"컨디션\", \"Condition\")} ${Math.round(cond)}`"
+ },
+ {
+  "id": "j1577",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`<p class=\"small coach\">${coachLine(club)} · <span class=\"nw\">💰 ${T(\"구단 자금\", \"Club funds\")} ${fmtFund(clubFund(club))}</span></p>${formationHTML(club, xi)}${race ? `<p class=\"small\">${race.slots ? `${ROLE_KO[S.pos]} ${race.slots}자리` : `⚠️ ${race.form}엔 ${ROLE_KO[S.pos]} 자리가 없어요`} · 선발 가능성 <b>${Math.round(race.p * 100)}%</b>${race.kth ? ` · 넘어야 할 상대 <b>${esc(race.kth.n)} ${Math.round(pOvr(race.kth))}</b>` : \"\"}</p>` : `<p class=\"small\">${LEAGUES[W.c[club].l].flag} ${LEAGUES[W.c[club].l].name} ${rankOf(club)}위</p>`}\n      <div class=\"tbl-x\"><table class=\"tbl\"><tr><th>자리</th><th>선수</th><th>나이</th><th>능력</th><th>경기</th><th>⚽</th><th>🅰️</th><th>평점</th></tr>${ps.map((p) =>\n        `<tr class=\"${p.id === \"me\" ? \"me\" : p.id === \"rv\" ? \"rv\" : \"\"}\"><td>${ROLE_KO[p.r]}${xi.includes(p) ? (xi.roles[xi.indexOf(p)] !== p.r ? `→${ROLE_KO[xi.roles[xi.indexOf(p)]]}` : subOk(p) ? `<small>·${SUB_SHORT[p.sr]}</small>` : \"\") : \" <small>후보</small>\"}</td><td><small>${p.id === \"me\" ? S.look.number : p.id === \"rv\" ? S.rival.look.number : p.no || \"\"}</small> ${NATIONS[p.nat].flag}<a class=\"pl\" data-pid=\"${p.id}\">${esc(p.n)}</a>${p.inj > 0 ? \" 🚑\" : \"\"}</td><td>${ageOf(p)}</td><td><b>${Math.round(pOvr(p))}</b></td><td>${p.s.ap}</td><td>${p.s.g}</td><td>${p.s.a}</td><td>${p.s.ap ? pAvg(p).toFixed(1) : \"-\"}</td></tr>`).join(\"\")}</table></div>`",
+  "en": "`<p class=\"small coach\">${coachLine(club)} · <span class=\"nw\">💰 Club funds ${fmtFund(clubFund(club))}</span></p>${formationHTML(club, xi)}${race ? `<p class=\"small\">${race.slots ? `${race.slots} ${ROLE_KO[S.pos]} slot(s)` : `⚠️ No ${ROLE_KO[S.pos]} slot in ${race.form}`} · Starting chance <b>${Math.round(race.p * 100)}%</b>${race.kth ? ` · Player to beat <b>${esc(race.kth.n)} ${Math.round(pOvr(race.kth))}</b>` : \"\"}</p>` : `<p class=\"small\">${LEAGUES[W.c[club].l].flag} ${LEAGUES[W.c[club].l].name} #${rankOf(club)}</p>`}\n      <div class=\"tbl-x\"><table class=\"tbl\"><tr><th>Pos</th><th>Player</th><th>Age</th><th>OVR</th><th>Apps</th><th>⚽</th><th>🅰️</th><th>Rating</th></tr>${ps.map((p) =>\n        `<tr class=\"${p.id === \"me\" ? \"me\" : p.id === \"rv\" ? \"rv\" : \"\"}\"><td>${ROLE_KO[p.r]}${xi.includes(p) ? (xi.roles[xi.indexOf(p)] !== p.r ? `→${ROLE_KO[xi.roles[xi.indexOf(p)]]}` : subOk(p) ? `<small>·${SUB_SHORT[p.sr]}</small>` : \"\") : \" <small>Sub</small>\"}</td><td><small>${p.id === \"me\" ? S.look.number : p.id === \"rv\" ? S.rival.look.number : p.no || \"\"}</small> ${NATIONS[p.nat].flag}<a class=\"pl\" data-pid=\"${p.id}\">${esc(p.n)}</a>${p.inj > 0 ? \" 🚑\" : \"\"}</td><td>${ageOf(p)}</td><td><b>${Math.round(pOvr(p))}</b></td><td>${p.s.ap}</td><td>${p.s.g}</td><td>${p.s.a}</td><td>${p.s.ap ? pAvg(p).toFixed(1) : \"-\"}</td></tr>`).join(\"\")}</table></div>`"
+ },
+ {
+  "id": "j1578",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`<p class=\"small\">${ROLE_KO[p.r]} · ${ageOf(p)}세 · ${NATIONS[p.nat].name} · ${p.c ? `<a class=\"pl\" data-club=\"${esc(p.c)}\">${crestHTML(p.c, 14)} ${esc(p.c)}</a>` : \"무소속\"} · 종합 <b>${Math.round(pOvr(p))}</b> · 시장가치 <b>${fmtMV(marketValue(p))}</b>${p.inj > 0 ? ` · 🚑 부상 ${p.inj}경기` : \"\"}</p>\n      <div class=\"roll\">${STATS.map((s) => { const t5 = id === \"rv\" ? S.rival.talent[s.key] === 5 : (aiEnsure(p), aiTal(p, STAT_KEYS.indexOf(s.key)) === 5); return `<div><span>${s.emoji} ${s.name}</span><b class=\"${st[s.key] > 99 ? \"over\" : \"\"}\">${Math.round(st[s.key])}</b><i class=\"${t5 ? \"t5\" : \"\"}\">${id === \"rv\" ? talentStr(s.key, S.rival.talent[s.key], trOf(s.key, S.rival)) : aiTalentStr(p, s.key)}</i></div>`; }).join(\"\")}</div>\n      ${p.s.ap ? `<p class=\"label\">이번 시즌 ${roleName(p)} 핵심 기여</p>${contribHTML(p)}<p class=\"label\">이번 시즌 상세</p>${seasonStatHTML(p.s, p.r)}` : \"\"}\n      <table class=\"tbl\"><tr><th>시즌</th><th>클럽</th><th>경기</th><th>⚽</th><th>🅰️</th><th>패스%</th><th>키패스</th><th>평점</th></tr>${hist.slice().reverse().map((h) => `<tr><td>${h.y}${h.now ? \"*\" : \"\"}</td><td>${esc(shortName(h.c))}</td><td>${h.ap}</td><td>${h.g}</td><td>${h.a}</td><td>${h.now ? passPct(p.s) : h.pp ?? \"-\"}</td><td>${h.now ? p.s.kp || 0 : h.kp ?? \"-\"}</td><td>${h.r ? h.r.toFixed(2) : \"-\"}</td></tr>`).join(\"\")}</table>\n      <p class=\"small\">통산 ⚽ ${hist.reduce((s, h) => s + h.g, 0)} · 🅰️ ${hist.reduce((s, h) => s + h.a, 0)} (기록 보관 이후)</p>`",
+  "en": "`<p class=\"small\">${ROLE_KO[p.r]} · age ${ageOf(p)} · ${NATIONS[p.nat].name} · ${p.c ? `<a class=\"pl\" data-club=\"${esc(p.c)}\">${crestHTML(p.c, 14)} ${esc(p.c)}</a>` : \"Free agent\"} · OVR <b>${Math.round(pOvr(p))}</b> · Market value <b>${fmtMV(marketValue(p))}</b>${p.inj > 0 ? ` · 🚑 Injured ${p.inj} games` : \"\"}</p>\n      <div class=\"roll\">${STATS.map((s) => { const t5 = id === \"rv\" ? S.rival.talent[s.key] === 5 : (aiEnsure(p), aiTal(p, STAT_KEYS.indexOf(s.key)) === 5); return `<div><span>${s.emoji} ${s.name}</span><b class=\"${st[s.key] > 99 ? \"over\" : \"\"}\">${Math.round(st[s.key])}</b><i class=\"${t5 ? \"t5\" : \"\"}\">${id === \"rv\" ? talentStr(s.key, S.rival.talent[s.key], trOf(s.key, S.rival)) : aiTalentStr(p, s.key)}</i></div>`; }).join(\"\")}</div>\n      ${p.s.ap ? `<p class=\"label\">This season: key ${roleName(p)} contribution</p>${contribHTML(p)}<p class=\"label\">This season in detail</p>${seasonStatHTML(p.s, p.r)}` : \"\"}\n      <table class=\"tbl\"><tr><th>Season</th><th>Club</th><th>Apps</th><th>⚽</th><th>🅰️</th><th>Pass%</th><th>Key passes</th><th>Rating</th></tr>${hist.slice().reverse().map((h) => `<tr><td>${h.y}${h.now ? \"*\" : \"\"}</td><td>${esc(shortName(h.c))}</td><td>${h.ap}</td><td>${h.g}</td><td>${h.a}</td><td>${h.now ? passPct(p.s) : h.pp ?? \"-\"}</td><td>${h.now ? p.s.kp || 0 : h.kp ?? \"-\"}</td><td>${h.r ? h.r.toFixed(2) : \"-\"}</td></tr>`).join(\"\")}</table>\n      <p class=\"small\">Career ⚽ ${hist.reduce((s, h) => s + h.g, 0)} · 🅰️ ${hist.reduce((s, h) => s + h.a, 0)} (since records began)</p>`"
+ },
+ {
+  "id": "j1579",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"📰 축구 소식\"",
+  "en": "\"📰 Football News\""
+ },
+ {
+  "id": "j1580",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`<div class=\"news-list\">${(S.news || []).map((n) => `<div><small>${n.t}</small> ${esc(n.m)}</div>`).join(\"\") || \"<p>아직 소식이 없어요.</p>\"}</div>`",
+  "en": "`<div class=\"news-list\">${(S.news || []).map((n) => `<div><small>${n.t}</small> ${esc(n.m)}</div>`).join(\"\") || \"<p>No news yet.</p>\"}</div>`"
+ },
+ {
+  "id": "j1581",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"🌍 세계 명예의 전당에 등록됐어요!\"",
+  "en": "\"🌍 Inducted into the World Hall of Fame!\""
+ },
+ {
+  "id": "j1582",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`👶 2세로 이어하기 <small>${esc(S.name)}의 재능을 물려받아요</small>`",
+  "en": null
+ },
+ {
+  "id": "j1583",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`<div class=\"end-hero\">${S.title && typeof titleName === \"function\" ? `<p class=\"ttl-end\">${titleName(S.title)}</p>` : \"\"}<p>${esc(S.name)}, ${S.age}세. ${S.career.apps}경기의 여정을 마치고 축구화를 벗었어요.</p></div>\n    <canvas id=\"card\" width=\"540\" height=\"820\"></canvas>\n    <div class=\"end-rv\"><b>⚔️ 라이벌과의 결말</b><p>${rivalEnding()}</p>\n      <div>통산 나 ⚽${S.career.g} 🅰️${S.career.a} 🏅${S.career.ballon} · ${esc(rv.name)} ⚽${rv.career.g} 🅰️${rv.career.a} 🏅${rv.career.ballon}</div>\n      <div>맞대결 ${S.h2h.w}승 ${S.h2h.d}무 ${S.h2h.l}패 · ${cmp > 0 ? \"공격 포인트는 내가 앞섰어요\" : cmp < 0 ? \"공격 포인트는 라이벌이 앞섰어요\" : \"공격 포인트 동률\"}</div></div>\n    <div class=\"end-list\"><b>🏆 커리어</b>${S.career.awards.slice(-12).map((t) => `<div>${t}</div>`).join(\"\") || \"<div>-</div>\"}</div>`",
+  "en": "`<div class=\"end-hero\">${S.title && typeof titleName === \"function\" ? `<p class=\"ttl-end\">${titleName(S.title)}</p>` : \"\"}<p>${esc(S.name)}, age ${S.age}. After a ${S.career.apps}-game journey, it's time to hang up the boots.</p></div>\n    <canvas id=\"card\" width=\"540\" height=\"820\"></canvas>\n    <div class=\"end-rv\"><b>⚔️ How the rivalry ended</b><p>${rivalEnding()}</p>\n      <div>Career Me ⚽${S.career.g} 🅰️${S.career.a} 🏅${S.career.ballon} · ${esc(rv.name)} ⚽${rv.career.g} 🅰️${rv.career.a} 🏅${rv.career.ballon}</div>\n      <div>H2H ${S.h2h.w}W ${S.h2h.d}D ${S.h2h.l}L · ${cmp > 0 ? \"You led in goal contributions\" : cmp < 0 ? \"Your rival led in goal contributions\" : \"Goal contributions tied\"}</div></div>\n    <div class=\"end-list\"><b>🏆 Career</b>${S.career.awards.slice(-12).map((t) => `<div>${t}</div>`).join(\"\") || \"<div>-</div>\"}</div>`"
+ },
+ {
+  "id": "j1584",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`은퇴식 날, ${josa(n, \"이/가\")} 꽃다발을 들고 찾아왔어요. \"너 아니었으면 나도 여기까지 못 왔어.\" 둘은 오래도록 웃었어요.`",
+  "en": "`On retirement day, ${josa(n, \"이/가\")} showed up with flowers. \"I wouldn't have made it this far without you.\" The two laughed for a long time.`"
+ },
+ {
+  "id": "j1585",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`${josa(n, \"은/는\")} SNS에 짧게 남겼어요. \"최고의 경쟁자에게. 수고했다.\" 존중으로 끝난 라이벌이었어요.`",
+  "en": "`${josa(n, \"은/는\")} posted a short note online: \"To my greatest rival. Well played.\" A rivalry that ended in respect.`"
+ },
+ {
+  "id": "j1586",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`${josa(n, \"과/와\")}의 경쟁은 끝까지 팽팽했어요. 기자들은 둘을 한 시대의 두 얼굴로 기억해요.`",
+  "en": "`The rivalry with ${josa(n, \"과/와\")} stayed neck and neck to the end. Reporters remember the two as the twin faces of an era.`"
+ },
+ {
+  "id": "j1587",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`${josa(n, \"은/는\")} 은퇴 소식에 \"드디어 편해지겠네\"라고 답했어요. 끝까지 견제하던 사이였어요.`",
+  "en": "`${josa(n, \"은/는\")} replied to the retirement news: \"Finally, some peace.\" They kept each other in check to the very end.`"
+ },
+ {
+  "id": "j1588",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`${josa(n, \"과/와\")} 끝내 화해하지 못했어요. 하지만 팬들은 둘의 맞대결을 리그 최고의 더비로 기억해요.`",
+  "en": "`You never made peace with ${josa(n, \"과/와\")}. But fans remember your clashes as the league's greatest derby.`"
+ },
+ {
+  "id": "j1589",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`${e.apps}경기 · ⚽ ${e.g} · 🅰️ ${e.a} · 🏆 ${e.trophies} · 🏅 ${e.ballon}`",
+  "en": "`${e.apps} apps · ⚽ ${e.g} · 🅰️ ${e.a} · 🏆 ${e.trophies} · 🏅 ${e.ballon}`"
+ },
+ {
+  "id": "j1590",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`⚔️ vs ${e.rival}  ${e.h2h.w}승 ${e.h2h.d}무 ${e.h2h.l}패`",
+  "en": "`⚔️ vs ${e.rival}  ${e.h2h.w}W ${e.h2h.d}D ${e.h2h.l}L`"
+ },
+ {
+  "id": "j1591",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"더 윙어 2 : 라이벌\"",
+  "en": "\"The Winger 2: Rival\""
+ },
+ {
+  "id": "j1592",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`⚽ ${S.name} 커리어 종료! ${gradeOf(careerScore())} · ⚽${S.career.g} 🅰️${S.career.a} 🏅발롱도르 ${S.career.ballon}회\\n#더윙어2 ${location.href}`",
+  "en": "`⚽ ${S.name}'s career is over! ${gradeOf(careerScore())} · ⚽${S.career.g} 🅰️${S.career.a} 🏅Ballon d'Or x${S.career.ballon}\\n#TheWinger2 ${location.href}`"
+ },
+ {
+  "id": "j1593",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"카드를 저장하고 결과 문구를 복사했어요\"",
+  "en": "\"Card saved and result text copied\""
+ },
+ {
+  "id": "j1594",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"카드를 저장했어요\"",
+  "en": "\"Card saved\""
+ },
+ {
+  "id": "j1595",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`<div class=\"rv-modal\"><div id=\"rvm-av\"></div><div><b>${t.mood} ${t.name}</b><br/>${ORIGINS[rv.origin].flag} ${ORIGINS[rv.origin].name} · ${POS[rv.pos].name} · ${rv.age}세<br/>${rv.club ? `${LEAGUES[rv.league].flag} ${esc(rv.club)}` : ORIGINS[rv.origin].team}<br/>관계 ${relLabel(rv.rel)} (${rv.rel})</div></div>\n      <div class=\"cmp-head\"><span>나</span><span>능력치</span><span>라이벌</span></div>${rows}\n      <div class=\"cmp-row tot\"><b>${OVR()}</b><span>종합</span><b>${ROVR()}</b></div>\n      <p class=\"small\">맞대결 ${S.h2h.w}승 ${S.h2h.d}무 ${S.h2h.l}패${rv.career.g || rv.career.a ? ` · 라이벌 통산 ⚽${rv.career.g} 🅰️${rv.career.a}` : \"\"}${rv.career.ballon ? ` · 🏅${rv.career.ballon}` : \"\"}</p>\n      <p class=\"small\">💡 관계는 이벤트 선택으로 바뀌어요. 관계가 좋으면 함께 훈련하자는 제안이 오고, 은퇴식 결말도 달라져요.</p>`",
+  "en": "`<div class=\"rv-modal\"><div id=\"rvm-av\"></div><div><b>${t.mood} ${t.name}</b><br/>${ORIGINS[rv.origin].flag} ${ORIGINS[rv.origin].name} · ${POS[rv.pos].name} · age ${rv.age}<br/>${rv.club ? `${LEAGUES[rv.league].flag} ${esc(rv.club)}` : ORIGINS[rv.origin].team}<br/>Relationship ${relLabel(rv.rel)} (${rv.rel})</div></div>\n      <div class=\"cmp-head\"><span>Me</span><span>Stats</span><span>Rival</span></div>${rows}\n      <div class=\"cmp-row tot\"><b>${OVR()}</b><span>OVR</span><b>${ROVR()}</b></div>\n      <p class=\"small\">H2H ${S.h2h.w}W ${S.h2h.d}D ${S.h2h.l}L${rv.career.g || rv.career.a ? ` · Rival career ⚽${rv.career.g} 🅰️${rv.career.a}` : \"\"}${rv.career.ballon ? ` · 🏅${rv.career.ballon}` : \"\"}</p>\n      <p class=\"small\">💡 Event choices change your relationship. A good relationship brings offers to train together and changes the retirement ending.</p>`"
+ },
+ {
+  "id": "j1596",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`<p class=\"small\">유스 ${S.youth.apps}경기 ⚽${S.youth.g} 🅰️${S.youth.a} · 우승 ${S.youth.trophies}회 · 평균 ${avg(S.youth.ratings).toFixed(2)}</p>`",
+  "en": "`<p class=\"small\">Youth ${S.youth.apps} apps ⚽${S.youth.g} 🅰️${S.youth.a} · ${S.youth.trophies} titles · Avg ${avg(S.youth.ratings).toFixed(2)}</p>`"
+ },
+ {
+  "id": "j1597",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"📊 커리어\"",
+  "en": "\"📊 Career\""
+ },
+ {
+  "id": "j1598",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`${yRows}${rows ? `<table class=\"tbl\"><tr><th>시즌</th><th>클럽</th><th>순위</th><th>경기</th><th>⚽</th><th>🅰️</th>${isDef ? `<th>${T(\"태클\", \"Tkl\")}</th><th>${T(\"가로채기\", \"Int\")}</th><th>${S.pos === \"gk\" ? T(\"선방\", \"Saves\") : T(\"무실점\", \"CS\")}</th>` : `<th>패스%</th><th>키패스</th>`}<th>평점</th><th>발롱</th></tr>${rows}</table>` : \"<p>아직 프로 기록이 없어요.</p>\"}\n      ${S.phase === \"pro\" && W && W.p.me.s.ap ? `<p class=\"label\">이번 시즌 상세 (리그)</p>${seasonStatHTML(W.p.me.s)}` : \"\"}\n      <p class=\"label\">통산 기록 (지난 시즌까지)</p>\n      <div class=\"mystats\"><span><b>${c.apps}</b><small>경기</small></span><span><b>${c.g}</b><small>⚽ 골</small></span><span><b>${c.a}</b><small>🅰️ 도움</small></span><span><b>${c.mom}</b><small>⭐ MOM</small></span>${isDef ? `<span><b>${DT.tc}</b><small>${T(\"🛡️ 태클\", \"🛡️ Tackles\")}</small></span><span><b>${DT.ic}</b><small>${T(\"✂️ 가로채기\", \"✂️ Interceptions\")}</small></span><span><b>${S.pos === \"gk\" ? DT.sv : DT.cs}</b><small>${S.pos === \"gk\" ? T(\"🧤 선방\", \"🧤 Saves\") : T(\"🧱 무실점\", \"🧱 Clean sheets\")}</small></span>` : \"\"}<span><b>${c.caps || 0}</b><small>🇰🇷 A매치 · ${(c.ig || 0) + (c.wcG || 0)}골</small></span><span><b class=\"fm\">${fameGrade(S.fame).name}</b><small>명성</small></span></div>\n      ${c.wc && c.wc.length ? `<div class=\"car-wc\">${c.wc.map((w) => `<span>🌍 ${esc(w)}</span>`).join(\"\")}</div>` : \"\"}\n      ${c.awards.length ? `<p class=\"label\">우승과 수상</p><div class=\"aw-list\">${c.awards.map((a) => `<span>${a}</span>`).join(\"\")}</div>` : \"\"}\n      ${S.phase === \"pro\" ? `<div class=\"car-score\"><span>현재 커리어 점수${DF().mult !== 1 ? ` (난이도 ${DF().name} ×${DF().mult})` : \"\"}</span><b>${careerScore()}</b><em>${gradeOf(careerScore())}</em></div>` : \"\"}`",
+  "en": "`${yRows}${rows ? `<table class=\"tbl\"><tr><th>Season</th><th>Club</th><th>Rank</th><th>Apps</th><th>⚽</th><th>🅰️</th>${isDef ? `<th>${T(\"태클\", \"Tkl\")}</th><th>${T(\"가로채기\", \"Int\")}</th><th>${S.pos === \"gk\" ? T(\"선방\", \"Saves\") : T(\"무실점\", \"CS\")}</th>` : `<th>Pass%</th><th>Key passes</th>`}<th>Rating</th><th>Ballon</th></tr>${rows}</table>` : \"<p>No pro records yet.</p>\"}\n      ${S.phase === \"pro\" && W && W.p.me.s.ap ? `<p class=\"label\">This season in detail (League)</p>${seasonStatHTML(W.p.me.s)}` : \"\"}\n      <p class=\"label\">Career totals (up to last season)</p>\n      <div class=\"mystats\"><span><b>${c.apps}</b><small>Apps</small></span><span><b>${c.g}</b><small>⚽ Goals</small></span><span><b>${c.a}</b><small>🅰️ Assists</small></span><span><b>${c.mom}</b><small>⭐ MOM</small></span>${isDef ? `<span><b>${DT.tc}</b><small>${T(\"🛡️ 태클\", \"🛡️ Tackles\")}</small></span><span><b>${DT.ic}</b><small>${T(\"✂️ 가로채기\", \"✂️ Interceptions\")}</small></span><span><b>${S.pos === \"gk\" ? DT.sv : DT.cs}</b><small>${S.pos === \"gk\" ? T(\"🧤 선방\", \"🧤 Saves\") : T(\"🧱 무실점\", \"🧱 Clean sheets\")}</small></span>` : \"\"}<span><b>${c.caps || 0}</b><small>🇰🇷 Caps · ${(c.ig || 0) + (c.wcG || 0)} goals</small></span><span><b class=\"fm\">${fameGrade(S.fame).name}</b><small>Fame</small></span></div>\n      ${c.wc && c.wc.length ? `<div class=\"car-wc\">${c.wc.map((w) => `<span>🌍 ${esc(w)}</span>`).join(\"\")}</div>` : \"\"}\n      ${c.awards.length ? `<p class=\"label\">Trophies & awards</p><div class=\"aw-list\">${c.awards.map((a) => `<span>${a}</span>`).join(\"\")}</div>` : \"\"}\n      ${S.phase === \"pro\" ? `<div class=\"car-score\"><span>Current career score</span><b>${careerScore()}</b><em>${gradeOf(careerScore())}</em></div>` : \"\"}`"
+ },
+ {
+  "id": "j1599",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`재능 ★${star + 1}`",
+  "en": "`Talent ★${star + 1}`"
+ },
+ {
+  "id": "j1600",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"🧬 재능 개발 프로그램\"",
+  "en": null
+ },
+ {
+  "id": "j1601",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`${s.name} 초월`",
+  "en": null
+ },
+ {
+  "id": "j1602",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`<ul class=\"tip-list\"><li>${T(\"지금 재능\", \"Talent\")} <b>${talentStr(k)}</b>, ${T(\"능력치\", \"stat\")} <b>${Math.round(S.stats[k])}</b> / ${T(\"최대\", \"max\")} <b>${statCap(k)}</b></li>\n      ${tr < 3 ? `<li>${T(`🌌 초월 게이지 <b>${Math.round(tgOf(k))}%</b> · 다음 도전 성공 확률 <b>${transChance(k)}%</b>`, `🌌 Gauge <b>${Math.round(tgOf(k))}%</b> · next try <b>${transChance(k)}%</b>`)}</li>\n      <li>${T(`재능 ★5에서 최대치에 닿으면 훈련이 <b>초월 도전</b>이 돼요. 확률 = 기본 ${TR_BASE[tr]}% + 재능 ★ ${star}% + 게이지 × 0.1. 실패할 때마다 게이지가 차고, 꽉 차면 다음 도전은 <b>확정 성공</b>이에요(최대 ${TR_PITY[tr] + 1}번).`, `With talent ★5 at max, training becomes a <b>breakthrough try</b>. Chance = base ${TR_BASE[tr]}% + talent ★ ${star}% + gauge × 0.1. Each fail fills the gauge; when full the next try <b>always succeeds</b> (at most ${TR_PITY[tr] + 1} tries).`)}</li>\n      <li>${T(\"성공하면 초월 단계 +1, 최대치 +2, 능력치 +1~2. 피로는 보통 훈련의 절반이에요. MOM·해외 연수·재능 개발 프로그램도 게이지를 채워요.\", \"Success: +1 tier, max +2, stat +1~2. Half the usual fatigue. MOM, training camps and the talent program also fill the gauge.\")}</li>\n      <li>${T(`🔥 <b>모험 도전</b>을 고르면 성공 확률이 2배(지금 ${boldCh(transChance(k))}%)지만, 실패하면 능력치가 1 떨어져서 훈련으로 다시 최대치를 채워야 해요. 게이지는 똑같이 차요. 도전 방식은 훈련 버튼 위에서 바꿔요.`, `🔥 A <b>bold try</b> doubles the odds (now ${boldCh(transChance(k))}%), but a fail drops the stat by 1, so you must train it back to max first. The gauge still fills. Switch modes above the training buttons.`)}</li>`\n      : `<li>${T(\"🎯 초월 III 완성! 이제 이 능력치 훈련은 <b>감각 훈련</b>이에요. 다음 경기에서만 이 능력치가 +5로 계산돼요(피로 절반).\", \"🎯 Transcendence III complete! Training this stat is now <b>sharpness</b>: +5 to it for your next match only (half fatigue).\")}</li>`}\n      <li>${T(\"초월은 Ⅰ~Ⅲ까지, 단계마다 최대치가 2씩 올라 105까지 가고 나이 들어 떨어지는 폭도 줄어요. 라이벌과 세계의 모든 선수도 같은 확률 규칙이에요.\", \"Tiers I-III raise the max by 2 each (up to 105) and slow aging decline. Your rival and every player use the same odds.\")}</li></ul>`",
+  "en": "`<ul class=\"tip-list\"><li>${T(\"지금 재능\", \"Talent\")} <b>${talentStr(k)}</b>, ${T(\"능력치\", \"stat\")} <b>${Math.round(S.stats[k])}</b> / ${T(\"최대\", \"max\")} <b>${statCap(k)}</b></li>\n      ${tr < 3 ? `<li>${T(`🌌 초월 게이지 <b>${Math.round(tgOf(k))}%</b> · 다음 도전 성공 확률 <b>${transChance(k)}%</b>`, `🌌 Gauge <b>${Math.round(tgOf(k))}%</b> · next try <b>${transChance(k)}%</b>`)}</li>\n      <li>${T(`재능 ★5에서 최대치에 닿으면 훈련이 <b>초월 도전</b>이 돼요. 확률 = 기본 ${TR_BASE[tr]}% + 재능 ★ ${star}% + 게이지 × 0.1. 실패할 때마다 게이지가 차고, 꽉 차면 다음 도전은 <b>확정 성공</b>이에요(최대 ${TR_PITY[tr] + 1}번).`, `With talent ★5 at max, training becomes a <b>breakthrough try</b>. Chance = base ${TR_BASE[tr]}% + talent ★ ${star}% + gauge × 0.1. Each fail fills the gauge; when full the next try <b>always succeeds</b> (at most ${TR_PITY[tr] + 1} tries).`)}</li>\n      <li>${T(\"성공하면 초월 단계 +1, 최대치 +2, 능력치 +1~2. 피로는 보통 훈련의 절반이에요. MOM·해외 연수·재능 개발 프로그램도 게이지를 채워요.\", \"Success: +1 tier, max +2, stat +1~2. Half the usual fatigue. MOM, training camps and the talent program also fill the gauge.\")}</li>\n      <li>${T(`🔥 <b>모험 도전</b>을 고르면 성공 확률이 2배(지금 ${boldCh(transChance(k))}%)지만, 실패하면 능력치가 1 떨어져서 훈련으로 다시 최대치를 채워야 해요. 게이지는 똑같이 차요. 도전 방식은 훈련 버튼 위에서 바꿔요.`, `🔥 A <b>bold try</b> doubles the odds (now ${boldCh(transChance(k))}%), but a fail drops the stat by 1, so you must train it back to max first. The gauge still fills. Switch modes above the training buttons.`)}</li>`\n      : `<li>${T(\"🎯 초월 III 완성! 이제 이 능력치 훈련은 <b>감각 훈련</b>이에요. 다음 경기에서만 이 능력치가 +5로 계산돼요(피로 절반).\", \"🎯 Transcendence III complete! Training this stat is now <b>sharpness</b>: +5 to it for your next match only (half fatigue).\")}</li>`}\n      <li>${T(\"초월은 Ⅰ~Ⅲ까지, 단계마다 최대치가 2씩 올라 105까지 가고 나이 들어 떨어지는 폭도 줄어요. 라이벌과 세계의 모든 선수도 같은 확률 규칙이에요.\", \"Tiers I-III raise the max by 2 each (up to 105) and slow aging decline. Your rival and every player use the same odds.\")}</li></ul>`"
+ },
+ {
+  "id": "j1603",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`${s.name} 숙련도`",
+  "en": "`${s.name} mastery`"
+ },
+ {
+  "id": "j1604",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`<ul class=\"tip-list\"><li>지금 재능 <b>${talentStr(k)}</b>, 능력치 <b>${Math.round(S.stats[k])}</b> / 최대 <b>${statCap(k)}</b></li>\n      <li>숙련도 <b>${need ? `${have} / ${need}` : \"완성\"}</b>${need ? ` · 다 차면 <b>${next}</b>` : \"\"}</li>\n      <li>이 능력치를 훈련할수록 숙련도가 쌓여요. 재능 ★5에 최대치(99)면 훈련이 🌌 초월 도전으로 바뀌어요. ★5 전에 최대치면 숙련이 2배로 쌓이는 각성 훈련이에요. MOM, 해외 연수, 재능 개발 프로그램으로도 올라요.</li>\n      <li>재능 ★이 높을수록 훈련으로 오르는 폭이 커지고, 최대치에서 초월 성공 확률도 올라가요. 초월(Ⅰ~Ⅲ)은 단계마다 최대치를 2씩 올려 105까지 가요.</li></ul>`",
+  "en": "`<ul class=\"tip-list\"><li>Talent <b>${talentStr(k)}</b>, rating <b>${Math.round(S.stats[k])}</b> / max <b>${statCap(k)}</b></li>\n      <li>Mastery <b>${need ? `${have} / ${need}` : \"Complete\"}</b>${need ? ` · when full: <b>${next}</b>` : \"\"}</li>\n      <li>Training this stat builds mastery. With talent ★5 at max (99), training becomes a 🌌 breakthrough try; before ★5 it's awakening training with double mastery. MOM awards, overseas training and the talent program also add to it.</li>\n      <li>Higher talent ★ means bigger training gains and better breakthrough odds at max. Transcendence (I to III) raises the max by 2 each, up to 105.</li></ul>`"
+ },
+ {
+  "id": "j1605",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`🧹 같은 시즌이 두 번 기록된 것 ${removed}개를 정리했어요`",
+  "en": "`🧹 Cleaned up ${removed} season record(s) that were saved twice`"
+ },
+ {
+  "id": "j1606",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`<div class=\"help\">\n      <p><b>🏋️ 훈련과 컨디션</b><br/>훈련하면 능력치↑ 컨디션↓. 컨디션 50 아래면 효율이 떨어지고, 30 아래로 내려가는 훈련은 부상 위험이 있어요. 버튼에 위험도가 떠요.</p>\n      <p><b>👔 감독 신뢰 · ✍️ 계약</b><br/>경기 평점과 선택에 따라 감독 신뢰가 오르내리고, 선발 경쟁에 반영돼요. 감독이 바뀌거나 이적하면 다시 쌓아야 해요. 프로 계약은 기간·수당·바이아웃이 있고, 계약 중 이적은 구단이 동의해야 해요. 계약이 끝나면 재계약하거나 자유 이적할 수 있어요.</p>\n      <p><b>📡 방금 일어난 일</b><br/>해트트릭, 연패, 감독 교체, 결승 진출, 라이벌 부상, A매치 발탁처럼 실제 경기·세계에서 생긴 일이 다음 턴 이벤트로 이어져요.</p>\n      <p><b>🛍️ 상점 · ⭐ 명성 등급</b><br/>장비는 영구, 전담팀은 시즌마다 유지비, 소모품은 바로 써요. 기부는 명성을 올려요. 명성은 무명 → 유망주 → … → 축구 아이콘 등급으로 보여요. 등급이 높을수록 기대치도 높아서, 부진하거나 팀이 지면 명성이 깎여요. 리그 수준보다 높은 등급은 유지하기 더 어려워요.</p>\n      <p><b>🎉 피버 타임 · 📢 공지 · 🏛️ 세계 명예의 전당</b><br/>운영 이벤트 기간에는 화면 위에 피버 띠가 뜨고 훈련·숙련·명성·수당 보너스가 붙어요. 공지는 타이틀과 📢 버튼에서 봐요. 은퇴하면 커리어가 세계 명예의 전당 랭킹에 올라가요.</p>\n      <p><b>🏆 유스 대회</b><br/>8팀이 2개 조 풀리그를 치르고 조 1·2위가 4강, 결승으로 가요. 라이벌 팀과는 조별리그, 4강, 결승 어디서든 만날 수 있어요.</p>\n      <p><b>☁️ 저장</b><br/>매 경기 결과가 바로 저장되고, 자동 클라우드 백업이 돼요. ⚙️ → ☁️에서 8자리 이전 코드로 다른 기기에서 이어하거나 구글 계정에 연동할 수 있어요.</p>\n      <p><b>⭐ 재능 · 🧬 각성 · 🌌 초월</b><br/>별 하나에 훈련 성장 +15%(★1 0.85배 ~ ★5 1.45배). 능력치 바 아래 보라 줄이 숙련도예요. 훈련(🔥버프 훈련은 2배), MOM, 해외 연수, 재능 개발 프로그램으로 차고, 다 차면 별 +1. 재능 ★5에 능력치가 최대치(99)면 훈련이 🌌 초월 도전으로 바뀌어요: 확률로 초월 I~III(최대치 +2씩, 105까지), 실패할수록 하늘색 게이지가 차서 확률이 오르고 꽉 차면 확정 성공. 초월 III 뒤에는 🎯 감각 훈련(다음 경기만 +5). 라이벌과 세계의 모든 선수도 같은 규칙으로 별이 오르고 초월해요(선수 프로필에서 확인).</p>\n      <p><b>⚔️ 라이벌</b><br/>라이벌도 매달 자라요. 대회 결승, 리그 맞대결, 득점왕, 발롱도르에서 계속 부딪혀요. 이벤트 선택으로 관계가 바뀌고 결말이 달라져요.</p>\n      <p><b>🔥 승부처 미니게임</b><br/>경기 중 내 선수가 끼는 찬스가 오면 직접 해결해요. 포지션마다 자주 나오는 게 달라요.</p>\n      <ul>\n        <li><b>⚽ 슈팅</b> (공격수·윙어): 키퍼가 서 있는 반대쪽 코스를 9칸 중에 고르고, 파워 게이지를 초록에서 멈춰요. 너무 세면 크로스바를 넘기고, 약하면 막혀요.</li>\n        <li><b>🏃 1:1 돌파</b> (윙어·공격수): 수비수 무게중심이 한쪽으로 쏠린 순간(빨간 화살표) 반대쪽으로 치고 나가요.</li>\n        <li><b>🎯 침투 패스</b> (미드필더): 달려드는 동료 셋 중, 오프사이드 라인을 넘기 전에 마크 없는 동료를 탭해요.</li>\n        <li><b>🛡️ 태클</b> (수비수·미드필더): 상대가 공을 길게 친 순간(초록) 태클! 너무 빨리 뻗으면 파울로 경고를 받아요.</li>\n        <li><b>🥅 페널티킥 · 승부차기</b>: 팀에서 슈팅이 가장 좋으면 내가 키커예요. 컵·결승 무승부는 승부차기로 가요.</li>\n      </ul>\n      <p>능력치가 높을수록 판정 구간이 넓어지고 게이지가 느려져요. 🤖 자동을 켜면 AI 선수들과 똑같은 확률로 계산돼요.</p>\n      <p><b>🌍 축구 세계</b><br/>6개 나라(한국, 일본, 네덜란드, 포르투갈, 스페인, 잉글랜드)의 1부·2부 12개 리그, 120개 클럽 1,920명이 매 라운드 실제로 경기를 치러요. 시즌이 끝나면 1부 하위 2팀과 2부 상위 2팀이 자리를 바꿔요. 모든 경기는 같은 엔진이에요: 미드필드 싸움으로 찬스가 나고, 슈터·패서·수비수·키퍼의 실제 능력치로 결과가 정해져요. 선수들은 나이 들고, 성장하고, 이적하고, 은퇴해요.</p>\n      <p><b>📅 프로</b><br/>한 시즌 ${ROUNDS}라운드(홈·원정). 같은 자리 동료보다 잘해야 선발이에요. 리그 상위권이면 다음 시즌 대륙컵(챔피언스 컵·아시아 챔피언스 컵), 4시즌마다 월드컵. 31세부터 은퇴 가능, 36세 시즌이 마지막이에요.</p>\n      <p><b>🎚️ 난이도</b><br/>쉬움·보통·어려움에 따라 성장 속도, 부상, 라이벌의 독함, 이적 제안, 슈팅 미니게임 난이도가 달라져요.</p></div>`",
+  "en": "`<div class=\"help\">\n      <p><b>🏋️ Training & Condition</b><br/>Training raises stats and lowers Condition. Below 50 Condition, training gets less effective, and training that drops you under 30 risks injury. Buttons show the risk level.</p>\n      <p><b>👔 Coach trust · ✍️ Contract</b><br/>Coach trust goes up and down with your match ratings and choices, and it affects the fight for a starting spot. If the coach changes or you transfer, you build it up again. Pro contracts have a length, match fee and release clause, and a transfer during a contract needs the club's OK. When a contract ends, you can sign a renewal or leave on a free.</p>\n      <p><b>📡 Just happened</b><br/>Real things from matches and the world, like hat-tricks, losing streaks, coach changes, reaching a final, a rival's injury or an international call-up, turn into next turn's events.</p>\n      <p><b>🛍️ Shop · ⭐ Fame grades</b><br/>Gear is permanent, Staff has a cost each season, and Consumables are used right away. Giving raises Fame. Fame shows as grades from Unknown → Prospect → … → Football Icon. Higher grades come with higher expectations: poor games and defeats cost Fame, and a grade above your league's level is hard to keep.</p>\n      <p><b>🎉 Fever Time · 📢 Notices · 🏛️ World Hall of Fame</b><br/>During live events a Fever banner appears at the top, with bonuses to Training, Mastery, Fame and match fees. Read Notices from the title screen and the 📢 button. When you retire, your Career joins the World Hall of Fame ranking.</p>\n      <p><b>🏆 Youth tournament</b><br/>8 teams play a round robin in 2 groups, and the top 2 of each group go to the Semi-final, then the Final. You can meet your Rival's team in the Group stage, Semi-final or Final.</p>\n      <p><b>☁️ Saving</b><br/>Every match result is saved right away, with automatic cloud backup. In ⚙️ → ☁️ you can continue on another device with an 8-character transfer code, or link a Google account.</p>\n      <p><b>⭐ Talent · 🧬 Awakening · 🌌 Transcend</b><br/>Each star gives +15% training growth (★1 x0.85 to ★5 x1.45). The purple line under each stat bar is Mastery. It fills through Training (🔥 buffed training counts double), MOTM, overseas camps and talent programs, and when full you get +1 star. Once a ★5 stat hits its max (99), training becomes a 🌌 breakthrough try: a chance at Transcend I–III (max +2 each, up to 105). Each fail fills the sky-blue gauge and raises the odds; a full gauge guarantees success. After Transcend III it becomes 🎯 sharpness training (+5 for the next match only). Your Rival and every player in the world gain stars and Transcend by the same rules (check player profiles).</p>\n      <p><b>⚔️ Rival</b><br/>Your Rival grows every month too. You keep clashing in cup finals, league head-to-heads, the Golden Boot and the Ballon d'Or. Event choices change your relationship and the ending.</p>\n      <p><b>🔥 Key moment minigames</b><br/>When a chance involving you comes up in a match, you play it yourself. Each position gets different ones more often.</p>\n      <ul>\n        <li><b>⚽ Shot</b> (Forward · Winger): Pick a spot away from the keeper out of 9 zones, then stop the power gauge in the green. Too hard and it flies over the bar, too soft and it gets saved.</li>\n        <li><b>🏃 1v1 dribble</b> (Winger · Forward): When the defender leans one way (red arrow), burst past on the other side.</li>\n        <li><b>🎯 Through ball</b> (Midfielder): Of three teammates making runs, tap the unmarked one before they cross the offside line.</li>\n        <li><b>🛡️ Tackle</b> (Defender · Midfielder): Tackle when the opponent knocks the ball too far (green)! Go in too early and it's a foul and a Yellow card.</li>\n        <li><b>🥅 Penalty · Penalty shoot-out</b>: If you're the team's best shooter, you take it. Drawn cup games and Finals go to a Penalty shoot-out.</li>\n      </ul>\n      <p>Higher stats mean wider success zones and slower gauges. Turn on 🤖 Auto and it's calculated with the same odds as AI players.</p>\n      <p><b>🌍 Football world</b><br/>1,920 players at 120 clubs in 12 leagues (top and second tiers of Korea, Japan, Netherlands, Portugal, Spain and England) really play every round. At season end the bottom 2 of each top tier swap places with the top 2 of the second tier. Every match uses the same engine: midfield battles create chances, and the real stats of shooters, passers, defenders and keepers decide the outcome. Players age, grow, transfer and retire.</p>\n      <p><b>📅 Pro</b><br/>${ROUNDS} rounds a season (home & away). You start only if you beat teammates in your position. Finish high in the league to play next season's continental cup (Champions Cup · Asian Champions Cup), and there's a World Cup every 4 seasons. You can retire from age 31, and the season you turn 36 is your last.</p>\n      <p><b>🎚️ Difficulty</b><br/>Easy, Normal and Hard change growth speed, injuries, how tough your Rival is, transfer offers and shooting minigame difficulty.</p></div>`"
+ },
+ {
+  "id": "j1607",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`<div class=\"hd-head\"><div class=\"hav\" id=\"hd-av\"></div><div><b>${esc(e.name)}</b>${hofTtl(e) ? `<i class=\"ttl\">${esc(hofTtl(e))}</i>` : \"\"}<small>${POS[e.pos] ? POS[e.pos].name : \"\"}${ORIGINS[org] ? \" · \" + ORIGINS[org].flag + \" \" + ORIGINS[org].name : \"\"}${d && d.ag ? ` · ${N(d.ag)}세 은퇴` : \"\"}</small><span>${esc(gradeOf(hofAdj(e)))}</span></div><em>${rank ? rank + \"위<br/>\" : \"\"}${hofAdj(e)}점</em></div>`",
+  "en": "`<div class=\"hd-head\"><div class=\"hav\" id=\"hd-av\"></div><div><b>${esc(e.name)}</b>${hofTtl(e) ? `<i class=\"ttl\">${esc(hofTtl(e))}</i>` : \"\"}<small>${POS[e.pos] ? POS[e.pos].name : \"\"}${ORIGINS[org] ? \" · \" + ORIGINS[org].flag + \" \" + ORIGINS[org].name : \"\"}${d && d.ag ? ` · retired at ${N(d.ag)}` : \"\"}</small><span>${esc(gradeOf(hofAdj(e)))}</span></div><em>${rank ? \"#\" + rank + \"<br/>\" : \"\"}${hofAdj(e)} pts</em></div>`"
+ },
+ {
+  "id": "j1608",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"경기\"",
+  "en": "\"Apps\""
+ },
+ {
+  "id": "j1609",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"⚽ 골\"",
+  "en": "\"⚽ Goals\""
+ },
+ {
+  "id": "j1610",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"🅰️ 도움\"",
+  "en": "\"🅰️ Assists\""
+ },
+ {
+  "id": "j1611",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"최고 능력치\"",
+  "en": "\"Peak rating\""
+ },
+ {
+  "id": "j1612",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`A매치 · ${N(d.ig)}골`",
+  "en": "`Caps · ${N(d.ig)} goals`"
+ },
+ {
+  "id": "j1613",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"🛡️ 태클\"",
+  "en": null
+ },
+ {
+  "id": "j1614",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"✂️ 가로채기\"",
+  "en": null
+ },
+ {
+  "id": "j1615",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"🧤 선방\"",
+  "en": null
+ },
+ {
+  "id": "j1616",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`<p class=\"label\">시즌 기록</p><div class=\"hd-scroll\"><table class=\"tbl\"><tr><th>시즌</th><th>클럽</th><th>순위</th><th>경기</th>${isDef && dfT ? `<th>${T(\"태클\", \"Tkl\")}</th><th>${T(\"가로채기\", \"Int\")}</th><th>${e.pos === \"gk\" ? T(\"선방\", \"Sv\") : T(\"무실점\", \"CS\")}</th>` : \"<th>⚽</th><th>🅰️</th>\"}<th>평점</th><th>발롱</th></tr>${A(d.s).map((s) => { s = A(s); const lg = LEAGUES[N(s[2])]; return `<tr><td>${N(s[0])}</td><td>${lg ? lg.flag + \" \" : \"\"}${esc(shortName(String(s[1] || \"\")))}</td><td>${N(s[3]) || \"-\"}</td><td>${N(s[4])}</td>${isDef && dfT ? (s.length > 9 ? `<td>${N(s[9])}</td><td>${N(s[10])}</td><td>${N(e.pos === \"gk\" ? s[12] : s[11])}</td>` : \"<td>-</td><td>-</td><td>-</td>\") : `<td>${N(s[5])}</td><td>${N(s[6])}</td>`}<td>${s[7] ? (N(s[7]) / 100).toFixed(2) : \"-\"}</td><td>${N(s[8]) ? N(s[8]) + \"위\" : \"-\"}</td></tr>`; }).join(\"\")}</table></div>`",
+  "en": "`<p class=\"label\">Seasons</p><div class=\"hd-scroll\"><table class=\"tbl\"><tr><th>Season</th><th>Club</th><th>Pos</th><th>Apps</th>${isDef && dfT ? `<th>${T(\"태클\", \"Tkl\")}</th><th>${T(\"가로채기\", \"Int\")}</th><th>${e.pos === \"gk\" ? T(\"선방\", \"Sv\") : T(\"무실점\", \"CS\")}</th>` : \"<th>⚽</th><th>🅰️</th>\"}<th>Rating</th><th>Ballon</th></tr>${A(d.s).map((s) => { s = A(s); const lg = LEAGUES[N(s[2])]; return `<tr><td>${N(s[0])}</td><td>${lg ? lg.flag + \" \" : \"\"}${esc(shortName(String(s[1] || \"\")))}</td><td>${N(s[3]) || \"-\"}</td><td>${N(s[4])}</td>${isDef && dfT ? (s.length > 9 ? `<td>${N(s[9])}</td><td>${N(s[10])}</td><td>${N(e.pos === \"gk\" ? s[12] : s[11])}</td>` : \"<td>-</td><td>-</td><td>-</td>\") : `<td>${N(s[5])}</td><td>${N(s[6])}</td>`}<td>${s[7] ? (N(s[7]) / 100).toFixed(2) : \"-\"}</td><td>${N(s[8]) ? \"#\" + N(s[8]) : \"-\"}</td></tr>`; }).join(\"\")}</table></div>`"
+ },
+ {
+  "id": "j1617",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`<p class=\"small\">마지막 클럽: ${esc(e.club)}</p>`",
+  "en": "`<p class=\"small\">Last club: ${esc(e.club)}</p>`"
+ },
+ {
+  "id": "j1618",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`<p class=\"small\">${T(\"수비 기록(태클 · 가로채기 · 무실점)은 v2.4.2 이후 은퇴한 선수부터 보여요\", \"Defensive stats (tackles, interceptions, clean sheets) show for players retired after v2.4.2\")}</p>`",
+  "en": "`<p class=\"small\">${T(\"수비 기록(태클 · 가로채기 · 무실점)은 v2.4.2 이후 은퇴한 선수부터 보여요\", \"Defensive stats (tackles, interceptions, clean sheets) show for players retired after v2.4.2\")}</p>`"
+ },
+ {
+  "id": "j1619",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`<p class=\"label\">우승과 수상</p><div class=\"aw-list\">${[...tr.map((t) => \"🏆 \" + esc(t)), ...wc.map((t) => \"🌍 월드컵 \" + esc(t)), ...aw.map((t) => esc(t))].map((a) => `<span>${a}</span>`).join(\"\")}</div>`",
+  "en": "`<p class=\"label\">Trophies & awards</p><div class=\"aw-list\">${[...tr.map((t) => \"🏆 \" + esc(t)), ...wc.map((t) => \"🌍 World Cup \" + esc(t)), ...aw.map((t) => esc(t))].map((a) => `<span>${a}</span>`).join(\"\")}</div>`"
+ },
+ {
+  "id": "j1620",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`<p class=\"label\">⚔️ 라이벌 ${esc(e.rival)}</p><p class=\"small\">${h2h ? `맞대결 ${N(h2h[0])}승 ${N(h2h[1])}무 ${N(h2h[2])}패` : \"\"}${d && A(d.rvs).length === 3 ? ` · 라이벌 통산 ⚽${N(d.rvs[0])} 🅰️${N(d.rvs[1])} 🏅${N(d.rvs[2])}` : \"\"}</p>`",
+  "en": "`<p class=\"label\">⚔️ Rival ${esc(e.rival)}</p><p class=\"small\">${h2h ? `Head-to-head ${N(h2h[0])}W ${N(h2h[1])}D ${N(h2h[2])}L` : \"\"}${d && A(d.rvs).length === 3 ? ` · Rival career ⚽${N(d.rvs[0])} 🅰️${N(d.rvs[1])} 🏅${N(d.rvs[2])}` : \"\"}</p>`"
+ },
+ {
+  "id": "j1621",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`<p class=\"small\">유스 ${N(d.y[0])}경기 ⚽${N(d.y[1])} 🅰️${N(d.y[2])} · 우승 ${N(d.y[3])}회${d.fame ? \" · \" + esc(d.fame) : \"\"}</p>`",
+  "en": "`<p class=\"small\">Youth ${N(d.y[0])} apps ⚽${N(d.y[1])} 🅰️${N(d.y[2])} · ${N(d.y[3])} titles${d.fame ? \" · \" + esc(d.fame) : \"\"}</p>`"
+ },
+ {
+  "id": "j1622",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`<p class=\"small\">${esc(e.date)} 은퇴</p>`",
+  "en": "`<p class=\"small\">Retired ${esc(e.date)}</p>`"
+ },
+ {
+  "id": "j1623",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"🏛️ 명예의 전당\"",
+  "en": "\"🏛️ Hall of Fame\""
+ },
+ {
+  "id": "j1624",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`<button class=\"${tab === \"world\" ? \"on\" : \"\"}\" data-ht=\"world\">${T(\"🌍 세계 랭킹\", \"🌍 World\")}</button><button class=\"${tab === \"week\" ? \"on\" : \"\"}\" data-ht=\"week\">${T(\"📅 주간 랭킹\", \"📅 Weekly\")}</button><button class=\"${tab === \"mine\" ? \"on\" : \"\"}\" data-ht=\"mine\">${T(\"📱 내 기록\", \"📱 Mine\")}</button>`",
+  "en": "`<button class=\"${tab === \"world\" ? \"on\" : \"\"}\" data-ht=\"world\">${T(\"🌍 세계 랭킹\", \"🌍 World\")}</button><button class=\"${tab === \"week\" ? \"on\" : \"\"}\" data-ht=\"week\">${T(\"📅 주간 랭킹\", \"📅 Weekly\")}</button><button class=\"${tab === \"mine\" ? \"on\" : \"\"}\" data-ht=\"mine\">${T(\"📱 내 기록\", \"📱 Mine\")}</button>`"
+ },
+ {
+  "id": "j1625",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`<div class=\"hof-row\"><span>${i + 1}</span><div class=\"hav\" data-i=\"${i}\"></div><div><b>${esc(e.name)} ${hofTtl(e) ? `<i class=\"ttl\">${esc(hofTtl(e))}</i> ` : \"\"}<small>${POS[e.pos].short} · 최고 ${Math.round(e.peak)}${DIFF[e.diff] && e.diff !== \"normal\" ? ` · ${DIFF[e.diff].name}&nbsp;×${DIFF[e.diff].mult}` : \"\"}</small></b><span>${gradeOf(e.sc)}</span><small>⚽${e.g} 🅰️${e.a} 🏆${e.trophies} 🏅${e.ballon} · vs ${esc(e.rival)} ${e.h2h.w}-${e.h2h.d}-${e.h2h.l}</small></div><em>${e.sc}</em></div>`",
+  "en": "`<div class=\"hof-row\"><span>${i + 1}</span><div class=\"hav\" data-i=\"${i}\"></div><div><b>${esc(e.name)} ${hofTtl(e) ? `<i class=\"ttl\">${esc(hofTtl(e))}</i> ` : \"\"}<small>${POS[e.pos].short} · Peak ${Math.round(e.peak)}${DIFF[e.diff] && e.diff !== \"normal\" ? ` · ${DIFF[e.diff].name}&nbsp;×${DIFF[e.diff].mult}` : \"\"}</small></b><span>${gradeOf(e.sc)}</span><small>⚽${e.g} 🅰️${e.a} 🏆${e.trophies} 🏅${e.ballon} · vs ${esc(e.rival)} ${e.h2h.w}-${e.h2h.d}-${e.h2h.l}</small></div><em>${e.sc}</em></div>`"
+ },
+ {
+  "id": "j1626",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`<p class=\"hint\">아직 은퇴한 선수가 없어요.</p>`",
+  "en": "`<p class=\"hint\">No retired players yet.</p>`"
+ },
+ {
+  "id": "j1627",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"[무시한 외부 오류]\"",
+  "en": "\"[ignored external error]\""
+ },
+ {
+  "id": "j1628",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"⚠️ 오류가 났어요. 화면을 새로고침하면 이어서 할 수 있어요.<br/><small>\"",
+  "en": "\"⚠️ Something went wrong. Refresh to continue where you left off.<br/><small>\""
+ },
+ {
+  "id": "j1629",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"새로 시작할까요?\"",
+  "en": "\"Start a new game?\""
+ },
+ {
+  "id": "j1630",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`<p>진행 중인 <b>${esc(sv.name)}</b>의 기록이 사라져요.</p>`",
+  "en": "`<p>Your current progress with <b>${esc(sv.name)}</b> will be lost.</p>`"
+ },
+ {
+  "id": "j1631",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"새로 시작\"",
+  "en": "\"New game\""
+ }
+]

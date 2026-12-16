@@ -8,6 +8,8 @@
 ## 링크
 - 라이브(한국어): https://parkbeommin.github.io/the-winger/
 - 라이브(영어): https://parkbeommin.github.io/the-winger/en/
+- 라이브(중국어 간체): https://parkbeommin.github.io/the-winger/zh/
+- 라이브(일본어): https://parkbeommin.github.io/the-winger/ja/
 - 운영 페이지: https://parkbeommin.github.io/the-winger/admin.html (관리자 구글 계정 로그인 필요)
 - 레포(public, GitHub Pages가 main 루트를 그대로 띄움): https://github.com/ParkBeomMin/the-winger
 - 이 레포가 원본이자 배포 레포다. 루트의 웹 파일이 곧 라이브 사이트이고, 여기에 도구(`tools/`), 그림 원본(`art-src/`), 문서(`docs/`)를 같이 둔다.
@@ -23,6 +25,8 @@
 |-|-|
 | 루트의 `*.html`, `*.js`, `sw.js`, `manifest.webmanifest` | 배포되는 게임 전체 (Pages 루트) |
 | `en/` | 영어판. `tools/i18n/build_en.js`가 만든 결과물 + `en-patch.js`. 손으로 고치지 않는다 |
+| `zh/` | 중국어(간체)판. 빌더 없이 손으로 맞춘다 (루트를 고치면 zh/*.js에 같은 수정) |
+| `ja/` | 일본어판. `node tools/i18n/build_ja.js .`가 만든 결과물(번역 맵 `tools/i18n/ja/map_ja_*.json`, 가이드 `tools/i18n/GUIDE_JA.md`). 손으로 고치지 않는다 |
 | `assets/` | 배포용 그림(webp/png), `crests/` 구단 엠블럼, `faces/` 초상화 |
 | `art-src/` | 그림 원본(배포 전 큰 파일): `raw`, `raw_alt`, `crests_raw`, `crests_raw_alt`, `faces_raw` |
 | `tools/i18n/` | 영어판 추출·번역·빌드 도구와 번역 맵(`map_js.json`, `map_html.json`, `manual*.json`) |
@@ -64,7 +68,8 @@ python3 -m http.server 8767   # 레포 루트에서
 ## 버전 올리는 법
 1. `index.html`의 스크립트 쿼리 `?v=X.Y.Z`를 모두 새 번호로 바꾼다 (캐시 무효화의 실제 기준). v2.7.8부터 `data.js`의 `VERSION`은 이 `?v=` 값을 읽어서 표시한다.
 2. 영어판을 다시 빌드한다: `node tools/i18n/build_en.js .` (인자는 레포 루트). `en/`의 `?v=`도 같이 바뀌는지 확인. 주의: v2.7.8에서 `VERSION` 정의가 바뀐 뒤 이 레포의 `build_en.js`는 그 줄을 못 찾아 실패할 수 있다 (`docs/OPEN_ISSUES.md`).
-3. `docs/CHANGELOG.md`에 한 줄 추가.
+3. 일본어판도 다시 빌드한다: `node tools/i18n/build_ja.js .`. `missing`에 새 한국어 문자열이 나오면 `node tools/i18n/ja_extract.js`로 items.json을 다시 뽑고, 빠진 것만 GUIDE_JA.md대로 번역해 `tools/i18n/ja/out_N.json`으로 넣은 뒤 `node tools/i18n/ja/merge.js` → 다시 빌드.
+4. `docs/CHANGELOG.md`에 한 줄 추가.
 
 ## 반드시 지킬 규칙
 - **질문에는 답과 제안 먼저.** 사용자가 "되어 있지?", "~하면 어때?"처럼 물으면 바로 고쳐서 배포하지 않는다. 답하고 제안한 뒤, 분명한 승인("응", "ㄱㄱ")이 오면 만든다. 짧은 승인이 여러 항목을 묶어 승인하는 경우가 많으니, 숫자나 밸런스 값은 배포 전에 다시 확인한다.

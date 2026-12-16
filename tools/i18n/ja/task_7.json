@@ -1,0 +1,2389 @@
+[
+ {
+  "id": "j1632",
+  "kind": "tpl",
+  "file": "cloud.js",
+  "raw": "`${esc(o.name)} · ${o.phase === \"pro\" && o.pro ? `${n(o.pro.season)}시즌 ${esc(o.pro.club)}` : o.phase === \"retired\" ? \"은퇴\" : `유스 ${n(o.year)}년차`} · ${n(o.age)}세 · ${fameGrade(n(o.fame)).name}`",
+  "en": "`${esc(o.name)} · ${o.phase === \"pro\" && o.pro ? `Season ${n(o.pro.season)} ${esc(o.pro.club)}` : o.phase === \"retired\" ? \"Retired\" : `Youth year ${n(o.year)}`} · age ${n(o.age)} · ${fameGrade(n(o.fame)).name}`"
+ },
+ {
+  "id": "j1633",
+  "kind": "str",
+  "file": "cloud.js",
+  "raw": "\"코드를 찾을 수 없어요\"",
+  "en": "\"Code not found\""
+ },
+ {
+  "id": "j1634",
+  "kind": "str",
+  "file": "cloud.js",
+  "raw": "\"연결에 실패했어요\"",
+  "en": "\"Connection failed\""
+ },
+ {
+  "id": "j1635",
+  "kind": "str",
+  "file": "cloud.js",
+  "raw": "\"기간이 지난 코드예요 (24시간)\"",
+  "en": "\"This code has expired (24 hours)\""
+ },
+ {
+  "id": "j1636",
+  "kind": "str",
+  "file": "cloud.js",
+  "raw": "\"코드 데이터가 올바르지 않아요\"",
+  "en": "\"The code data is invalid\""
+ },
+ {
+  "id": "j1637",
+  "kind": "str",
+  "file": "cloud.js",
+  "raw": "\"로그인 모듈을 불러오지 못했어요\"",
+  "en": "\"Couldn't load the login module\""
+ },
+ {
+  "id": "j1638",
+  "kind": "str",
+  "file": "cloud.js",
+  "raw": "\"팝업이 막혔어요. 팝업을 허용해 주세요\"",
+  "en": "\"Popup blocked. Please allow popups\""
+ },
+ {
+  "id": "j1639",
+  "kind": "str",
+  "file": "cloud.js",
+  "raw": "\"로그인을 취소했어요\"",
+  "en": "\"Login cancelled\""
+ },
+ {
+  "id": "j1640",
+  "kind": "str",
+  "file": "cloud.js",
+  "raw": "\"클라우드 연결에 실패했어요\"",
+  "en": "\"Cloud connection failed\""
+ },
+ {
+  "id": "j1641",
+  "kind": "str",
+  "file": "cloud.js",
+  "raw": "\"☁️ 구글 계정에 저장했어요\"",
+  "en": "\"☁️ Saved to your Google account\""
+ },
+ {
+  "id": "j1642",
+  "kind": "str",
+  "file": "cloud.js",
+  "raw": "\"저장에 실패했어요\"",
+  "en": "\"Save failed\""
+ },
+ {
+  "id": "j1643",
+  "kind": "str",
+  "file": "cloud.js",
+  "raw": "\"어느 진행으로 할까요?\"",
+  "en": "\"Which progress do you want?\""
+ },
+ {
+  "id": "j1644",
+  "kind": "tpl",
+  "file": "cloud.js",
+  "raw": "`<p>이 구글 계정에 이미 저장된 진행이 있어요.</p><div class=\"ss-card\"><b>☁️ 클라우드</b> <small>${new Date(c.ts).toLocaleString(\"ko-KR\")}</small><br/>${saveSummary(o)}</div><div class=\"ss-card\"><b>📱 이 기기</b><br/>${S && S.name ? saveSummary(S) : \"진행 없음\"}</div>`",
+  "en": "`<p>This Google account already has saved progress.</p><div class=\"ss-card\"><b>☁️ Cloud</b> <small>${new Date(c.ts).toLocaleString(\"ko-KR\")}</small><br/>${saveSummary(o)}</div><div class=\"ss-card\"><b>📱 This device</b><br/>${S && S.name ? saveSummary(S) : \"No progress\"}</div>`"
+ },
+ {
+  "id": "j1645",
+  "kind": "str",
+  "file": "cloud.js",
+  "raw": "\"☁️ 클라우드 불러오기\"",
+  "en": "\"☁️ Load from cloud\""
+ },
+ {
+  "id": "j1646",
+  "kind": "str",
+  "file": "cloud.js",
+  "raw": "\"📱 이 기기로 덮어쓰기\"",
+  "en": "\"📱 Overwrite with this device\""
+ },
+ {
+  "id": "j1647",
+  "kind": "str",
+  "file": "cloud.js",
+  "raw": "\"이 기기 진행으로 저장했어요\"",
+  "en": "\"Saved this device's progress\""
+ },
+ {
+  "id": "j1648",
+  "kind": "str",
+  "file": "cloud.js",
+  "raw": "\"저장 실패\"",
+  "en": "\"Save failed\""
+ },
+ {
+  "id": "j1649",
+  "kind": "str",
+  "file": "cloud.js",
+  "raw": "\"연동을 해제했어요. 이 기기 진행은 그대로 남아요\"",
+  "en": "\"Unlinked. Progress on this device stays as is\""
+ },
+ {
+  "id": "j1650",
+  "kind": "str",
+  "file": "cloud.js",
+  "raw": "\"저장 · 기기 이전\"",
+  "en": "\"Save · Device transfer\""
+ },
+ {
+  "id": "j1651",
+  "kind": "tpl",
+  "file": "cloud.js",
+  "raw": "`<p>진행은 매 턴 이 기기에 저장되고, <b>자동 클라우드 백업</b>이 켜져 있으면 서버에도 올라가요.</p>\n      <div class=\"ss-card\"><b>상태</b><br/>${isLinked() ? `🔗 구글 연동됨 (${esc(st.email || \"\")})` : st.uid ? \"👤 익명 백업 사용 중 (이 브라우저에 묶여 있어요)\" : \"아직 백업한 적 없어요\"}<br/><small>${last ? `마지막 백업 ${new Date(+last).toLocaleString(\"ko-KR\")}` : \"\"}</small></div>\n      <p class=\"small\">· <b>이전 코드</b>: 다른 기기에서 8자리 코드를 넣으면 지금 진행이 그대로 옮겨져요 (24시간, 1회용).<br/>· <b>구글 연동</b>: 어느 기기에서든 같은 구글 계정으로 이어서 해요.</p>`",
+  "en": "`<p>Progress is saved on this device every turn, and also uploaded to the server when <b>auto cloud backup</b> is on.</p>\n      <div class=\"ss-card\"><b>Status</b><br/>${isLinked() ? `🔗 Google linked (${esc(st.email || \"\")})` : st.uid ? \"👤 Using anonymous backup (tied to this browser)\" : \"No backup yet\"}<br/><small>${last ? `Last backup ${new Date(+last).toLocaleString(\"ko-KR\")}` : \"\"}</small></div>\n      <p class=\"small\">· <b>Transfer code</b>: Enter the 8-character code on another device to move your current progress there (24 hours, one use).<br/>· <b>Google link</b>: Continue on any device with the same Google account.</p>`"
+ },
+ {
+  "id": "j1652",
+  "kind": "str",
+  "file": "cloud.js",
+  "raw": "\"📤 이전 코드 만들기\"",
+  "en": "\"📤 Create transfer code\""
+ },
+ {
+  "id": "j1653",
+  "kind": "str",
+  "file": "cloud.js",
+  "raw": "\"📥 이전 코드 입력\"",
+  "en": "\"📥 Enter transfer code\""
+ },
+ {
+  "id": "j1654",
+  "kind": "str",
+  "file": "cloud.js",
+  "raw": "\"🔓 구글 연동 해제\"",
+  "en": "\"🔓 Unlink Google\""
+ },
+ {
+  "id": "j1655",
+  "kind": "str",
+  "file": "cloud.js",
+  "raw": "\"🔗 구글 계정 연동\"",
+  "en": "\"🔗 Link Google account\""
+ },
+ {
+  "id": "j1656",
+  "kind": "tpl",
+  "file": "cloud.js",
+  "raw": "`☁️ 자동 백업 ${cloudOn() ? \"끄기\" : \"켜기\"}`",
+  "en": "`☁️ ${cloudOn() ? \"Turn off\" : \"Turn on\"} auto backup`"
+ },
+ {
+  "id": "j1657",
+  "kind": "str",
+  "file": "cloud.js",
+  "raw": "\"옮길 진행이 없어요\"",
+  "en": "\"No progress to move\""
+ },
+ {
+  "id": "j1658",
+  "kind": "str",
+  "file": "cloud.js",
+  "raw": "\"코드를 만드는 중…\"",
+  "en": "\"Creating code…\""
+ },
+ {
+  "id": "j1659",
+  "kind": "str",
+  "file": "cloud.js",
+  "raw": "\"코드를 만들지 못했어요. 잠시 뒤에 다시 해 주세요\"",
+  "en": "\"Couldn't create a code. Please try again in a moment\""
+ },
+ {
+  "id": "j1660",
+  "kind": "str",
+  "file": "cloud.js",
+  "raw": "\"이전 코드\"",
+  "en": "\"Transfer code\""
+ },
+ {
+  "id": "j1661",
+  "kind": "tpl",
+  "file": "cloud.js",
+  "raw": "`<p class=\"xfer-code\">${trFmt(code)}</p><p class=\"small\">다른 기기에서 <b>⚙️ → ☁️ 저장 · 기기 이전 → 📥 이전 코드 입력</b>에 넣어 주세요.<br/>24시간 동안 한 번만 쓸 수 있어요.</p>`",
+  "en": "`<p class=\"xfer-code\">${trFmt(code)}</p><p class=\"small\">On the other device, enter it in <b>⚙️ → ☁️ Save · Device transfer → 📥 Enter transfer code</b>.<br/>It can be used once within 24 hours.</p>`"
+ },
+ {
+  "id": "j1662",
+  "kind": "str",
+  "file": "cloud.js",
+  "raw": "\"코드 복사\"",
+  "en": "\"Copy code\""
+ },
+ {
+  "id": "j1663",
+  "kind": "str",
+  "file": "cloud.js",
+  "raw": "\"복사했어요\"",
+  "en": "\"Copied\""
+ },
+ {
+  "id": "j1664",
+  "kind": "str",
+  "file": "cloud.js",
+  "raw": "\"8자리 이전 코드를 입력해 주세요 (예: ABCD-2345)\"",
+  "en": "\"Enter the 8-character transfer code (e.g. ABCD-2345)\""
+ },
+ {
+  "id": "j1665",
+  "kind": "str",
+  "file": "cloud.js",
+  "raw": "\"8자리 코드를 확인해 주세요\"",
+  "en": "\"Please check the 8-character code\""
+ },
+ {
+  "id": "j1666",
+  "kind": "str",
+  "file": "cloud.js",
+  "raw": "\"이 진행으로 바꿀까요?\"",
+  "en": "\"Switch to this progress?\""
+ },
+ {
+  "id": "j1667",
+  "kind": "tpl",
+  "file": "cloud.js",
+  "raw": "`<div class=\"ss-card\"><b>받을 진행</b><br/>${saveSummary(o)}</div><div class=\"ss-card\"><b>지금 이 기기</b><br/>${S && S.name ? saveSummary(S) : \"진행 없음\"}</div><p class=\"small\">이 기기 진행은 받은 진행으로 바뀌어요.</p>`",
+  "en": "`<div class=\"ss-card\"><b>Incoming progress</b><br/>${saveSummary(o)}</div><div class=\"ss-card\"><b>This device now</b><br/>${S && S.name ? saveSummary(S) : \"No progress\"}</div><p class=\"small\">This device's progress will be replaced with the incoming one.</p>`"
+ },
+ {
+  "id": "j1668",
+  "kind": "str",
+  "file": "cloud.js",
+  "raw": "\"바꾸기\"",
+  "en": "\"Switch\""
+ },
+ {
+  "id": "j1669",
+  "kind": "tpl",
+  "file": "cloud.js",
+  "raw": "`자동 백업 ${cloudOn() ? \"켬\" : \"끔\"}`",
+  "en": "`Auto backup ${cloudOn() ? \"on\" : \"off\"}`"
+ },
+ {
+  "id": "j1670",
+  "kind": "str",
+  "file": "online.js",
+  "raw": "\"훈련 상승폭\"",
+  "en": "\"Training gains\""
+ },
+ {
+  "id": "j1671",
+  "kind": "str",
+  "file": "online.js",
+  "raw": "\"숙련도\"",
+  "en": "\"Mastery\""
+ },
+ {
+  "id": "j1672",
+  "kind": "str",
+  "file": "online.js",
+  "raw": "\"명성 획득\"",
+  "en": "\"Fame gain\""
+ },
+ {
+  "id": "j1673",
+  "kind": "str",
+  "file": "online.js",
+  "raw": "\"수당·상금\"",
+  "en": "\"Fees · Prizes\""
+ },
+ {
+  "id": "j1674",
+  "kind": "str",
+  "file": "online.js",
+  "raw": "\"경기 평점\"",
+  "en": "\"Match rating\""
+ },
+ {
+  "id": "j1675",
+  "kind": "str",
+  "file": "online.js",
+  "raw": "\"피버 타임\"",
+  "en": "\"Fever Time\""
+ },
+ {
+  "id": "j1676",
+  "kind": "tpl",
+  "file": "online.js",
+  "raw": "`${d}일 ${h}시간 남음`",
+  "en": "`${d}d ${h}h left`"
+ },
+ {
+  "id": "j1677",
+  "kind": "tpl",
+  "file": "online.js",
+  "raw": "`${h}시간 ${m}분 남음`",
+  "en": "`${h}h ${m}m left`"
+ },
+ {
+  "id": "j1678",
+  "kind": "tpl",
+  "file": "online.js",
+  "raw": "`${m}분 남음`",
+  "en": "`${m}m left`"
+ },
+ {
+  "id": "j1679",
+  "kind": "str",
+  "file": "online.js",
+  "raw": "\"곧 끝나요\"",
+  "en": "\"Ending soon\""
+ },
+ {
+  "id": "j1680",
+  "kind": "tpl",
+  "file": "online.js",
+  "raw": "`<span>${esc(e.emoji)}</span><b>${esc(e.title)}${e.more ? ` 외 ${e.more}개` : \"\"}</b><em>${feverEffText(e)}</em><small>${leftText(e.to)}</small>`",
+  "en": "`<span>${esc(e.emoji)}</span><b>${esc(e.title)}${e.more ? ` +${e.more} more` : \"\"}</b><em>${feverEffText(e)}</em><small>${leftText(e.to)}</small>`"
+ },
+ {
+  "id": "j1681",
+  "kind": "tpl",
+  "file": "online.js",
+  "raw": "`${e.note ? `<p>${esc(e.note)}</p>` : \"\"}<p class=\"fv-big\">${feverEffText(e)}</p><p class=\"small\">${leftText(e.to)} · ${new Date(e.to).toLocaleString(\"ko-KR\")}까지</p>`",
+  "en": "`${e.note ? `<p>${esc(e.note)}</p>` : \"\"}<p class=\"fv-big\">${feverEffText(e)}</p><p class=\"small\">${leftText(e.to)} · until ${new Date(e.to).toLocaleString(\"ko-KR\")}</p>`"
+ },
+ {
+  "id": "j1682",
+  "kind": "str",
+  "file": "online.js",
+  "raw": "\"좋아요!\"",
+  "en": "\"Nice!\""
+ },
+ {
+  "id": "j1683",
+  "kind": "str",
+  "file": "online.js",
+  "raw": "\"<p>아직 공지가 없어요.</p>\"",
+  "en": "\"<p>No notices yet.</p>\""
+ },
+ {
+  "id": "j1684",
+  "kind": "str",
+  "file": "online.js",
+  "raw": "\"재능 주간\"",
+  "en": "\"재능 주간\""
+ },
+ {
+  "id": "j1685",
+  "kind": "str",
+  "file": "online.js",
+  "raw": "\"스피드 주간\"",
+  "en": "\"스피드 주간\""
+ },
+ {
+  "id": "j1686",
+  "kind": "str",
+  "file": "online.js",
+  "raw": "\"재벌 주간\"",
+  "en": "\"재벌 주간\""
+ },
+ {
+  "id": "j1687",
+  "kind": "str",
+  "file": "online.js",
+  "raw": "\"장비 주간\"",
+  "en": "\"장비 주간\""
+ },
+ {
+  "id": "j1688",
+  "kind": "str",
+  "file": "online.js",
+  "raw": "\"스타 주간\"",
+  "en": "\"스타 주간\""
+ },
+ {
+  "id": "j1689",
+  "kind": "str",
+  "file": "online.js",
+  "raw": "\"결정력 주간\"",
+  "en": "\"결정력 주간\""
+ },
+ {
+  "id": "j1690",
+  "kind": "str",
+  "file": "online.js",
+  "raw": "\"강철 체력 주간\"",
+  "en": "\"강철 체력 주간\""
+ },
+ {
+  "id": "j1691",
+  "kind": "str",
+  "file": "online.js",
+  "raw": "\"철벽 주간\"",
+  "en": "\"철벽 주간\""
+ },
+ {
+  "id": "j1692",
+  "kind": "str",
+  "file": "online.js",
+  "raw": "\"주력 능력치\"",
+  "en": null
+ },
+ {
+  "id": "j1693",
+  "kind": "tpl",
+  "file": "online.js",
+  "raw": "`${statN(r.star)} 재능 ★+1`",
+  "en": null
+ },
+ {
+  "id": "j1694",
+  "kind": "tpl",
+  "file": "online.js",
+  "raw": "`${statN(r.mast)} 숙련 +${r.n}`",
+  "en": null
+ },
+ {
+  "id": "j1695",
+  "kind": "tpl",
+  "file": "online.js",
+  "raw": "`시작 명성 +${r.fame}`",
+  "en": null
+ },
+ {
+  "id": "j1696",
+  "kind": "tpl",
+  "file": "online.js",
+  "raw": "`시작 자금 +${r.money}만`",
+  "en": null
+ },
+ {
+  "id": "j1697",
+  "kind": "tpl",
+  "file": "online.js",
+  "raw": "`지난주 주간 랭킹 ${i + 1}위!`",
+  "en": null
+ },
+ {
+  "id": "j1698",
+  "kind": "tpl",
+  "file": "online.js",
+  "raw": "`<p>${th.emoji} <b>${T(th.name[0], th.name[1])}</b> · <b>${esc(rows[i].name)}</b>${T(\"의 기록으로 보상을 받았어요.\", \" earned you a reward.\")}</p><p class=\"small\">🎁 ${wkRewardTxt(rw)}<br/>${T(\"다음에 새 선수를 만들면 바로 적용돼요.\", \"Applied when you create your next player.\")}</p>`",
+  "en": "`<p>${th.emoji} <b>${T(th.name[0], th.name[1])}</b> · <b>${esc(rows[i].name)}</b>${T(\"의 기록으로 보상을 받았어요.\", \" earned you a reward.\")}</p><p class=\"small\">🎁 ${wkRewardTxt(rw)}<br/>${T(\"다음에 새 선수를 만들면 바로 적용돼요.\", \"Applied when you create your next player.\")}</p>`"
+ },
+ {
+  "id": "j1699",
+  "kind": "tpl",
+  "file": "online.js",
+  "raw": "`🎁 ${nm} ${T(\"보상\", \"reward\")}: ${wkRewardTxt(rw)}`",
+  "en": "`🎁 ${nm} ${T(\"보상\", \"reward\")}: ${wkRewardTxt(rw)}`"
+ },
+ {
+  "id": "j1700",
+  "kind": "tpl",
+  "file": "online.js",
+  "raw": "`<p class=\"hint\">${T(\"불러오는 중…\", \"Loading…\")}</p>`",
+  "en": "`<p class=\"hint\">${T(\"불러오는 중…\", \"Loading…\")}</p>`"
+ },
+ {
+  "id": "j1701",
+  "kind": "tpl",
+  "file": "online.js",
+  "raw": "`<div class=\"hof-row ${mine.has(e.id) ? \"me\" : \"\"}\"><span>${i + 1}</span><div class=\"hav\" data-w=\"${i}\"></div><div><b>${esc(e.name)} ${hofTtl(e) ? `<i class=\"ttl\">${esc(hofTtl(e))}</i> ` : \"\"}<small>${POS[e.pos] ? POS[e.pos].short : \"\"} · ${ORIGINS[e.origin] ? ORIGINS[e.origin].flag : \"\"} · ${T(\"최고\", \"peak\")} ${N(e.peak)}${DIFF[e.diff] && e.diff !== \"normal\" ? ` · ${DIFF[e.diff].name}&nbsp;×${DIFF[e.diff].mult}` : \"\"}</small></b><span>${esc(gradeOf(e.sc))}</span><small>⚽${N(e.g)} 🅰️${N(e.a)} 🏆${N(e.trophies)} 🏅${N(e.ballon)} · ${esc(e.club)}</small></div><em>${N(e.sc)}</em></div>`",
+  "en": "`<div class=\"hof-row ${mine.has(e.id) ? \"me\" : \"\"}\"><span>${i + 1}</span><div class=\"hav\" data-w=\"${i}\"></div><div><b>${esc(e.name)} ${hofTtl(e) ? `<i class=\"ttl\">${esc(hofTtl(e))}</i> ` : \"\"}<small>${POS[e.pos] ? POS[e.pos].short : \"\"} · ${ORIGINS[e.origin] ? ORIGINS[e.origin].flag : \"\"} · ${T(\"최고\", \"peak\")} ${N(e.peak)}${DIFF[e.diff] && e.diff !== \"normal\" ? ` · ${DIFF[e.diff].name}&nbsp;×${DIFF[e.diff].mult}` : \"\"}</small></b><span>${esc(gradeOf(e.sc))}</span><small>⚽${N(e.g)} 🅰️${N(e.a)} 🏆${N(e.trophies)} 🏅${N(e.ballon)} · ${esc(e.club)}</small></div><em>${N(e.sc)}</em></div>`"
+ },
+ {
+  "id": "j1702",
+  "kind": "tpl",
+  "file": "online.js",
+  "raw": "`<p class=\"hint\">${mode === \"week\" ? T(\"이번 주에 은퇴한 선수가 아직 없어요. 첫 주인공이 되어 보세요!\", \"No retirements this week yet. Be the first!\") : T(\"아직 등록된 선수가 없어요. 첫 레전드가 되어 보세요!\", \"No players yet. Be the first legend!\")}</p>`",
+  "en": "`<p class=\"hint\">${mode === \"week\" ? T(\"이번 주에 은퇴한 선수가 아직 없어요. 첫 주인공이 되어 보세요!\", \"No retirements this week yet. Be the first!\") : T(\"아직 등록된 선수가 없어요. 첫 레전드가 되어 보세요!\", \"No players yet. Be the first legend!\")}</p>`"
+ },
+ {
+  "id": "j1703",
+  "kind": "tpl",
+  "file": "online.js",
+  "raw": "`<button class=\"btn btn-ghost\" id=\"hof-more\">${T(\"더보기\", \"Show more\")}</button>`",
+  "en": "`<button class=\"btn btn-ghost\" id=\"hof-more\">${T(\"더보기\", \"Show more\")}</button>`"
+ },
+ {
+  "id": "j1704",
+  "kind": "tpl",
+  "file": "online.js",
+  "raw": "`<div class=\"wk-info\"><b>📅 ${T(\"이번 주 랭킹\", \"This week\")}</b> <small>${left < 36e5 ? T(`마감까지 ${Math.max(1, Math.ceil(left / 6e4))}분`, `ends in ${Math.max(1, Math.ceil(left / 6e4))}m`) : T(`마감까지 ${Math.floor(left / 864e5)}일 ${Math.floor(left % 864e5 / 36e5)}시간`, `ends in ${Math.floor(left / 864e5)}d ${Math.floor(left % 864e5 / 36e5)}h`)}</small>\n        <div class=\"small\"><b>${th.emoji} ${T(`이번 주 테마: ${th.name[0]}`, `This week: ${th.name[1]}`)}</b><br/>${WK_TIER.map((r, i) => `${r.emoji} ${i ? `${WK_TIER[i - 1].upto + 1}~${r.upto}${T(\"위\", \"\")}` : T(\"1위\", \"#1\")}: ${wkRewardTxt(th.t[i])}`).join(\"<br/>\")}<br/>${T(\"보상은 매주 테마가 바뀌어요.\", \"Rewards change every week.\")} ${T(\"보상은 다음 주에 앱을 열면 받고, 새로 키우는 선수에게 적용돼요.\", \"Claim when you open the app next week; applies to your next new player.\")}</div>\n        ${myI >= 0 ? `<div class=\"wk-me\">${T(`내 최고 순위: ${myI + 1}위`, `Your best: #${myI + 1}`)}</div>` : \"\"}</div>`",
+  "en": "`<div class=\"wk-info\"><b>📅 ${T(\"이번 주 랭킹\", \"This week\")}</b> <small>${left < 36e5 ? T(`마감까지 ${Math.max(1, Math.ceil(left / 6e4))}분`, `ends in ${Math.max(1, Math.ceil(left / 6e4))}m`) : T(`마감까지 ${Math.floor(left / 864e5)}일 ${Math.floor(left % 864e5 / 36e5)}시간`, `ends in ${Math.floor(left / 864e5)}d ${Math.floor(left % 864e5 / 36e5)}h`)}</small>\n        <div class=\"small\"><b>${th.emoji} ${T(`이번 주 테마: ${th.name[0]}`, `This week: ${th.name[1]}`)}</b><br/>${WK_TIER.map((r, i) => `${r.emoji} ${i ? `${WK_TIER[i - 1].upto + 1}~${r.upto}${T(\"위\", \"\")}` : T(\"1위\", \"#1\")}: ${wkRewardTxt(th.t[i])}`).join(\"<br/>\")}<br/>${T(\"보상은 매주 테마가 바뀌어요.\", \"Rewards change every week.\")} ${T(\"보상은 다음 주에 앱을 열면 받고, 새로 키우는 선수에게 적용돼요.\", \"Claim when you open the app next week; applies to your next new player.\")}</div>\n        ${myI >= 0 ? `<div class=\"wk-me\">${T(`내 최고 순위: ${myI + 1}위`, `Your best: #${myI + 1}`)}</div>` : \"\"}</div>`"
+ },
+ {
+  "id": "j1705",
+  "kind": "tpl",
+  "file": "online.js",
+  "raw": "`<p class=\"small wk-me\">${T(`내 최고 기록 ${esc(myBest.name)} · ${N(myBest.sc)}점${myRank ? ` · 세계 ${myRank}위` : \"\"}`, `Your best ${esc(myBest.name)} · ${N(myBest.sc)}${myRank ? ` · #${myRank}` : \"\"}`)}</p>`",
+  "en": "`<p class=\"small wk-me\">${T(`내 최고 기록 ${esc(myBest.name)} · ${N(myBest.sc)}점${myRank ? ` · 세계 ${myRank}위` : \"\"}`, `Your best ${esc(myBest.name)} · ${N(myBest.sc)}${myRank ? ` · #${myRank}` : \"\"}`)}</p>`"
+ },
+ {
+  "id": "j1706",
+  "kind": "str",
+  "file": "online.js",
+  "raw": "\"불러오는 중…\"",
+  "en": null
+ },
+ {
+  "id": "j1707",
+  "kind": "tpl",
+  "file": "online.js",
+  "raw": "`<p class=\"hint\">${T(\"연결에 실패했어요. 잠시 뒤에 다시 해 주세요.\", \"Couldn't connect. Please try again later.\")}</p>`",
+  "en": "`<p class=\"hint\">${T(\"연결에 실패했어요. 잠시 뒤에 다시 해 주세요.\", \"Couldn't connect. Please try again later.\")}</p>`"
+ },
+ {
+  "id": "j1708",
+  "kind": "str",
+  "file": "online.js",
+  "raw": "\"📮 문의를 이미 보냈어요. 1시간 뒤에 다시 보낼 수 있어요.\"",
+  "en": null
+ },
+ {
+  "id": "j1709",
+  "kind": "str",
+  "file": "online.js",
+  "raw": "\"광고 · 제휴 문의\"",
+  "en": null
+ },
+ {
+  "id": "j1710",
+  "kind": "tpl",
+  "file": "online.js",
+  "raw": "`<p class=\"small\">${T(\"더 윙어 2 하단 배너, 게임 안 이벤트·아이템 협찬 등 무엇이든 남겨 주세요. 확인 후 적어 주신 연락처로 답드려요.\", \"Banner ads, in-game sponsorship, anything. We will reply to the contact you leave.\")}</p>\n    <div class=\"inq\"><input id=\"inq-name\" maxlength=\"40\" placeholder=\"${T(\"회사 · 이름 (선택)\", \"Company / name (optional)\")}\"/>\n    <input id=\"inq-contact\" maxlength=\"80\" placeholder=\"${T(\"답받을 연락처 (이메일 등)\", \"Reply contact (email etc.)\")}\"/>\n    <textarea id=\"inq-msg\" maxlength=\"1000\" rows=\"5\" placeholder=\"${T(\"문의 내용\", \"Your message\")}\"></textarea></div>`",
+  "en": "`<p class=\"small\">${T(\"더 윙어 2 하단 배너, 게임 안 이벤트·아이템 협찬 등 무엇이든 남겨 주세요. 확인 후 적어 주신 연락처로 답드려요.\", \"Banner ads, in-game sponsorship, anything. We will reply to the contact you leave.\")}</p>\n    <div class=\"inq\"><input id=\"inq-name\" maxlength=\"40\" placeholder=\"${T(\"회사 · 이름 (선택)\", \"Company / name (optional)\")}\"/>\n    <input id=\"inq-contact\" maxlength=\"80\" placeholder=\"${T(\"답받을 연락처 (이메일 등)\", \"Reply contact (email etc.)\")}\"/>\n    <textarea id=\"inq-msg\" maxlength=\"1000\" rows=\"5\" placeholder=\"${T(\"문의 내용\", \"Your message\")}\"></textarea></div>`"
+ },
+ {
+  "id": "j1711",
+  "kind": "str",
+  "file": "online.js",
+  "raw": "\"보내기\"",
+  "en": null
+ },
+ {
+  "id": "j1712",
+  "kind": "str",
+  "file": "online.js",
+  "raw": "\"⚠️ 연락처와 문의 내용을 적어 주세요\"",
+  "en": null
+ },
+ {
+  "id": "j1713",
+  "kind": "str",
+  "file": "online.js",
+  "raw": "\"📮 문의를 보냈어요. 고마워요!\"",
+  "en": null
+ },
+ {
+  "id": "j1714",
+  "kind": "str",
+  "file": "online.js",
+  "raw": "\"⚠️ 보내지 못했어요. 잠시 뒤에 다시 해 주세요.\"",
+  "en": null
+ },
+ {
+  "id": "j1715",
+  "kind": "re",
+  "file": "nav.js",
+  "raw": "/닫기|취소|나중에|돌아가기|확인|알겠어요|좋아|계속|아니/",
+  "en": "/닫기|취소|나중에|돌아가기|확인|알겠어요|좋아|계속|아니|Close|Cancel|Later|Back|OK|Got it|Nice|Continue|Not now|No\\b/"
+ },
+ {
+  "id": "j1716",
+  "kind": "str",
+  "file": "nav.js",
+  "raw": "\"잠시만 기다려 주세요\"",
+  "en": "\"Please wait a moment\""
+ },
+ {
+  "id": "j1717",
+  "kind": "re",
+  "file": "nav.js",
+  "raw": "/진행|시작|사기|서명/",
+  "en": "/진행|시작|사기|서명|Continue|Proceed|Start|Buy|Sign/"
+ },
+ {
+  "id": "j1718",
+  "kind": "str",
+  "file": "nav.js",
+  "raw": "\"👆 선택지를 하나 골라 주세요\"",
+  "en": "\"👆 Please pick one of the options\""
+ },
+ {
+  "id": "j1719",
+  "kind": "str",
+  "file": "nav.js",
+  "raw": "\"⚽ 경기 중에는 뒤로 갈 수 없어요\"",
+  "en": "\"⚽ You can't go back during a match\""
+ },
+ {
+  "id": "j1720",
+  "kind": "str",
+  "file": "nav.js",
+  "raw": "\"이 화면을 마치고 진행해 주세요\"",
+  "en": "\"Finish this screen to continue\""
+ },
+ {
+  "id": "j1721",
+  "kind": "str",
+  "file": "nav.js",
+  "raw": "\"진행 중이에요. 잠시만요\"",
+  "en": "\"In progress. One moment\""
+ },
+ {
+  "id": "j1722",
+  "kind": "str",
+  "file": "nav.js",
+  "raw": "\"타이틀로 나갈까요?\"",
+  "en": "\"Return to title?\""
+ },
+ {
+  "id": "j1723",
+  "kind": "str",
+  "file": "nav.js",
+  "raw": "\"<p>진행은 저장돼 있어요. 이어하기로 돌아올 수 있어요.</p>\"",
+  "en": "\"<p>Your progress is saved. You can come back with Continue.</p>\""
+ },
+ {
+  "id": "j1724",
+  "kind": "str",
+  "file": "nav.js",
+  "raw": "\"타이틀로\"",
+  "en": "\"To title\""
+ },
+ {
+  "id": "j1725",
+  "kind": "str",
+  "file": "nav.js",
+  "raw": "\"한 번 더 누르면 게임을 나가요\"",
+  "en": "\"Press again to exit the game\""
+ },
+ {
+  "id": "j1726",
+  "kind": "tpl",
+  "file": "ads.js",
+  "raw": "`<div class=\"ad-ph\">하단 배너 광고 자리 (320x50)</div>`",
+  "en": "`<div class=\"ad-ph\">Bottom banner ad slot (320x50)</div>`"
+ },
+ {
+  "id": "j1727",
+  "kind": "tpl",
+  "file": "ads.js",
+  "raw": "`<b>${adT(\"📢 이 자리에 광고하세요\", \"📢 Advertise here\")}</b><small>${adT(\"더 윙어 2 광고 문의 ›\", \"The Winger 2 ad inquiry ›\")}</small>`",
+  "en": "`<b>${adT(\"📢 이 자리에 광고하세요\", \"📢 Advertise here\")}</b><small>${adT(\"더 윙어 2 광고 문의 ›\", \"The Winger 2 ad inquiry ›\")}</small>`"
+ },
+ {
+  "id": "j1728",
+  "kind": "str",
+  "file": "share.js",
+  "raw": "\"📲 홈 화면에 추가했어요!\"",
+  "en": null
+ },
+ {
+  "id": "j1729",
+  "kind": "str",
+  "file": "share.js",
+  "raw": "\"홈 화면에 추가\"",
+  "en": null
+ },
+ {
+  "id": "j1730",
+  "kind": "str",
+  "file": "share.js",
+  "raw": "\"<p>사파리 아래쪽 <b>공유 버튼(□↑)</b> → <b>홈 화면에 추가</b>를 누르면 앱처럼 바로 실행돼요.</p>\"",
+  "en": null
+ },
+ {
+  "id": "j1731",
+  "kind": "str",
+  "file": "share.js",
+  "raw": "\"<p>브라우저 메뉴(⋮)에서 <b>홈 화면에 추가</b> 또는 <b>앱 설치</b>를 눌러 주세요.</p>\"",
+  "en": null
+ },
+ {
+  "id": "j1732",
+  "kind": "str",
+  "file": "share.js",
+  "raw": "\"운명의 라이벌과 함께 크는 축구선수 키우기 ⚽ 유스에서 발롱도르까지!\"",
+  "en": null
+ },
+ {
+  "id": "j1733",
+  "kind": "str",
+  "file": "share.js",
+  "raw": "\"🔗 링크를 복사했어요. 친구에게 붙여넣어 주세요!\"",
+  "en": null
+ },
+ {
+  "id": "j1734",
+  "kind": "str",
+  "file": "share.js",
+  "raw": "\"이 주소를 복사해 주세요\"",
+  "en": null
+ },
+ {
+  "id": "j1735",
+  "kind": "str",
+  "file": "share.js",
+  "raw": "\"🏅 발롱도르 수상!\"",
+  "en": null
+ },
+ {
+  "id": "j1736",
+  "kind": "str",
+  "file": "share.js",
+  "raw": "\"🏆 우승 시즌!\"",
+  "en": null
+ },
+ {
+  "id": "j1737",
+  "kind": "str",
+  "file": "share.js",
+  "raw": "\"👟 득점왕 시즌!\"",
+  "en": null
+ },
+ {
+  "id": "j1738",
+  "kind": "str",
+  "file": "share.js",
+  "raw": "\"👑 리그 MVP 시즌!\"",
+  "en": null
+ },
+ {
+  "id": "j1739",
+  "kind": "tpl",
+  "file": "share.js",
+  "raw": "`⚽ ${last.g}골 폭발!`",
+  "en": null
+ },
+ {
+  "id": "j1740",
+  "kind": "tpl",
+  "file": "share.js",
+  "raw": "`${last.season}시즌 결산`",
+  "en": null
+ },
+ {
+  "id": "j1741",
+  "kind": "str",
+  "file": "share.js",
+  "raw": "\"슈팅(유효)\"",
+  "en": null
+ },
+ {
+  "id": "j1742",
+  "kind": "str",
+  "file": "share.js",
+  "raw": "\"패스 성공\"",
+  "en": null
+ },
+ {
+  "id": "j1743",
+  "kind": "str",
+  "file": "share.js",
+  "raw": "\"🔥 이번 시즌은 내가 이겼다!\"",
+  "en": null
+ },
+ {
+  "id": "j1744",
+  "kind": "str",
+  "file": "share.js",
+  "raw": "\"😤 이번엔 라이벌이 앞섰다\"",
+  "en": null
+ },
+ {
+  "id": "j1745",
+  "kind": "str",
+  "file": "share.js",
+  "raw": "\"🤝 막상막하\"",
+  "en": null
+ },
+ {
+  "id": "j1746",
+  "kind": "str",
+  "file": "share.js",
+  "raw": "\"⚽ 더 윙어 2 : 라이벌\"",
+  "en": null
+ },
+ {
+  "id": "j1747",
+  "kind": "tpl",
+  "file": "share.js",
+  "raw": "`${S.name} · ${last.season}시즌 결산 (${last.age}세)`",
+  "en": null
+ },
+ {
+  "id": "j1748",
+  "kind": "tpl",
+  "file": "share.js",
+  "raw": "`${lg.flag} ${last.club} · ${lg.name} ${last.rank}위`",
+  "en": null
+ },
+ {
+  "id": "j1749",
+  "kind": "tpl",
+  "file": "share.js",
+  "raw": "`⚽ ${last.g}골  🅰️ ${last.a}도움  ⭐ 평점 ${Number(last.avg).toFixed(2)}  (${last.apps}경기)`",
+  "en": null
+ },
+ {
+  "id": "j1750",
+  "kind": "tpl",
+  "file": "share.js",
+  "raw": "`🏅 발롱도르 ${last.ballon}위`",
+  "en": null
+ },
+ {
+  "id": "j1751",
+  "kind": "tpl",
+  "file": "share.js",
+  "raw": "`⚔️ 라이벌 ${rv.name}: ${rr.g || 0}골 ${rr.a || 0}도움 → ${verdict.replace(/^\\S+\\s/, \"\")}`",
+  "en": null
+ },
+ {
+  "id": "j1752",
+  "kind": "str",
+  "file": "share.js",
+  "raw": "\"나도 키워보기 👇\"",
+  "en": null
+ },
+ {
+  "id": "j1753",
+  "kind": "tpl",
+  "file": "share.js",
+  "raw": "`${last.season}시즌`",
+  "en": null
+ },
+ {
+  "id": "j1754",
+  "kind": "tpl",
+  "file": "share.js",
+  "raw": "`${nat ? nat.flag + \" \" : \"\"}${POS[S.pos].name} · ${T(`${last.age}세`, `age ${last.age}`)} · ${T(\"종합\", \"OVR\")} ${last.ovr}`",
+  "en": null
+ },
+ {
+  "id": "j1755",
+  "kind": "tpl",
+  "file": "share.js",
+  "raw": "`${lg.flag} ${lg.name} · ${last.rank}위`",
+  "en": null
+ },
+ {
+  "id": "j1756",
+  "kind": "tpl",
+  "file": "share.js",
+  "raw": "`⭐ MOM ${mom}회`",
+  "en": null
+ },
+ {
+  "id": "j1757",
+  "kind": "tpl",
+  "file": "share.js",
+  "raw": "`통산 ⚽ ${C.g || 0} · 🅰️ ${C.a || 0}`",
+  "en": null
+ },
+ {
+  "id": "j1758",
+  "kind": "str",
+  "file": "share.js",
+  "raw": "\"💪 다음 시즌엔 트로피를!\"",
+  "en": null
+ },
+ {
+  "id": "j1759",
+  "kind": "re",
+  "file": "share.js",
+  "raw": "/\\d+[위#]|#\\d/",
+  "en": null
+ },
+ {
+  "id": "j1760",
+  "kind": "tpl",
+  "file": "share.js",
+  "raw": "`⚔️ 라이벌 ${rv.name}`",
+  "en": null
+ },
+ {
+  "id": "j1761",
+  "kind": "tpl",
+  "file": "share.js",
+  "raw": "`${rr.club || \"\"} · ⚽ ${rr.g || 0}골 · 🅰️ ${rr.a || 0}도움 · 평점 ${rr.avg ? Number(rr.avg).toFixed(2) : \"-\"}`",
+  "en": null
+ },
+ {
+  "id": "j1762",
+  "kind": "str",
+  "file": "share.js",
+  "raw": "\"나도 키워보기\"",
+  "en": null
+ },
+ {
+  "id": "j1763",
+  "kind": "str",
+  "file": "share.js",
+  "raw": "\"📷 QR 찍고 바로 시작 · 무료 축구선수 키우기\"",
+  "en": null
+ },
+ {
+  "id": "j1764",
+  "kind": "str",
+  "file": "share.js",
+  "raw": "\"자랑 카드 만드는 중\"",
+  "en": null
+ },
+ {
+  "id": "j1765",
+  "kind": "tpl",
+  "file": "share.js",
+  "raw": "`<img src=\"${url}\" alt=\"\" style=\"width:100%;max-height:52vh;object-fit:contain;border-radius:12px;display:block;margin:4px 0 8px\"/><details class=\"brag-d\" style=\"text-align:left;font-size:.8rem\"><summary style=\"cursor:pointer;opacity:.8\">${T(\"📝 함께 보낼 글 보기\", \"📝 Text to send\")}</summary><pre class=\"brag-txt\" style=\"white-space:pre-wrap;font:inherit;font-size:.78rem;text-align:left;background:rgba(255,255,255,.05);border-radius:10px;padding:8px 10px;margin:0\">${text.replace(/[<&]/g, (c) => c === \"<\" ? \"&lt;\" : \"&amp;\")}\n${GAME_URL}</pre></details>`",
+  "en": null
+ },
+ {
+  "id": "j1766",
+  "kind": "str",
+  "file": "share.js",
+  "raw": "\"📤 이미지로 공유\"",
+  "en": null
+ },
+ {
+  "id": "j1767",
+  "kind": "str",
+  "file": "share.js",
+  "raw": "\"💾 이미지 저장\"",
+  "en": null
+ },
+ {
+  "id": "j1768",
+  "kind": "str",
+  "file": "share.js",
+  "raw": "\"📋 글 복사\"",
+  "en": null
+ },
+ {
+  "id": "j1769",
+  "kind": "str",
+  "file": "share.js",
+  "raw": "\"공유가 안 되는 브라우저예요. 이미지 저장을 눌러 주세요.\"",
+  "en": null
+ },
+ {
+  "id": "j1770",
+  "kind": "str",
+  "file": "share.js",
+  "raw": "\"💾 이미지를 저장했어요\"",
+  "en": null
+ },
+ {
+  "id": "j1771",
+  "kind": "str",
+  "file": "share.js",
+  "raw": "\"📋 자랑 글을 복사했어요\"",
+  "en": null
+ },
+ {
+  "id": "j1772",
+  "kind": "str",
+  "file": "share.js",
+  "raw": "\"이 글을 복사해 주세요\"",
+  "en": null
+ },
+ {
+  "id": "j1773",
+  "kind": "tpl",
+  "file": "share.js",
+  "raw": "`<button class=\"btn btn-ghost\" id=\"btn-install\">📲 ${T(\"홈 화면에 추가하고 앱처럼 하기\", \"Add to Home Screen\")}</button>`",
+  "en": null
+ },
+ {
+  "id": "j1774",
+  "kind": "str",
+  "file": "share.js",
+  "raw": "\"개인정보처리방침\"",
+  "en": null
+ },
+ {
+  "id": "j1775",
+  "kind": "str",
+  "file": "share.js",
+  "raw": "\"한국어\"",
+  "en": null
+ },
+ {
+  "id": "j1776",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"리그 골\"",
+  "en": null
+ },
+ {
+  "id": "j1777",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"공격 포인트 (골+도움)\"",
+  "en": null
+ },
+ {
+  "id": "j1778",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"리그 도움\"",
+  "en": null
+ },
+ {
+  "id": "j1779",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"무실점 경기\"",
+  "en": null
+ },
+ {
+  "id": "j1780",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"태클 성공\"",
+  "en": null
+ },
+ {
+  "id": "j1781",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"키패스 (도움 포함)\"",
+  "en": null
+ },
+ {
+  "id": "j1782",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"패스 성공률 (9경기 이상)\"",
+  "en": null
+ },
+ {
+  "id": "j1783",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"수비 기여 (태클+가로채기+차단)\"",
+  "en": null
+ },
+ {
+  "id": "j1784",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"평균 평점 (9경기 이상)\"",
+  "en": null
+ },
+ {
+  "id": "j1785",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"팀 순위\"",
+  "en": null
+ },
+ {
+  "id": "j1786",
+  "kind": "tpl",
+  "file": "ach.js",
+  "raw": "`${x}위`",
+  "en": null
+ },
+ {
+  "id": "j1787",
+  "kind": "tpl",
+  "file": "ach.js",
+  "raw": "`⭐ 명성 +${fame}`",
+  "en": null
+ },
+ {
+  "id": "j1788",
+  "kind": "tpl",
+  "file": "ach.js",
+  "raw": "`👔 감독 신뢰 +${4 * ok}`",
+  "en": null
+ },
+ {
+  "id": "j1789",
+  "kind": "tpl",
+  "file": "ach.js",
+  "raw": "`❌ 못 채운 목표 ${fail}개`",
+  "en": null
+ },
+ {
+  "id": "j1790",
+  "kind": "tpl",
+  "file": "ach.js",
+  "raw": "`👔 감독 신뢰 -${3 * fail}`",
+  "en": null
+ },
+ {
+  "id": "j1791",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"🎉 전부 달성 보너스!\"",
+  "en": null
+ },
+ {
+  "id": "j1792",
+  "kind": "tpl",
+  "file": "ach.js",
+  "raw": "`<div class=\"gl-row ${ok ? \"ok\" : \"\"}\"><span>${D.e} ${D.n()}</span><div class=\"gl-bar\"><i style=\"width:${ok ? 100 : pct}%\"></i></div><b>${D.low ? T(`${f(v)} / ${g.t}위 안`, `${f(v)} / top ${g.t}`) : `${f(v)} / ${D.f ? D.f(g.t) : g.t}`}</b>${ok ? \"<em>✅</em>\" : \"\"}</div>`",
+  "en": null
+ },
+ {
+  "id": "j1793",
+  "kind": "tpl",
+  "file": "ach.js",
+  "raw": "`<div class=\"goals-card\"><div class=\"gl-h\">🎯 ${T(\"이번 시즌 감독 목표\", \"Coach's goals this season\")} <small>${T(\"시즌 끝에 달성한 만큼 보상\", \"Rewards at season end\")}</small></div>${rows}</div>`",
+  "en": null
+ },
+ {
+  "id": "j1794",
+  "kind": "tpl",
+  "file": "ach.js",
+  "raw": "`🎯 ${T(\"감독 목표 달성\", \"Goal reached\")}: ${GOAL_DEF[g.k].n()} ${g.t}!`",
+  "en": null
+ },
+ {
+  "id": "j1795",
+  "kind": "tpl",
+  "file": "ach.js",
+  "raw": "`<div class=\"gl-row ${met ? \"ok\" : \"no\"}\"><span>${D.e} ${D.n()}</span><b>${D.low ? T(`${f(v)} (목표 ${g.t}위 안)`, `${f(v)} (goal top ${g.t})`) : `${f(v)} / ${D.f ? D.f(g.t) : g.t}`}</b><em>${met ? \"✅\" : \"❌\"}</em></div>`",
+  "en": null
+ },
+ {
+  "id": "j1796",
+  "kind": "tpl",
+  "file": "ach.js",
+  "raw": "`🎯 ${T(\"감독 목표\", \"Coach goals\")} ${ok}/${P.goals.length}`",
+  "en": null
+ },
+ {
+  "id": "j1797",
+  "kind": "tpl",
+  "file": "ach.js",
+  "raw": "`<div class=\"ss-card goals-card\"><h4>🎯 ${T(\"감독 목표\", \"Coach's goals\")} ${ok}/${P.goals.length}</h4>${rows}\n    ${goalRewardChips(ok, fail, all, money + (all ? pay * 3 : 0), fame)}</div>`",
+  "en": null
+ },
+ {
+  "id": "j1798",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"첫 골\"",
+  "en": null
+ },
+ {
+  "id": "j1799",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"공식 경기에서 첫 골\"",
+  "en": null
+ },
+ {
+  "id": "j1800",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"해트트릭\"",
+  "en": null
+ },
+ {
+  "id": "j1801",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"한 경기 3골\"",
+  "en": null
+ },
+ {
+  "id": "j1802",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"포트트릭\"",
+  "en": null
+ },
+ {
+  "id": "j1803",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"한 경기 4골 이상\"",
+  "en": null
+ },
+ {
+  "id": "j1804",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"평점 10.0\"",
+  "en": null
+ },
+ {
+  "id": "j1805",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"한 경기 평점 10.0\"",
+  "en": null
+ },
+ {
+  "id": "j1806",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"MOM 10회\"",
+  "en": null
+ },
+ {
+  "id": "j1807",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"프로 MOM 10번\"",
+  "en": null
+ },
+ {
+  "id": "j1808",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"통산 50골\"",
+  "en": null
+ },
+ {
+  "id": "j1809",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"유스 포함 통산 50골\"",
+  "en": null
+ },
+ {
+  "id": "j1810",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"통산 100골\"",
+  "en": null
+ },
+ {
+  "id": "j1811",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"유스 포함 통산 100골\"",
+  "en": null
+ },
+ {
+  "id": "j1812",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"통산 50도움\"",
+  "en": null
+ },
+ {
+  "id": "j1813",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"유스 포함 통산 50도움\"",
+  "en": null
+ },
+ {
+  "id": "j1814",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"100경기\"",
+  "en": null
+ },
+ {
+  "id": "j1815",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"프로 100경기 출전\"",
+  "en": null
+ },
+ {
+  "id": "j1816",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"300경기\"",
+  "en": null
+ },
+ {
+  "id": "j1817",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"프로 300경기 출전\"",
+  "en": null
+ },
+ {
+  "id": "j1818",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"유스 챔피언\"",
+  "en": null
+ },
+ {
+  "id": "j1819",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"유스 대회 우승\"",
+  "en": null
+ },
+ {
+  "id": "j1820",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"프로 데뷔\"",
+  "en": null
+ },
+ {
+  "id": "j1821",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"첫 프로 계약\"",
+  "en": null
+ },
+ {
+  "id": "j1822",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"빅리그 입성\"",
+  "en": null
+ },
+ {
+  "id": "j1823",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"스페인·잉글랜드 1부에서 뛰기\"",
+  "en": null
+ },
+ {
+  "id": "j1824",
+  "kind": "re",
+  "file": "ach.js",
+  "raw": "/컵|Cup/i",
+  "en": null
+ },
+ {
+  "id": "j1825",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"대륙 정복\"",
+  "en": null
+ },
+ {
+  "id": "j1826",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"대륙컵 우승\"",
+  "en": null
+ },
+ {
+  "id": "j1827",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"득점왕\"",
+  "en": null
+ },
+ {
+  "id": "j1828",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"리그 득점왕\"",
+  "en": null
+ },
+ {
+  "id": "j1829",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"리그 MVP\"",
+  "en": null
+ },
+ {
+  "id": "j1830",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"리그 MVP 수상\"",
+  "en": null
+ },
+ {
+  "id": "j1831",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"발롱도르 후보\"",
+  "en": null
+ },
+ {
+  "id": "j1832",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"발롱도르 3위 안\"",
+  "en": null
+ },
+ {
+  "id": "j1833",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"발롱도르\"",
+  "en": null
+ },
+ {
+  "id": "j1834",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"발롱도르 수상\"",
+  "en": null
+ },
+ {
+  "id": "j1835",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"승격의 기쁨\"",
+  "en": null
+ },
+ {
+  "id": "j1836",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"우리 팀 1부 승격\"",
+  "en": null
+ },
+ {
+  "id": "j1837",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"쓴맛\"",
+  "en": null
+ },
+ {
+  "id": "j1838",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"우리 팀 2부 강등\"",
+  "en": null
+ },
+ {
+  "id": "j1839",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"라이벌 킬러\"",
+  "en": null
+ },
+ {
+  "id": "j1840",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"라이벌 상대 5승\"",
+  "en": null
+ },
+ {
+  "id": "j1841",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"영원한 승자\"",
+  "en": null
+ },
+ {
+  "id": "j1842",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"라이벌 상대 15승\"",
+  "en": null
+ },
+ {
+  "id": "j1843",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"재능 ★5\"",
+  "en": null
+ },
+ {
+  "id": "j1844",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"능력치 하나를 재능 ★5로\"",
+  "en": null
+ },
+ {
+  "id": "j1845",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"초월\"",
+  "en": null
+ },
+ {
+  "id": "j1846",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"능력치 하나 초월 Ⅰ 도달\"",
+  "en": null
+ },
+ {
+  "id": "j1847",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"초월 Ⅲ\"",
+  "en": null
+ },
+ {
+  "id": "j1848",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"능력치 하나 초월 Ⅲ 도달\"",
+  "en": null
+ },
+ {
+  "id": "j1849",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"국가대표\"",
+  "en": null
+ },
+ {
+  "id": "j1850",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"A매치 20경기\"",
+  "en": null
+ },
+ {
+  "id": "j1851",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"월드컵 무대\"",
+  "en": null
+ },
+ {
+  "id": "j1852",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"월드컵 출전\"",
+  "en": null
+ },
+ {
+  "id": "j1853",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"월드컵 우승\"",
+  "en": null
+ },
+ {
+  "id": "j1854",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"완벽한 시즌\"",
+  "en": null
+ },
+ {
+  "id": "j1855",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"감독 목표 전부 달성\"",
+  "en": null
+ },
+ {
+  "id": "j1856",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"철벽\"",
+  "en": null
+ },
+ {
+  "id": "j1857",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"한 시즌 무실점 10경기\"",
+  "en": null
+ },
+ {
+  "id": "j1858",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"10억 자산\"",
+  "en": null
+ },
+ {
+  "id": "j1859",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"돈 10억 모으기\"",
+  "en": null
+ },
+ {
+  "id": "j1860",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"축구 아이콘\"",
+  "en": null
+ },
+ {
+  "id": "j1861",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"명성 최고 등급\"",
+  "en": null
+ },
+ {
+  "id": "j1862",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"전설의 은퇴\"",
+  "en": null
+ },
+ {
+  "id": "j1863",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"커리어 점수 1000점 이상으로 은퇴\"",
+  "en": null
+ },
+ {
+  "id": "j1864",
+  "kind": "tpl",
+  "file": "ach.js",
+  "raw": "`🏅 ${T(\"업적\", \"Achievement\")}: ${e} ${T(nm[0], nm[1])} (💰 +${fmtMoney(base * mx)} · ⭐ +${fm})`",
+  "en": null
+ },
+ {
+  "id": "j1865",
+  "kind": "tpl",
+  "file": "ach.js",
+  "raw": "`🏅 ${T(\"업적\", \"Achievements\")} ${n}/${ACH.length}`",
+  "en": null
+ },
+ {
+  "id": "j1866",
+  "kind": "tpl",
+  "file": "ach.js",
+  "raw": "`<p class=\"small\">${T(\"기기 기록이라 새 선수로 해도 남아요. 처음 달성할 때 지금 선수에게 보상이 들어가요.\", \"Saved on this device across careers. Rewards go to your current player the first time.\")}</p><div class=\"ach-list\">${rows}</div>`",
+  "en": null
+ },
+ {
+  "id": "j1867",
+  "kind": "tpl",
+  "file": "ach.js",
+  "raw": "`📅 ${T(`출석 ${streak}일째`, `Day ${streak} check-in`)} 💰 +${fmtMoney(money)}`",
+  "en": null
+ },
+ {
+  "id": "j1868",
+  "kind": "tpl",
+  "file": "ach.js",
+  "raw": "`출석 ${streak}일째!`",
+  "en": null
+ },
+ {
+  "id": "j1869",
+  "kind": "tpl",
+  "file": "ach.js",
+  "raw": "`<div class=\"daily\">${days}</div><p>💰 +${fmtMoney(money)} · 🩹 ${T(\"컨디션\", \"Condition\")} +${cond}${streak === 7 ? T(\" · 🎁 주력 능력치 숙련 +3\", \" · 🎁 Main stat mastery +3\") : \"\"}</p><p class=\"small\">${T(\"매일 들어오면 7일까지 보상이 커져요. 하루 빠지면 1일째부터 다시 시작해요.\", \"Rewards grow for 7 days in a row. Miss a day and it restarts.\")}</p>`",
+  "en": null
+ },
+ {
+  "id": "j1870",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"받기\"",
+  "en": null
+ },
+ {
+  "id": "j1871",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"골잡이\"",
+  "en": null
+ },
+ {
+  "id": "j1872",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"리그 한 시즌 20골\"",
+  "en": null
+ },
+ {
+  "id": "j1873",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"해트트릭 머신\"",
+  "en": null
+ },
+ {
+  "id": "j1874",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"해트트릭 5번\"",
+  "en": null
+ },
+ {
+  "id": "j1875",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"득점 기계\"",
+  "en": null
+ },
+ {
+  "id": "j1876",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"통산 200골\"",
+  "en": null
+ },
+ {
+  "id": "j1877",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"마법사\"",
+  "en": null
+ },
+ {
+  "id": "j1878",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"리그 한 시즌 10도움\"",
+  "en": null
+ },
+ {
+  "id": "j1879",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"플레이메이커\"",
+  "en": null
+ },
+ {
+  "id": "j1880",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"통산 70도움\"",
+  "en": null
+ },
+ {
+  "id": "j1881",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"통곡의 벽\"",
+  "en": null
+ },
+ {
+  "id": "j1882",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"한 시즌 무실점 12경기\"",
+  "en": null
+ },
+ {
+  "id": "j1883",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"태클 장인\"",
+  "en": null
+ },
+ {
+  "id": "j1884",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"한 시즌 태클 성공 35번\"",
+  "en": null
+ },
+ {
+  "id": "j1885",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"질주 본능\"",
+  "en": null
+ },
+ {
+  "id": "j1886",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"한 시즌 드리블 성공 45번\"",
+  "en": null
+ },
+ {
+  "id": "j1887",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"빅게임 플레이어\"",
+  "en": null
+ },
+ {
+  "id": "j1888",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"대륙컵 통산 10골\"",
+  "en": null
+ },
+ {
+  "id": "j1889",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"챔스의 사나이\"",
+  "en": null
+ },
+ {
+  "id": "j1890",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"챔피언스 컵 2번 우승\"",
+  "en": null
+ },
+ {
+  "id": "j1891",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"더블 크라운\"",
+  "en": null
+ },
+ {
+  "id": "j1892",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"한 시즌 리그와 대륙컵 동시 우승\"",
+  "en": null
+ },
+ {
+  "id": "j1893",
+  "kind": "re",
+  "file": "ach.js",
+  "raw": "/컵|Cup/",
+  "en": null
+ },
+ {
+  "id": "j1894",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"월드컵 영웅\"",
+  "en": null
+ },
+ {
+  "id": "j1895",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"태극전사\"",
+  "en": null
+ },
+ {
+  "id": "j1896",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"A매치 50경기\"",
+  "en": null
+ },
+ {
+  "id": "j1897",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"원클럽맨\"",
+  "en": null
+ },
+ {
+  "id": "j1898",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"한 팀에서 10시즌\"",
+  "en": null
+ },
+ {
+  "id": "j1899",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"저니맨\"",
+  "en": null
+ },
+ {
+  "id": "j1900",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"6개 팀 이상에서 뛰기\"",
+  "en": null
+ },
+ {
+  "id": "j1901",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"밑바닥부터\"",
+  "en": null
+ },
+ {
+  "id": "j1902",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"2부에서 시작해 빅리그 우승\"",
+  "en": null
+ },
+ {
+  "id": "j1903",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"라이벌전 20승\"",
+  "en": null
+ },
+ {
+  "id": "j1904",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"영원한 맞수\"",
+  "en": null
+ },
+ {
+  "id": "j1905",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"라이벌과 함께 발롱도르 3위 안 3번\"",
+  "en": null
+ },
+ {
+  "id": "j1906",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"왕 중의 왕\"",
+  "en": null
+ },
+ {
+  "id": "j1907",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"발롱도르 3번\"",
+  "en": null
+ },
+ {
+  "id": "j1908",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"대기만성\"",
+  "en": null
+ },
+ {
+  "id": "j1909",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"27세 이후 첫 발롱도르\"",
+  "en": null
+ },
+ {
+  "id": "j1910",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"신성\"",
+  "en": null
+ },
+ {
+  "id": "j1911",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"21세 이하 발롱도르\"",
+  "en": null
+ },
+ {
+  "id": "j1912",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"철인\"",
+  "en": null
+ },
+ {
+  "id": "j1913",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"통산 400경기\"",
+  "en": null
+ },
+ {
+  "id": "j1914",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"완벽주의자\"",
+  "en": null
+ },
+ {
+  "id": "j1915",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"감독 목표 전부 달성 5시즌\"",
+  "en": null
+ },
+ {
+  "id": "j1916",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"초월자\"",
+  "en": null
+ },
+ {
+  "id": "j1917",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"초월 Ⅲ 능력치 2개\"",
+  "en": null
+ },
+ {
+  "id": "j1918",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"악동\"",
+  "en": null
+ },
+ {
+  "id": "j1919",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"한 시즌 퇴장 3번\"",
+  "en": null
+ },
+ {
+  "id": "j1920",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"연말의 주인공\"",
+  "en": null
+ },
+ {
+  "id": "j1921",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"연말 이벤트(12/20~1/3) 시즌 결산에서 연말 특별상\"",
+  "en": null
+ },
+ {
+  "id": "j1922",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"축구 명가\"",
+  "en": null
+ },
+ {
+  "id": "j1923",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"은퇴한 선수의 2세로 커리어 시작\"",
+  "en": null
+ },
+ {
+  "id": "j1924",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"복 많이 받는 선수\"",
+  "en": null
+ },
+ {
+  "id": "j1925",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"설날 이벤트에서 복주머니 3일 받기\"",
+  "en": null
+ },
+ {
+  "id": "j1926",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"산타의 선물\"",
+  "en": null
+ },
+ {
+  "id": "j1927",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"크리스마스 이벤트에서 선물 상자 5일 받기\"",
+  "en": null
+ },
+ {
+  "id": "j1928",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"피버 레전드\"",
+  "en": null
+ },
+ {
+  "id": "j1929",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"피버 중에 발롱도르\"",
+  "en": null
+ },
+ {
+  "id": "j1930",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"후원 파트너\"",
+  "en": null
+ },
+ {
+  "id": "j1931",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"한 커리어에서 선택형 광고 보상 100회 수령\"",
+  "en": null
+ },
+ {
+  "id": "j1932",
+  "kind": "tpl",
+  "file": "ach.js",
+  "raw": "`${STAT_NAME[k]} 훈련 +${Math.round(v * 100)}%`",
+  "en": null
+ },
+ {
+  "id": "j1933",
+  "kind": "tpl",
+  "file": "ach.js",
+  "raw": "`명성 +${Math.round(x.fame * 100)}%`",
+  "en": null
+ },
+ {
+  "id": "j1934",
+  "kind": "tpl",
+  "file": "ach.js",
+  "raw": "`수당 +${Math.round(x.money * 100)}%`",
+  "en": null
+ },
+ {
+  "id": "j1935",
+  "kind": "tpl",
+  "file": "ach.js",
+  "raw": "`부상 위험 ${Math.round(x.inj * 100)}%`",
+  "en": null
+ },
+ {
+  "id": "j1936",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"감독 신뢰 하락 절반\"",
+  "en": null
+ },
+ {
+  "id": "j1937",
+  "kind": "tpl",
+  "file": "ach.js",
+  "raw": "`감독 신뢰 하락 +${Math.round(x.trust * 100)}%`",
+  "en": null
+ },
+ {
+  "id": "j1938",
+  "kind": "tpl",
+  "file": "ach.js",
+  "raw": "`이적 제안 +${x.offer}`",
+  "en": null
+ },
+ {
+  "id": "j1939",
+  "kind": "tpl",
+  "file": "ach.js",
+  "raw": "`라이벌전 평점 +${x.rvRt}`",
+  "en": null
+ },
+ {
+  "id": "j1940",
+  "kind": "tpl",
+  "file": "ach.js",
+  "raw": "`숙련 +${Math.round(x.mast * 100)}%`",
+  "en": null
+ },
+ {
+  "id": "j1941",
+  "kind": "tpl",
+  "file": "ach.js",
+  "raw": "`피버 효과 +${Math.round(x.fever * 100)}%`",
+  "en": null
+ },
+ {
+  "id": "j1942",
+  "kind": "tpl",
+  "file": "ach.js",
+  "raw": "`골 넣은 경기 명성 +${x.goalFame}`",
+  "en": null
+ },
+ {
+  "id": "j1943",
+  "kind": "tpl",
+  "file": "ach.js",
+  "raw": "`<span class=\"ttl ttl-btn ttl-none\" data-ttl-open=\"1\" role=\"button\">🎖️ ${T(\"칭호\", \"Titles\")} ${n}/${list.length}${dot}</span>`",
+  "en": null
+ },
+ {
+  "id": "j1944",
+  "kind": "tpl",
+  "file": "ach.js",
+  "raw": "`<span class=\"ttl-eqd\">${T(\"✅ 장착 중\", \"✅ Equipped\")}</span>`",
+  "en": null
+ },
+ {
+  "id": "j1945",
+  "kind": "tpl",
+  "file": "ach.js",
+  "raw": "`🎖️ ${T(\"칭호 획득\", \"New title\")}: ${e} ${T(nm[0], nm[1])}${opt.html ? ` <small class=\"ttl-fx\">${titleFxText(id)}</small> ${S.title === id ? `<span class=\"ttl-eqd\">${T(\"✅ 장착 중\", \"✅ Equipped\")}</span>` : `<button class=\"ttl-eq\" data-ttl-eq=\"${id}\">${T(\"달기\", \"Equip\")}</button>`}` : \"\"}`",
+  "en": null
+ },
+ {
+  "id": "j1946",
+  "kind": "tpl",
+  "file": "ach.js",
+  "raw": "`<button class=\"ach ttl-row ${got[id] ? \"on\" : \"\"} ${S && S.title === id ? \"eq\" : \"\"}\" data-ttl=\"${got[id] ? id : \"\"}\"><i>${got[id] ? e : \"🔒\"}</i><div><b>${T(nm[0], nm[1])}</b><small>${T(ds[0], ds[1])}</small><small class=\"ttl-fx\">✨ ${titleFxText(id)}</small>${got[id] ? \"\" : prog(id)}</div><em>${S && S.title === id ? T(\"장착 중\", \"Equipped\") : got[id] ? T(\"달기\", \"Equip\") : \"\"}</em></button>`",
+  "en": null
+ },
+ {
+  "id": "j1947",
+  "kind": "tpl",
+  "file": "ach.js",
+  "raw": "`🎖️ ${T(\"칭호\", \"Titles\")} ${n}/${list.length}`",
+  "en": null
+ },
+ {
+  "id": "j1948",
+  "kind": "tpl",
+  "file": "ach.js",
+  "raw": "`<p class=\"small\">${T(\"열린 칭호를 눌러 내 선수에게 달아요. 달고 있는 칭호 하나의 효과(✨)가 적용돼요. 메인 화면과 명예의 전당에 보이고, 칭호는 기기에 남아서 새 선수도 쓸 수 있어요.\", \"Tap an unlocked title to equip it. Only the equipped title's effect (✨) applies. It shows on the main screen and in the Hall of Fame, and titles stay on this device for future players.\")}</p><div class=\"ach-list\">${rows}</div>`",
+  "en": null
+ },
+ {
+  "id": "j1949",
+  "kind": "str",
+  "file": "ach.js",
+  "raw": "\"칭호 떼기\"",
+  "en": null
+ },
+ {
+  "id": "j1950",
+  "kind": "html",
+  "file": "index.html",
+  "raw": "더 윙어 2 : 라이벌 ⚽ 축구선수 키우기",
+  "en": "The Winger 2: Rival ⚽ Football Career Game"
+ },
+ {
+  "id": "j1951",
+  "kind": "html",
+  "file": "index.html",
+  "raw": "더 윙어 2",
+  "en": "The Winger 2"
+ },
+ {
+  "id": "j1952",
+  "kind": "html",
+  "file": "index.html",
+  "raw": ": 라이벌",
+  "en": ": Rival"
+ },
+ {
+  "id": "j1953",
+  "kind": "html",
+  "file": "index.html",
+  "raw": "운명의 라이벌과 함께 크는 축구 인생.",
+  "en": "A football life, growing up with your destined Rival."
+ },
+ {
+  "id": "j1954",
+  "kind": "html",
+  "file": "index.html",
+  "raw": "유스에서 발롱도르까지.",
+  "en": "From Youth to the Ballon d'Or."
+ },
+ {
+  "id": "j1955",
+  "kind": "html",
+  "file": "index.html",
+  "raw": "새 선수 만들기",
+  "en": "Create new player"
+ },
+ {
+  "id": "j1956",
+  "kind": "html",
+  "file": "index.html",
+  "raw": "이어하기",
+  "en": "Continue"
+ },
+ {
+  "id": "j1957",
+  "kind": "html",
+  "file": "index.html",
+  "raw": "🏛️ 명예의 전당",
+  "en": "🏛️ Hall of Fame"
+ },
+ {
+  "id": "j1958",
+  "kind": "html",
+  "file": "index.html",
+  "raw": "☁️ 기기 이전 코드로 이어하기",
+  "en": "☁️ Continue with a transfer code"
+ },
+ {
+  "id": "j1959",
+  "kind": "html",
+  "file": "index.html",
+  "raw": "📢 공지",
+  "en": "📢 Notices"
+ },
+ {
+  "id": "j1960",
+  "kind": "html",
+  "file": "index.html",
+  "raw": "← 타이틀",
+  "en": "← Title"
+ },
+ {
+  "id": "j1961",
+  "kind": "html",
+  "file": "index.html",
+  "raw": "🎓 은퇴식",
+  "en": "🎓 Retirement ceremony"
+ },
+ {
+  "id": "j1962",
+  "kind": "html",
+  "file": "index.html",
+  "raw": "📤 선수 카드 공유",
+  "en": "📤 Share player card"
+ },
+ {
+  "id": "j1963",
+  "kind": "html",
+  "file": "index.html",
+  "raw": "처음부터 다시",
+  "en": "Start over"
+ },
+ {
+  "id": "j1964",
+  "kind": "html",
+  "file": "index.html",
+  "raw": "← 돌아가기",
+  "en": "← Back"
+ },
+ {
+  "id": "j1965",
+  "kind": "html",
+  "file": "index.html",
+  "raw": "운명의 라이벌과 함께 크는 축구선수 육성 게임. 유스에서 발롱도르까지.",
+  "en": "A football career game where you grow up with your destined Rival. From Youth to the Ballon d'Or."
+ },
+ {
+  "id": "j1966",
+  "kind": "html",
+  "file": "index.html",
+  "raw": "더 윙어 2 : 라이벌",
+  "en": "The Winger 2: Rival"
+ },
+ {
+  "id": "j1967",
+  "kind": "html",
+  "file": "index.html",
+  "raw": "운명의 라이벌과 함께 크는 축구선수 육성 게임",
+  "en": "A football career game where you grow up with your destined Rival"
+ },
+ {
+  "id": "j1968",
+  "kind": "html",
+  "file": "index.html",
+  "raw": "등을 맞댄 두 라이벌 축구선수",
+  "en": "Two rival footballers standing back to back"
+ },
+ {
+  "id": "j1969",
+  "kind": "html",
+  "file": "index.html",
+  "raw": "명예의 전당",
+  "en": "Hall of Fame"
+ },
+ {
+  "id": "j1970",
+  "kind": "html",
+  "file": "index.html",
+  "raw": "기기 이전",
+  "en": "Transfer"
+ },
+ {
+  "id": "j1971",
+  "kind": "html",
+  "file": "index.html",
+  "raw": "공지",
+  "en": "Notices"
+ },
+ {
+  "id": "j1972",
+  "kind": "html",
+  "file": "index.html",
+  "raw": "공유",
+  "en": "Share"
+ }
+]

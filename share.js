@@ -193,7 +193,7 @@ function titleExtras() {
     a.textContent = T("개인정보처리방침", "Privacy Policy"); ver.parentNode.insertBefore(a, ver.nextSibling);
     // 언어 고르기: 지금 언어를 뺀 나머지 링크 (중국어 간체 추가)
     let after = a;
-    for (const [code, label, href] of [["ko", "한국어", "./"], ["en", "English", "en/"], ["zh", "中文", "zh/"]]) {
+    for (const [code, label, href] of [["ko", "한국어", "./"], ["en", "English", "en/"], ["zh", "中文", "zh/"], ["ja", "日本語", "ja/"]]) {
       if ((window.W2_LANG || "ko") === code) continue;
       const lang = document.createElement("a"); lang.className = "privacy-link"; lang.href = href; lang.lang = code; lang.textContent = label;
       ver.parentNode.insertBefore(lang, after.nextSibling); after = lang;

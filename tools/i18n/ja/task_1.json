@@ -1,0 +1,2669 @@
+[
+ {
+  "id": "j575",
+  "kind": "tpl",
+  "file": "events.js",
+  "raw": "`라이벌 관계 ${v > 0 ? \"+\" : \"\"}${v}`",
+  "en": "`Rivalry ${v > 0 ? \"+\" : \"\"}${v}`"
+ },
+ {
+  "id": "j576",
+  "kind": "tpl",
+  "file": "events.js",
+  "raw": "`명성 ${v > 0 ? \"+\" : \"\"}${v}`",
+  "en": "`Fame ${v > 0 ? \"+\" : \"\"}${v}`"
+ },
+ {
+  "id": "j577",
+  "kind": "tpl",
+  "file": "events.js",
+  "raw": "`컨디션 ${v > 0 ? \"+\" : \"\"}${v}`",
+  "en": "`Condition ${v > 0 ? \"+\" : \"\"}${v}`"
+ },
+ {
+  "id": "j578",
+  "kind": "tpl",
+  "file": "events.js",
+  "raw": "`폼 ${v > 0 ? \"▲\" : \"▼\"}`",
+  "en": "`Form ${v > 0 ? \"▲\" : \"▼\"}`"
+ },
+ {
+  "id": "j579",
+  "kind": "tpl",
+  "file": "events.js",
+  "raw": "`💰 ${v > 0 ? \"+\" : \"\"}${v}만`",
+  "en": "`💰 ${v > 0 ? \"+\" : \"\"}${fmtMoney(v)}`"
+ },
+ {
+  "id": "j580",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"크리스마스 자선 경기\"",
+  "en": null
+ },
+ {
+  "id": "j581",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"크리스마스를 맞아 어린이 병원 자선 경기에 초대받았어요. 산타 모자를 쓴 아이들이 기다리고 있대요.\"",
+  "en": null
+ },
+ {
+  "id": "j582",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🎅 산타 복장으로 뛰기\"",
+  "en": null
+ },
+ {
+  "id": "j583",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"명성 크게↑ 컨디션↓\"",
+  "en": null
+ },
+ {
+  "id": "j584",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🎁 선물을 한가득 들고 가기\"",
+  "en": null
+ },
+ {
+  "id": "j585",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"💰 · 명성↑ 폼↑\"",
+  "en": null
+ },
+ {
+  "id": "j586",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🏡 가족과 조용히 보내기\"",
+  "en": null
+ },
+ {
+  "id": "j587",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"컨디션 크게↑\"",
+  "en": "\"Condition big↑\""
+ },
+ {
+  "id": "j588",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"라이벌의 크리스마스 카드\"",
+  "en": null
+ },
+ {
+  "id": "j589",
+  "kind": "tpl",
+  "file": "events.js",
+  "raw": "`${R(S)}에게서 크리스마스 카드가 왔어요. \"올해도 고마웠다. 내년엔 내가 이긴다.\"`",
+  "en": null
+ },
+ {
+  "id": "j590",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"💌 따뜻하게 답장\"",
+  "en": null
+ },
+ {
+  "id": "j591",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"라이벌 관계↑ 폼↑\"",
+  "en": null
+ },
+ {
+  "id": "j592",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🔥 \\\"내년에도 내가 이겨\\\" 답장\"",
+  "en": null
+ },
+ {
+  "id": "j593",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"라이벌 관계↓ 숙련↑\"",
+  "en": null
+ },
+ {
+  "id": "j594",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"해외 단기 연수 제안\"",
+  "en": "\"Short Training Abroad\""
+ },
+ {
+  "id": "j595",
+  "kind": "tpl",
+  "file": "events.js",
+  "raw": "`유럽 명문 아카데미에서 2주 특별 연수를 제안했어요. 비용은 ${fmtMoney(abroadCost(S))}. 잠든 재능이 깨어날지도 몰라요.`",
+  "en": "`A top European academy offered you a special 2-week camp. It costs ${fmtMoney(abroadCost(S))}. It might wake up a hidden talent.`"
+ },
+ {
+  "id": "j596",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🧬 주력 능력치 집중 연수\"",
+  "en": "\"🧬 Focus on main stat\""
+ },
+ {
+  "id": "j597",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"💰 · 주력 숙련 +12\"",
+  "en": "\"💰 · Main Mastery +12\""
+ },
+ {
+  "id": "j598",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🔀 약점 보완 연수\"",
+  "en": "\"🔀 Fix weak spots\""
+ },
+ {
+  "id": "j599",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"💰 · 가장 낮은 주요 능력치 +3 · 숙련 +8\"",
+  "en": "\"💰 · Lowest key stat +3 · Mastery +8\""
+ },
+ {
+  "id": "j600",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🙅 이번엔 사양\"",
+  "en": "\"🙅 Not this time\""
+ },
+ {
+  "id": "j601",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"컨디션↑\"",
+  "en": "\"Condition↑\""
+ },
+ {
+  "id": "j602",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"라이벌의 도발\"",
+  "en": "\"Rival's Taunt\""
+ },
+ {
+  "id": "j603",
+  "kind": "tpl",
+  "file": "events.js",
+  "raw": "`${josa(R(S), \"이/가\")} 단체 사진에 혼자 가운데 서서 글을 올렸어요.\\n\"이 팀 에이스는 누구? ㅋ\"`",
+  "en": null
+ },
+ {
+  "id": "j604",
+  "kind": "tpl",
+  "file": "events.js",
+  "raw": "`${josa(R(S), \"이/가\")} SNS에 글을 올렸어요.\\n\"요즘 좀 한다고? 한 시즌 반짝이겠지 ㅋ\"`",
+  "en": null
+ },
+ {
+  "id": "j605",
+  "kind": "tpl",
+  "file": "events.js",
+  "raw": "`${josa(R(S), \"이/가\")} SNS에 글을 올렸어요.\\n\"${S.name}? 같은 무대에 서려면 한참 멀었지 ㅋ\"`",
+  "en": "`${josa(R(S), \"\\uc774/\\uac00\")} posted on social media.\\n\"${S.name}? Still miles away from my level lol\"`"
+ },
+ {
+  "id": "j606",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🔥 맞받아친다\"",
+  "en": "\"🔥 Fire back\""
+ },
+ {
+  "id": "j607",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"명성↑ 폼↑ 관계↓\"",
+  "en": "\"Fame↑ Form↑ Relation↓\""
+ },
+ {
+  "id": "j608",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🤐 실력으로 보여준다\"",
+  "en": "\"🤐 Let my play talk\""
+ },
+ {
+  "id": "j609",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"다음 훈련 1.6배\"",
+  "en": "\"Next training x1.6\""
+ },
+ {
+  "id": "j610",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"다음 훈련 효율 1.6배\"",
+  "en": "\"Next training efficiency x1.6\""
+ },
+ {
+  "id": "j611",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"😄 웃으며 넘긴다\"",
+  "en": "\"😄 Laugh it off\""
+ },
+ {
+  "id": "j612",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"관계↑\"",
+  "en": "\"Relation↑\""
+ },
+ {
+  "id": "j613",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"몰래 야간 훈련?\"",
+  "en": "\"Secret Night Training?\""
+ },
+ {
+  "id": "j614",
+  "kind": "tpl",
+  "file": "events.js",
+  "raw": "`다들 잠든 밤, 훈련장 불이 아직 켜져 있어요.\\n${STAT_NAME[mainStat(S)]} 연습을 조금 더 해볼까요?`",
+  "en": "`Everyone's asleep, but the training ground lights are still on.\\nPractice some more ${STAT_NAME[mainStat(S)]}?`"
+ },
+ {
+  "id": "j615",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"💪 한다\"",
+  "en": "\"💪 Do it\""
+ },
+ {
+  "id": "j616",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"주력 스탯↑ 컨디션↓\"",
+  "en": "\"Main stat↑ Condition↓\""
+ },
+ {
+  "id": "j617",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"😴 푹 잔다\"",
+  "en": "\"😴 Sleep well\""
+ },
+ {
+  "id": "j618",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"감독님의 포지션 실험\"",
+  "en": "\"Coach's Position Test\""
+ },
+ {
+  "id": "j619",
+  "kind": "tpl",
+  "file": "events.js",
+  "raw": "`\"오늘 연습경기는 수비 라인에서 뛰어볼래? 보는 눈이 넓어질 거다.\"`",
+  "en": "`\"Want to play in the back line in today's scrimmage? It'll widen your vision.\"`"
+ },
+ {
+  "id": "j620",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🙆 해볼게요\"",
+  "en": "\"🙆 I'll try\""
+ },
+ {
+  "id": "j621",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"수비·체력↑\"",
+  "en": "\"Defense·Stamina↑\""
+ },
+ {
+  "id": "j622",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🙅 제 자리에서 뛸게요\"",
+  "en": "\"🙅 I'll stay in my spot\""
+ },
+ {
+  "id": "j623",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"주력 스탯↑ 폼↓\"",
+  "en": "\"Main stat↑ Form↓\""
+ },
+ {
+  "id": "j624",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"동기들의 파티 초대\"",
+  "en": "\"Party Invite\""
+ },
+ {
+  "id": "j625",
+  "kind": "tpl",
+  "file": "events.js",
+  "raw": "`유스 동기들이 주말 파티를 연대요. ${R(S)}도 온다는 소문이…`",
+  "en": "`Your Youth teammates are throwing a weekend party. Rumor says ${R(S)} is coming too…`"
+ },
+ {
+  "id": "j626",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🕺 간다\"",
+  "en": "\"🕺 Go\""
+ },
+ {
+  "id": "j627",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"폼↑ 관계↑ 컨디션↓\"",
+  "en": "\"Form↑ Relation↑ Condition↓\""
+ },
+ {
+  "id": "j628",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🏠 쉰다\"",
+  "en": "\"🏠 Rest\""
+ },
+ {
+  "id": "j629",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"컨디션↑ 다음 훈련 1.2배\"",
+  "en": "\"Condition↑ Next training x1.2\""
+ },
+ {
+  "id": "j630",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\" · 다음 훈련 1.2배\"",
+  "en": "\" · Next training x1.2\""
+ },
+ {
+  "id": "j631",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"엄마의 전화\"",
+  "en": "\"Call from Mom\""
+ },
+ {
+  "id": "j632",
+  "kind": "tpl",
+  "file": "events.js",
+  "raw": "`\"밥은 잘 먹고 다니니? 얼굴 본 지 너무 오래됐다…\"`",
+  "en": "`\"Are you eating well? It's been too long since I saw your face…\"`"
+ },
+ {
+  "id": "j633",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🏡 집에 다녀온다\"",
+  "en": "\"🏡 Visit home\""
+ },
+ {
+  "id": "j634",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"컨디션 크게↑ 폼↑\"",
+  "en": "\"Condition big↑ Form↑\""
+ },
+ {
+  "id": "j635",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"📱 영상통화만\"",
+  "en": "\"📱 Just a video call\""
+ },
+ {
+  "id": "j636",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"스카우트가 지켜본다\"",
+  "en": "\"A Scout Is Watching\""
+ },
+ {
+  "id": "j637",
+  "kind": "tpl",
+  "file": "events.js",
+  "raw": "`오늘 연습경기 관중석에 해외 구단 스카우트가 보여요.`",
+  "en": "`There's a scout from a foreign club in the stands at today's scrimmage.`"
+ },
+ {
+  "id": "j638",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"✨ 개인기 쇼\"",
+  "en": "\"✨ Skill show\""
+ },
+ {
+  "id": "j639",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"도박: 명성 크게↑ 또는↓\"",
+  "en": "\"Gamble: Fame big↑ or↓\""
+ },
+ {
+  "id": "j640",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"대성공! \"",
+  "en": "\"Huge success! \""
+ },
+ {
+  "id": "j641",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"공을 뺏겼어요… \"",
+  "en": "\"Lost the ball… \""
+ },
+ {
+  "id": "j642",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🤝 팀플레이\"",
+  "en": "\"🤝 Team play\""
+ },
+ {
+  "id": "j643",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"명성↑ 패스↑\"",
+  "en": "\"Fame↑ Passing↑\""
+ },
+ {
+  "id": "j644",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"라이벌의 제안\"",
+  "en": "\"Rival's Offer\""
+ },
+ {
+  "id": "j645",
+  "kind": "tpl",
+  "file": "events.js",
+  "raw": "`${R(S)}: \"…야. 오늘 끝나고 같이 좀 뛸래? 너 상대로 연습하는 게 제일 늘더라.\"`",
+  "en": "`${R(S)}: \"…Hey. Wanna train together after this? Going against you helps me improve the most.\"`"
+ },
+ {
+  "id": "j646",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"👊 좋아\"",
+  "en": "\"👊 Sure\""
+ },
+ {
+  "id": "j647",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"약한 스탯 둘↑ 관계↑ (라이벌도 성장)\"",
+  "en": "\"Two weak stats↑ Relation↑ (Rival grows too)\""
+ },
+ {
+  "id": "j648",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🙅 혼자 할게\"",
+  "en": "\"🙅 I'll go solo\""
+ },
+ {
+  "id": "j649",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"다음 훈련 1.4배 관계↓\"",
+  "en": "\"Next training x1.4 Relation↓\""
+ },
+ {
+  "id": "j650",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"다음 훈련 1.4배 · \"",
+  "en": "\"Next training x1.4 · \""
+ },
+ {
+  "id": "j651",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"무릎이 시큰거려요\"",
+  "en": "\"Sore Knee\""
+ },
+ {
+  "id": "j652",
+  "kind": "tpl",
+  "file": "events.js",
+  "raw": "`훈련 중 무릎에 찌릿한 느낌이 왔어요. 트레이너는 쉬라고 하는데…`",
+  "en": "`You felt a sharp twinge in your knee during training. The trainer says to rest…`"
+ },
+ {
+  "id": "j653",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🧊 쉰다\"",
+  "en": "\"🧊 Rest\""
+ },
+ {
+  "id": "j654",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"컨디션↑ 안전\"",
+  "en": "\"Condition↑ Safe\""
+ },
+ {
+  "id": "j655",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"😤 참고 뛴다\"",
+  "en": "\"😤 Play through it\""
+ },
+ {
+  "id": "j656",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"도박: 부상 위험\"",
+  "en": "\"Gamble: Injury risk\""
+ },
+ {
+  "id": "j657",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"결국 부상… 1턴 결장\"",
+  "en": "\"Injured after all… out 1 turn\""
+ },
+ {
+  "id": "j658",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"버텼어요! \"",
+  "en": "\"Held up! \""
+ },
+ {
+  "id": "j659",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"레전드의 원포인트 레슨\"",
+  "en": "\"Legend's One-Point Lesson\""
+ },
+ {
+  "id": "j660",
+  "kind": "tpl",
+  "file": "events.js",
+  "raw": "`은퇴한 레전드 선배가 개인 레슨을 해준대요. 레슨비는 120만.`",
+  "en": "`A retired legend offered you a private lesson. The fee is ₩1.2M.`"
+ },
+ {
+  "id": "j661",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🙇 받는다 (120만)\"",
+  "en": "\"🙇 Accept (₩1.2M)\""
+ },
+ {
+  "id": "j662",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"주력 스탯 크게↑ 숙련↑\"",
+  "en": "\"Main stat big↑ Mastery↑\""
+ },
+ {
+  "id": "j663",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🙏 사양한다\"",
+  "en": "\"🙏 Decline\""
+ },
+ {
+  "id": "j664",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"다음 기회에…\"",
+  "en": "\"Maybe next time…\""
+ },
+ {
+  "id": "j665",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"유튜버 협업 제안\"",
+  "en": "\"YouTuber Collab Offer\""
+ },
+ {
+  "id": "j666",
+  "kind": "tpl",
+  "file": "events.js",
+  "raw": "`구독자 80만 축구 유튜버가 챌린지 영상을 같이 찍자고 해요.`",
+  "en": "`A football YouTuber with 800K subscribers wants to film a challenge video with you.`"
+ },
+ {
+  "id": "j667",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"📸 찍는다\"",
+  "en": "\"📸 Film it\""
+ },
+ {
+  "id": "j668",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"명성↑ 💰↑ 컨디션↓\"",
+  "en": "\"Fame↑ 💰↑ Condition↓\""
+ },
+ {
+  "id": "j669",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"⚽ 훈련에 집중\"",
+  "en": "\"⚽ Focus on training\""
+ },
+ {
+  "id": "j670",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"다음 훈련 1.3배\"",
+  "en": "\"Next training x1.3\""
+ },
+ {
+  "id": "j671",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"에이전트의 접근\"",
+  "en": "\"An Agent Approaches\""
+ },
+ {
+  "id": "j672",
+  "kind": "tpl",
+  "file": "events.js",
+  "raw": "`업계에서 이름난 에이전트가 명함을 내밀어요.\\n\"수수료는 연봉의 10%. 대신 더 좋은 오퍼를 물어오죠.\"`",
+  "en": "`A well-known agent hands you a business card.\\n\"My fee is 10% of your salary. In return, I'll bring you better offers.\"`"
+ },
+ {
+  "id": "j673",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"✍️ 계약한다\"",
+  "en": "\"✍️ Sign\""
+ },
+ {
+  "id": "j674",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"이적 제안↑ 연봉 협상↑\"",
+  "en": "\"Transfer offers↑ Salary talks↑\""
+ },
+ {
+  "id": "j675",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"에이전트 계약! 이적 제안이 늘어나요\"",
+  "en": "\"Agent signed! More transfer offers incoming\""
+ },
+ {
+  "id": "j676",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🙅 혼자 간다\"",
+  "en": "\"🙅 Go solo\""
+ },
+ {
+  "id": "j677",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"내 커리어는 내가 챙긴다\"",
+  "en": "\"I'll manage my own Career\""
+ },
+ {
+  "id": "j678",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"광고 촬영 제안\"",
+  "en": "\"Ad Shoot Offer\""
+ },
+ {
+  "id": "j679",
+  "kind": "tpl",
+  "file": "events.js",
+  "raw": "`스포츠 음료 광고 모델 제의가 왔어요. 촬영은 하루 꼬박 걸린대요.`",
+  "en": "`You got an offer to model for a sports drink ad. The shoot takes a full day.`"
+ },
+ {
+  "id": "j680",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🎥 찍는다\"",
+  "en": "\"🎥 Shoot it\""
+ },
+ {
+  "id": "j681",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"💰 크게↑ 명성↑ 컨디션↓\"",
+  "en": "\"💰 big↑ Fame↑ Condition↓\""
+ },
+ {
+  "id": "j682",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🙅 거절\"",
+  "en": "\"🙅 Decline\""
+ },
+ {
+  "id": "j683",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"폼↑\"",
+  "en": "\"Form↑\""
+ },
+ {
+  "id": "j684",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"출전 시간 문제\"",
+  "en": "\"Playing Time Issue\""
+ },
+ {
+  "id": "j685",
+  "kind": "tpl",
+  "file": "events.js",
+  "raw": "`또 벤치였어요. 감독실 문 앞에 섰어요.`",
+  "en": "`On the Bench again. You're standing at the coach's office door.`"
+ },
+ {
+  "id": "j686",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🗣️ 따진다\"",
+  "en": "\"🗣️ Confront\""
+ },
+ {
+  "id": "j687",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"도박: 다음 경기 선발 또는 명성↓\"",
+  "en": "\"Gamble: Start next match or Fame↓\""
+ },
+ {
+  "id": "j688",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"감독: \\\"좋다, 다음 경기 선발이다. 증명해 봐.\\\"\"",
+  "en": "\"Coach: \\\"Fine, you start next match. Prove it.\\\"\""
+ },
+ {
+  "id": "j689",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"감독의 표정이 굳었어요… \"",
+  "en": "\"The coach's face hardened… \""
+ },
+ {
+  "id": "j690",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🏋️ 묵묵히 훈련\"",
+  "en": "\"🏋️ Train quietly\""
+ },
+ {
+  "id": "j691",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"다음 훈련 1.4배\"",
+  "en": "\"Next training x1.4\""
+ },
+ {
+  "id": "j692",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"경기 후 인터뷰\"",
+  "en": "\"Post-match Interview\""
+ },
+ {
+  "id": "j693",
+  "kind": "tpl",
+  "file": "events.js",
+  "raw": "`기자: \"${st}연승 중인데요, 비결이 뭔가요? ${R(S)} 선수와의 비교도 한 말씀 해주시죠.\"`",
+  "en": null
+ },
+ {
+  "id": "j694",
+  "kind": "tpl",
+  "file": "events.js",
+  "raw": "`기자: \"팀이 ${-st}연패인데요, 분위기 어떤가요? ${R(S)} 선수는 잘나가던데요.\"`",
+  "en": null
+ },
+ {
+  "id": "j695",
+  "kind": "tpl",
+  "file": "events.js",
+  "raw": "`기자: \"${R(S)} 선수와 자주 비교되는데요, 한 말씀 해주시죠.\"`",
+  "en": "`Reporter: \"You're often compared with ${R(S)}. Any comment?\"`"
+ },
+ {
+  "id": "j696",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🙇 겸손하게\"",
+  "en": "\"🙇 Stay humble\""
+ },
+ {
+  "id": "j697",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"명성↑ 관계↑\"",
+  "en": "\"Fame↑ Relation↑\""
+ },
+ {
+  "id": "j698",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"😎 자신 있게\"",
+  "en": "\"😎 Be confident\""
+ },
+ {
+  "id": "j699",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"명성↑ 폼↑\"",
+  "en": "\"Fame↑ Form↑\""
+ },
+ {
+  "id": "j700",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🔥 라이벌 저격\"",
+  "en": "\"🔥 Call out Rival\""
+ },
+ {
+  "id": "j701",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"명성 크게↑ 관계 크게↓\"",
+  "en": "\"Fame big↑ Relation big↓\""
+ },
+ {
+  "id": "j702",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"라이벌 부상 소식\"",
+  "en": "\"Rival Injured\""
+ },
+ {
+  "id": "j703",
+  "kind": "tpl",
+  "file": "events.js",
+  "raw": "`${josa(R(S), \"이/가\")} 경기 중 발목 부상으로 실려 나갔대요. 몇 주 결장이 예상된대요.`",
+  "en": "`${josa(R(S), \"\\uc774/\\uac00\")} was carried off with an ankle Injury. Expected out for a few weeks.`"
+ },
+ {
+  "id": "j704",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"💐 병문안 간다\"",
+  "en": "\"💐 Visit\""
+ },
+ {
+  "id": "j705",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"관계 크게↑\"",
+  "en": "\"Relation big↑\""
+ },
+ {
+  "id": "j706",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"💬 메시지만\"",
+  "en": "\"💬 Just a message\""
+ },
+ {
+  "id": "j707",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"😶 모른 척\"",
+  "en": "\"😶 Ignore it\""
+ },
+ {
+  "id": "j708",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"다음 훈련 1.3배 관계↓\"",
+  "en": "\"Next training x1.3 Relation↓\""
+ },
+ {
+  "id": "j709",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"다음 훈련 1.3배 · \"",
+  "en": "\"Next training x1.3 · \""
+ },
+ {
+  "id": "j710",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"국가대표 소집!\"",
+  "en": "\"National Team Call-up!\""
+ },
+ {
+  "id": "j711",
+  "kind": "tpl",
+  "file": "events.js",
+  "raw": "`A매치 기간, 국가대표 명단에 이름이 올랐어요!`",
+  "en": "`It's the international match break, and you made the national team squad!`"
+ },
+ {
+  "id": "j712",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🫡 응한다\"",
+  "en": "\"🫡 Answer the call\""
+ },
+ {
+  "id": "j713",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"명성 크게↑ 폼↑ 컨디션↓\"",
+  "en": "\"Fame big↑ Form↑ Condition↓\""
+ },
+ {
+  "id": "j714",
+  "kind": "tpl",
+  "file": "events.js",
+  "raw": "` · A매치 ${S.career.caps}경기`",
+  "en": "` · ${S.career.caps} international caps`"
+ },
+ {
+  "id": "j715",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🩹 소속팀에 집중\"",
+  "en": "\"🩹 Focus on club\""
+ },
+ {
+  "id": "j716",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"등번호 10번 제안\"",
+  "en": "\"No. 10 Shirt Offer\""
+ },
+ {
+  "id": "j717",
+  "kind": "tpl",
+  "file": "events.js",
+  "raw": "`구단이 상징적인 10번을 달아달래요. 기대와 부담이 함께 따라와요.`",
+  "en": "`The club wants you to wear the iconic No. 10. Big expectations, big pressure.`"
+ },
+ {
+  "id": "j718",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🔟 받는다\"",
+  "en": "\"🔟 Take it\""
+ },
+ {
+  "id": "j719",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"명성 크게↑\"",
+  "en": "\"Fame big↑\""
+ },
+ {
+  "id": "j720",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"이제 당신이 10번! \"",
+  "en": "\"You're the No. 10 now! \""
+ },
+ {
+  "id": "j721",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🙂 지금 번호로\"",
+  "en": "\"🙂 Keep my number\""
+ },
+ {
+  "id": "j722",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"스폰서 축구화 계약\"",
+  "en": "\"Boot Sponsor Deal\""
+ },
+ {
+  "id": "j723",
+  "kind": "tpl",
+  "file": "events.js",
+  "raw": "`스포츠 브랜드가 축구화 스폰서를 제안했어요. 어떤 라인을 고를까요?`",
+  "en": "`A sports brand offered you a boot sponsorship. Which line will you pick?`"
+ },
+ {
+  "id": "j724",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"⚡ 스피드 라인\"",
+  "en": "\"⚡ Speed line\""
+ },
+ {
+  "id": "j725",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"스피드 +3\"",
+  "en": "\"Speed +3\""
+ },
+ {
+  "id": "j726",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"💥 파워 라인\"",
+  "en": "\"💥 Power line\""
+ },
+ {
+  "id": "j727",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"슛 +3\"",
+  "en": "\"Shooting +3\""
+ },
+ {
+  "id": "j728",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🎯 컨트롤 라인\"",
+  "en": "\"🎯 Control line\""
+ },
+ {
+  "id": "j729",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"패스·드리블 +2\"",
+  "en": "\"Passing·Dribbling +2\""
+ },
+ {
+  "id": "j730",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"꼬마 팬의 편지\"",
+  "en": "\"Letter from a Young Fan\""
+ },
+ {
+  "id": "j731",
+  "kind": "tpl",
+  "file": "events.js",
+  "raw": "`\"${S.name} 선수처럼 되고 싶어요! 저도 ${POS[S.pos].name}예요!\"`",
+  "en": "`\"I want to be like ${S.name}! I'm a ${POS[S.pos].name} too!\"`"
+ },
+ {
+  "id": "j732",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"📹 답장 영상\"",
+  "en": "\"📹 Video reply\""
+ },
+ {
+  "id": "j733",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"✍️ 사인볼 보내기\"",
+  "en": "\"✍️ Send signed ball\""
+ },
+ {
+  "id": "j734",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"해외 생활 향수병\"",
+  "en": null
+ },
+ {
+  "id": "j735",
+  "kind": "tpl",
+  "file": "events.js",
+  "raw": "`${LEAGUES[S.pro.league].flag} 타지 생활 몇 주째. 밤마다 고향 음식이 생각나고, 혼자 먹는 저녁이 길게 느껴져요.`",
+  "en": null
+ },
+ {
+  "id": "j736",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"✈️ 가족을 초대한다\"",
+  "en": null
+ },
+ {
+  "id": "j737",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"💰 · 컨디션↑ 폼↑\"",
+  "en": null
+ },
+ {
+  "id": "j738",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🍜 동네 한식당 단골 되기\"",
+  "en": null
+ },
+ {
+  "id": "j739",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"📘 현지어 공부를 시작한다\"",
+  "en": null
+ },
+ {
+  "id": "j740",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"감독 신뢰↑\"",
+  "en": "\"Coach trust↑\""
+ },
+ {
+  "id": "j741",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"통역 없는 전술 미팅\"",
+  "en": null
+ },
+ {
+  "id": "j742",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"감독이 빠르게 전술판을 짚어 가며 설명해요. 절반은 알아듣고 절반은 감으로…\"",
+  "en": null
+ },
+ {
+  "id": "j743",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🙋 끝나고 따로 물어본다\"",
+  "en": null
+ },
+ {
+  "id": "j744",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"👀 동료 움직임을 보고 따라 한다\"",
+  "en": null
+ },
+ {
+  "id": "j745",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"😅 대충 고개만 끄덕인다\"",
+  "en": null
+ },
+ {
+  "id": "j746",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"감독 신뢰↓\"",
+  "en": null
+ },
+ {
+  "id": "j747",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"주장 완장 제안\"",
+  "en": null
+ },
+ {
+  "id": "j748",
+  "kind": "tpl",
+  "file": "events.js",
+  "raw": "`${S.pro.club} 감독이 불렀어요. \"이번 시즌부터 주장을 맡아 줬으면 한다.\"`",
+  "en": null
+ },
+ {
+  "id": "j749",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"©️ 영광입니다\"",
+  "en": null
+ },
+ {
+  "id": "j750",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"명성 크게↑ 감독 신뢰↑\"",
+  "en": null
+ },
+ {
+  "id": "j751",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🙏 아직은 실력에 집중할게요\"",
+  "en": null
+ },
+ {
+  "id": "j752",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"은퇴 시기를 묻는 기자\"",
+  "en": null
+ },
+ {
+  "id": "j753",
+  "kind": "tpl",
+  "file": "events.js",
+  "raw": "`기자: \"${S.age}세인데요, 은퇴 시기를 생각해 보셨나요?\"`",
+  "en": null
+ },
+ {
+  "id": "j754",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🔥 아직 보여줄 게 많아요\"",
+  "en": null
+ },
+ {
+  "id": "j755",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"폼↑ 명성↑\"",
+  "en": "\"Form↑ Fame↑\""
+ },
+ {
+  "id": "j756",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🙂 몸이 허락할 때까지\"",
+  "en": null
+ },
+ {
+  "id": "j757",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🌱 후배들에게 길을 열어 줘야죠\"",
+  "en": null
+ },
+ {
+  "id": "j758",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"감독 신뢰↑ 명성↑\"",
+  "en": "\"Coach trust↑ Fame↑\""
+ },
+ {
+  "id": "j759",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"신인 후배의 부탁\"",
+  "en": null
+ },
+ {
+  "id": "j760",
+  "kind": "tpl",
+  "file": "events.js",
+  "raw": "`팀에 새로 온 열여덟 살 신인이 다가와요. \"선배님처럼 ${STAT_NAME[mainStat(S)]} 잘하고 싶어요. 훈련 끝나고 봐 주실 수 있나요?\"`",
+  "en": null
+ },
+ {
+  "id": "j761",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🤝 같이 남아서 훈련\"",
+  "en": null
+ },
+ {
+  "id": "j762",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"감독 신뢰↑ 명성↑ 컨디션↓\"",
+  "en": null
+ },
+ {
+  "id": "j763",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🗒️ 요점만 짧게 알려 준다\"",
+  "en": null
+ },
+ {
+  "id": "j764",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🙅 내 훈련도 바빠\"",
+  "en": null
+ },
+ {
+  "id": "j765",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"다음 훈련 효율 1.3배\"",
+  "en": null
+ },
+ {
+  "id": "j766",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"강등권 위기\"",
+  "en": null
+ },
+ {
+  "id": "j767",
+  "kind": "tpl",
+  "file": "events.js",
+  "raw": "`${S.pro.club}는 리그 ${myRank()}위. 라커룸 공기가 무거워요. 남은 경기에 팀의 운명이 걸렸어요.`",
+  "en": null
+ },
+ {
+  "id": "j768",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"📣 동료들을 모아 다독인다\"",
+  "en": null
+ },
+ {
+  "id": "j769",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"감독 신뢰↑ 폼↑\"",
+  "en": null
+ },
+ {
+  "id": "j770",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"💪 말보다 훈련으로\"",
+  "en": null
+ },
+ {
+  "id": "j771",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"📞 에이전트에게 이적 문의\"",
+  "en": null
+ },
+ {
+  "id": "j772",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"감독 신뢰↓ 이적 의향\"",
+  "en": null
+ },
+ {
+  "id": "j773",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"이적 시장에서 제안이 조금 더 와요\"",
+  "en": null
+ },
+ {
+  "id": "j774",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"라이벌 팀과의 맞대결 전야\"",
+  "en": null
+ },
+ {
+  "id": "j775",
+  "kind": "tpl",
+  "file": "events.js",
+  "raw": "`다음 경기 상대는 ${S.rival.club}. ${josa(R(S), \"이/가\")} 기자회견에서 \"이번엔 확실히 이긴다\"고 했대요.`",
+  "en": null
+ },
+ {
+  "id": "j776",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🎯 상대 영상을 분석한다\"",
+  "en": null
+ },
+ {
+  "id": "j777",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"폼↑ 감독 신뢰↑\"",
+  "en": null
+ },
+ {
+  "id": "j778",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🔥 SNS로 맞받아친다\"",
+  "en": null
+ },
+ {
+  "id": "j779",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"명성↑ 관계↓\"",
+  "en": null
+ },
+ {
+  "id": "j780",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"😴 평소처럼 푹 잔다\"",
+  "en": null
+ },
+ {
+  "id": "j781",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"슬럼프\"",
+  "en": null
+ },
+ {
+  "id": "j782",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"최근 경기가 잘 안 풀려요. 공이 발에 안 붙고, 자꾸 생각이 많아져요.\"",
+  "en": null
+ },
+ {
+  "id": "j783",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🎬 내 경기 영상을 돌려 본다\"",
+  "en": null
+ },
+ {
+  "id": "j784",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🧘 하루 푹 쉬며 머리를 비운다\"",
+  "en": null
+ },
+ {
+  "id": "j785",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"컨디션↑ 폼↑\"",
+  "en": null
+ },
+ {
+  "id": "j786",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🏃 기본기 훈련을 두 배로\"",
+  "en": null
+ },
+ {
+  "id": "j787",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"빅클럽 이적설\"",
+  "en": null
+ },
+ {
+  "id": "j788",
+  "kind": "tpl",
+  "file": "events.js",
+  "raw": "`\"${S.name}, 빅클럽들이 주목\" 기사가 떴어요. ${S.pro.club} 팬들이 술렁여요.`",
+  "en": null
+ },
+ {
+  "id": "j789",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🏟️ \\\"지금 팀에 집중할게요\\\"\"",
+  "en": null
+ },
+ {
+  "id": "j790",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"😏 \\\"제안이 오면 생각해 보죠\\\"\"",
+  "en": null
+ },
+ {
+  "id": "j791",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"이적 의향 · 감독 신뢰↓\"",
+  "en": null
+ },
+ {
+  "id": "j792",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🤐 노코멘트\"",
+  "en": null
+ },
+ {
+  "id": "j793",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"변화 없음\"",
+  "en": null
+ },
+ {
+  "id": "j794",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"기사는 금방 잠잠해졌어요\"",
+  "en": null
+ },
+ {
+  "id": "j795",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"감독과의 거리\"",
+  "en": null
+ },
+ {
+  "id": "j796",
+  "kind": "tpl",
+  "file": "events.js",
+  "raw": "`요즘 ${S.pro.club} 감독이 눈을 잘 안 마주쳐요. 훈련에서도 지시가 짧아졌어요.`",
+  "en": null
+ },
+ {
+  "id": "j797",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🚪 면담을 신청한다\"",
+  "en": null
+ },
+ {
+  "id": "j798",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"💪 훈련장에 제일 먼저 나온다\"",
+  "en": null
+ },
+ {
+  "id": "j799",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"감독 신뢰↑ 컨디션↓\"",
+  "en": null
+ },
+ {
+  "id": "j800",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🙄 신경 쓰지 않는다\"",
+  "en": null
+ },
+ {
+  "id": "j801",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"홈 팬들의 야유\"",
+  "en": null
+ },
+ {
+  "id": "j802",
+  "kind": "tpl",
+  "file": "events.js",
+  "raw": "`연패 중인 ${S.pro.club}. 홈 경기장에 야유가 쏟아졌어요.`",
+  "en": null
+ },
+ {
+  "id": "j803",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🙇 경기 뒤 팬들에게 사과한다\"",
+  "en": null
+ },
+ {
+  "id": "j804",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"명성↑\"",
+  "en": "\"Fame↑\""
+ },
+ {
+  "id": "j805",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🔥 다음 경기로 보여준다\"",
+  "en": null
+ },
+ {
+  "id": "j806",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"폼↑ 컨디션↓\"",
+  "en": "\"Form↑ Condition↓\""
+ },
+ {
+  "id": "j807",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🎧 귀를 막고 집중\"",
+  "en": null
+ },
+ {
+  "id": "j808",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"동료와의 언쟁\"",
+  "en": null
+ },
+ {
+  "id": "j809",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"훈련 중 거친 태클에 동료와 말다툼이 붙었어요. 다들 쳐다보고 있어요.\"",
+  "en": null
+ },
+ {
+  "id": "j810",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🤝 먼저 손을 내민다\"",
+  "en": "\"🤝 Offer a handshake\""
+ },
+ {
+  "id": "j811",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"😤 물러서지 않는다\"",
+  "en": null
+ },
+ {
+  "id": "j812",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"폼↑ 감독 신뢰↓\"",
+  "en": null
+ },
+ {
+  "id": "j813",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"자선 행사 초대\"",
+  "en": null
+ },
+ {
+  "id": "j814",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"소아 병동 아이들을 위한 자선 경기와 기부 행사에 초대받았어요.\"",
+  "en": null
+ },
+ {
+  "id": "j815",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"💝 크게 기부하고 참석\"",
+  "en": null
+ },
+ {
+  "id": "j816",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"💰 · 명성 크게↑\"",
+  "en": null
+ },
+ {
+  "id": "j817",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"⚽ 경기만 뛰어 준다\"",
+  "en": null
+ },
+ {
+  "id": "j818",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"명성↑ 컨디션↓\"",
+  "en": null
+ },
+ {
+  "id": "j819",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🙏 이번엔 사양\"",
+  "en": null
+ },
+ {
+  "id": "j820",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"다음 기회를 약속했어요\"",
+  "en": null
+ },
+ {
+  "id": "j821",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"친구의 투자 제안\"",
+  "en": null
+ },
+ {
+  "id": "j822",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"어릴 적 친구가 카페 창업에 투자해 달래요. 잘되면 크게 남지만, 장담은 못 한대요.\"",
+  "en": null
+ },
+ {
+  "id": "j823",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"💸 투자한다\"",
+  "en": null
+ },
+ {
+  "id": "j824",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"💰 운에 맡기기\"",
+  "en": null
+ },
+ {
+  "id": "j825",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\" (대박!)\"",
+  "en": null
+ },
+ {
+  "id": "j826",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\" (가게가 문을 닫았어요)\"",
+  "en": null
+ },
+ {
+  "id": "j827",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🙅 정중히 거절\"",
+  "en": null
+ },
+ {
+  "id": "j828",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"친구는 아쉬워했지만 이해했어요\"",
+  "en": null
+ },
+ {
+  "id": "j829",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"유스팀 학업 시험\"",
+  "en": null
+ },
+ {
+  "id": "j830",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"다음 주가 기말고사예요. 유스팀은 성적이 너무 낮으면 출전을 제한해요.\"",
+  "en": null
+ },
+ {
+  "id": "j831",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"📖 밤새 공부한다\"",
+  "en": null
+ },
+ {
+  "id": "j832",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"⚖️ 공부와 훈련을 반반\"",
+  "en": null
+ },
+ {
+  "id": "j833",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"컨디션↓ 조금\"",
+  "en": null
+ },
+ {
+  "id": "j834",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"⚽ 축구만 한다\"",
+  "en": null
+ },
+ {
+  "id": "j835",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"다음 훈련 1.4배 · 폼↓\"",
+  "en": null
+ },
+ {
+  "id": "j836",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"다음 훈련 효율 1.4배\"",
+  "en": null
+ },
+ {
+  "id": "j837",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"유스팀 주장 선임\"",
+  "en": null
+ },
+ {
+  "id": "j838",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"유스팀 코치가 이번 시즌 주장을 맡아 보래요. 동기들도 고개를 끄덕여요.\"",
+  "en": null
+ },
+ {
+  "id": "j839",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🎖️ 맡을게요\"",
+  "en": null
+ },
+ {
+  "id": "j840",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🙏 아직은 부담돼요\"",
+  "en": null
+ },
+ {
+  "id": "j841",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"모교 축구교실 방문\"",
+  "en": null
+ },
+ {
+  "id": "j842",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"처음 축구를 시작한 동네 축구교실에서 아이들 앞에 서 달래요.\"",
+  "en": null
+ },
+ {
+  "id": "j843",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"⚽ 같이 공을 찬다\"",
+  "en": null
+ },
+ {
+  "id": "j844",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🎁 축구공을 선물한다\"",
+  "en": null
+ },
+ {
+  "id": "j845",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"💰 · 명성↑\"",
+  "en": null
+ },
+ {
+  "id": "j846",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"감독 신뢰 그대로\"",
+  "en": "\"Coach trust unchanged\""
+ },
+ {
+  "id": "j847",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"해트트릭 기념구\"",
+  "en": "\"Hat-trick Ball\""
+ },
+ {
+  "id": "j848",
+  "kind": "tpl",
+  "file": "events.js",
+  "raw": "`${d.opp || \"상대\"}전 해트트릭! 주심이 경기 공을 건네줬어요. 어떻게 할까요?`",
+  "en": "`Hat-trick vs ${d.opp || \"the opponent\"}! The referee handed you the match ball. What will you do?`"
+ },
+ {
+  "id": "j849",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"👪 가족에게 선물\"",
+  "en": "\"👪 Give to family\""
+ },
+ {
+  "id": "j850",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"폼↑ 컨디션↑\"",
+  "en": "\"Form↑ Condition↑\""
+ },
+ {
+  "id": "j851",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"✍️ 팬 사인회 경품으로\"",
+  "en": "\"✍️ Fan event prize\""
+ },
+ {
+  "id": "j852",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🏛️ 구단 박물관에 기증\"",
+  "en": "\"🏛️ Donate to club museum\""
+ },
+ {
+  "id": "j853",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"언론의 극찬\"",
+  "en": "\"Media Praise\""
+ },
+ {
+  "id": "j854",
+  "kind": "tpl",
+  "file": "events.js",
+  "raw": "`평점 ${d.r}! \"오늘의 주인공은 ${S.name}\" 헤드라인이 쏟아졌어요.`",
+  "en": "`Rating ${d.r}! Headlines everywhere: \"${S.name} was the star of the day\"`"
+ },
+ {
+  "id": "j855",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🙇 팀 덕분이에요\"",
+  "en": "\"🙇 Thanks to the team\""
+ },
+ {
+  "id": "j856",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"😎 이제 시작일 뿐\"",
+  "en": "\"😎 This is just the start\""
+ },
+ {
+  "id": "j857",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"명성 크게↑ 폼↑\"",
+  "en": "\"Fame big↑ Form↑\""
+ },
+ {
+  "id": "j858",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"최악의 경기 뒤\"",
+  "en": "\"After a Terrible Match\""
+ },
+ {
+  "id": "j859",
+  "kind": "tpl",
+  "file": "events.js",
+  "raw": "`평점 ${d.r}. 감독이 라커룸에서 한마디도 하지 않았어요.`",
+  "en": "`Rating ${d.r}. The coach didn't say a word in the locker room.`"
+ },
+ {
+  "id": "j860",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🙇 먼저 사과한다\"",
+  "en": "\"🙇 Apologize first\""
+ },
+ {
+  "id": "j861",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🎞️ 밤새 영상 분석\"",
+  "en": "\"🎞️ All-night video study\""
+ },
+ {
+  "id": "j862",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"다음 훈련 1.5배 컨디션↓\"",
+  "en": "\"Next training x1.5 Condition↓\""
+ },
+ {
+  "id": "j863",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"다음 훈련 1.5배 · \"",
+  "en": "\"Next training x1.5 · \""
+ },
+ {
+  "id": "j864",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🧘 털어버린다\"",
+  "en": "\"🧘 Shake it off\""
+ },
+ {
+  "id": "j865",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"퇴장 후폭풍\"",
+  "en": "\"Red Card Fallout\""
+ },
+ {
+  "id": "j866",
+  "kind": "tpl",
+  "file": "events.js",
+  "raw": "`퇴장 장면이 하이라이트로 계속 돌아요. 기자들이 입장을 물어요.`",
+  "en": "`Your sending-off keeps replaying in the highlights. Reporters want a statement.`"
+ },
+ {
+  "id": "j867",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🙇 공개 사과\"",
+  "en": "\"🙇 Public apology\""
+ },
+ {
+  "id": "j868",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"📢 판정에 항의\"",
+  "en": "\"📢 Protest the call\""
+ },
+ {
+  "id": "j869",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"명성↑ 감독 신뢰↓\"",
+  "en": "\"Fame↑ Coach trust↓\""
+ },
+ {
+  "id": "j870",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🤐 조용히 반성\"",
+  "en": "\"🤐 Reflect quietly\""
+ },
+ {
+  "id": "j871",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"재활 방법\"",
+  "en": "\"Rehab Plan\""
+ },
+ {
+  "id": "j872",
+  "kind": "tpl",
+  "file": "events.js",
+  "raw": "`경기 중 부상으로 ${S.injured}경기 결장 예정이에요. 의무팀이 재활 방법을 물어요.`",
+  "en": "`You're out for ${S.injured} games with an Injury. The medical team asks how you want to rehab.`"
+ },
+ {
+  "id": "j873",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🛌 확실히 쉰다\"",
+  "en": "\"🛌 Rest fully\""
+ },
+ {
+  "id": "j874",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"⚡ 조기 복귀\"",
+  "en": "\"⚡ Early return\""
+ },
+ {
+  "id": "j875",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"결장 -1 · 30% 재발\"",
+  "en": "\"Out -1 · 30% relapse\""
+ },
+ {
+  "id": "j876",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"무리하다 재발… 결장 +2\"",
+  "en": "\"Pushed too hard and relapsed… Out +2\""
+ },
+ {
+  "id": "j877",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"조기 복귀 성공! 결장 -1\"",
+  "en": "\"Early return worked! Out -1\""
+ },
+ {
+  "id": "j878",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🏥 해외 전문 병원\"",
+  "en": "\"🏥 Specialist clinic abroad\""
+ },
+ {
+  "id": "j879",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"💰 수당 8경기치 · 결장 -1\"",
+  "en": "\"💰 8 match fees · Out -1\""
+ },
+ {
+  "id": "j880",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"돈이 모자라 그냥 쉬었어요 · \"",
+  "en": "\"Not enough money, so you just rested · \""
+ },
+ {
+  "id": "j881",
+  "kind": "tpl",
+  "file": "events.js",
+  "raw": "`💰 -${fmtMoney(c)} · 결장 -1`",
+  "en": "`💰 -${fmtMoney(c)} · Out -1`"
+ },
+ {
+  "id": "j882",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"3연패, 라커룸 분위기 최악\"",
+  "en": "\"3 Losses in a Row, Grim Locker Room\""
+ },
+ {
+  "id": "j883",
+  "kind": "tpl",
+  "file": "events.js",
+  "raw": "`${S.pro.club}가 3경기 연속 졌어요. 다들 고개를 숙이고 있어요.`",
+  "en": "`${S.pro.club} lost 3 games in a row. Everyone's heads are down.`"
+ },
+ {
+  "id": "j884",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🗣️ 선수단 미팅을 연다\"",
+  "en": "\"🗣️ Call a team meeting\""
+ },
+ {
+  "id": "j885",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"감독 신뢰↑ · 도박: 폼\"",
+  "en": "\"Coach trust↑ · Gamble: Form\""
+ },
+ {
+  "id": "j886",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"분위기 반전! \"",
+  "en": "\"Turned it around! \""
+ },
+ {
+  "id": "j887",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"말이 겉돌았어요 \"",
+  "en": "\"Your words fell flat \""
+ },
+ {
+  "id": "j888",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🏋️ 개인 훈련에 집중\"",
+  "en": "\"🏋️ Focus on solo training\""
+ },
+ {
+  "id": "j889",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"📵 SNS 잠시 끊기\"",
+  "en": "\"📵 Take a social media break\""
+ },
+ {
+  "id": "j890",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"4연승 상승세\"",
+  "en": "\"4-Game Win Streak\""
+ },
+ {
+  "id": "j891",
+  "kind": "tpl",
+  "file": "events.js",
+  "raw": "`${S.pro.club}가 4연승! 동료들이 회식을 하자고 해요.`",
+  "en": "`${S.pro.club} won 4 in a row! Teammates want a team dinner.`"
+ },
+ {
+  "id": "j892",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🍖 회식 참석\"",
+  "en": "\"🍖 Join the dinner\""
+ },
+ {
+  "id": "j893",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🧊 들뜨지 말자\"",
+  "en": "\"🧊 Stay grounded\""
+ },
+ {
+  "id": "j894",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"새 감독 부임\"",
+  "en": "\"New Coach Arrives\""
+ },
+ {
+  "id": "j895",
+  "kind": "tpl",
+  "file": "events.js",
+  "raw": "`${S.pro.club}에 ${d.n} 감독이 왔어요. ${d.f} · ${STYLES[d.s].name} 축구를 해요. 신뢰는 처음부터 다시 쌓아야 해요.`",
+  "en": "`${d.n} is the new coach of ${S.pro.club}. ${d.f} · ${STYLES[d.s].name} football. You'll have to build trust from scratch.`"
+ },
+ {
+  "id": "j896",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🤝 먼저 찾아가 인사\"",
+  "en": "\"🤝 Go say hello first\""
+ },
+ {
+  "id": "j897",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"감독 신뢰 크게↑\"",
+  "en": "\"Coach trust big↑\""
+ },
+ {
+  "id": "j898",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"📋 전술 공부\"",
+  "en": "\"📋 Study tactics\""
+ },
+ {
+  "id": "j899",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"감독 신뢰↑ 패스↑\"",
+  "en": "\"Coach trust↑ Passing↑\""
+ },
+ {
+  "id": "j900",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"⚽ 실력으로 보여준다\"",
+  "en": "\"⚽ Let my play talk\""
+ },
+ {
+  "id": "j901",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"다음 훈련 1.5배\"",
+  "en": "\"Next training x1.5\""
+ },
+ {
+  "id": "j902",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"새 팀 적응\"",
+  "en": "\"Settling In\""
+ },
+ {
+  "id": "j903",
+  "kind": "tpl",
+  "file": "events.js",
+  "raw": "`${S.pro.club}에서의 첫 주. 낯선 라커룸, 낯선 전술이에요.`",
+  "en": "`First week at ${S.pro.club}. New locker room, new tactics.`"
+ },
+ {
+  "id": "j904",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🍻 팀 회식 참석\"",
+  "en": "\"🍻 Join team dinner\""
+ },
+ {
+  "id": "j905",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"📚 언어·전술 공부\"",
+  "en": "\"📚 Study language & tactics\""
+ },
+ {
+  "id": "j906",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"📹 홈 팬 인사 영상\"",
+  "en": "\"📹 Hello video for home fans\""
+ },
+ {
+  "id": "j907",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"결승 전야\"",
+  "en": "\"Night Before the Final\""
+ },
+ {
+  "id": "j908",
+  "kind": "tpl",
+  "file": "events.js",
+  "raw": "`${S.pro.club}가 ${d.cup} 결승에 올랐어요! 결승을 앞두고 잠이 잘 안 와요.`",
+  "en": "`${S.pro.club} made the ${d.cup} Final! You can't sleep before the big game.`"
+ },
+ {
+  "id": "j909",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"😴 일찍 잔다\"",
+  "en": "\"😴 Sleep early\""
+ },
+ {
+  "id": "j910",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🎞️ 상대 영상 분석\"",
+  "en": "\"🎞️ Study opponent footage\""
+ },
+ {
+  "id": "j911",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"👪 가족을 경기장에 초대\"",
+  "en": "\"👪 Invite family to the stadium\""
+ },
+ {
+  "id": "j912",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"우승 경쟁\"",
+  "en": "\"Title Race\""
+ },
+ {
+  "id": "j913",
+  "kind": "tpl",
+  "file": "events.js",
+  "raw": "`리그 ${d.rank}위, 선두와 ${d.gap}점 차이! 남은 경기가 결승이에요.`",
+  "en": "`#${d.rank} in the league, ${d.gap} pts behind the leader! Every game left is a Final.`"
+ },
+ {
+  "id": "j914",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🎤 인터뷰로 분위기 띄우기\"",
+  "en": "\"🎤 Hype it up in interviews\""
+ },
+ {
+  "id": "j915",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"명성↑ 감독 신뢰↑\"",
+  "en": "\"Fame↑ Coach trust↑\""
+ },
+ {
+  "id": "j916",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🧊 한 경기씩 집중\"",
+  "en": "\"🧊 One game at a time\""
+ },
+ {
+  "id": "j917",
+  "kind": "tpl",
+  "file": "events.js",
+  "raw": "`${josa(R(S), \"이/가\")} 경기 중 부상으로 실려 나갔대요. ${d.n}경기 결장이래요.`",
+  "en": "`${josa(R(S), \"\\uc774/\\uac00\")} was carried off injured. Out for ${d.n} games.`"
+ },
+ {
+  "id": "j918",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"라이벌과 한 팀\"",
+  "en": "\"Rival Teammate\""
+ },
+ {
+  "id": "j919",
+  "kind": "tpl",
+  "file": "events.js",
+  "raw": "`이번 시즌 ${josa(R(S), \"과/와\")} 같은 유니폼을 입어요. 훈련장에서 마주쳤어요.`",
+  "en": "`This season you wear the same shirt as ${josa(R(S), \"\\uacfc/\\uc640\")}. You ran into each other at training.`"
+ },
+ {
+  "id": "j920",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🔥 주전 경쟁 선언\"",
+  "en": "\"🔥 Declare starting battle\""
+ },
+ {
+  "id": "j921",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"라이벌의 해트트릭\"",
+  "en": "\"Rival's Hat-trick\""
+ },
+ {
+  "id": "j922",
+  "kind": "tpl",
+  "file": "events.js",
+  "raw": "`뉴스 속보: ${R(S)}, ${d.club}에서 해트트릭! 하이라이트가 계속 떠요.`",
+  "en": "`Breaking: ${R(S)} scores a hat-trick for ${d.club}! The highlights are everywhere.`"
+ },
+ {
+  "id": "j923",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"👏 축하 메시지\"",
+  "en": "\"👏 Send congrats\""
+ },
+ {
+  "id": "j924",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🔥 자극받아 훈련\"",
+  "en": "\"🔥 Train fired up\""
+ },
+ {
+  "id": "j925",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"3경기째 벤치\"",
+  "en": "\"3rd Game on the Bench\""
+ },
+ {
+  "id": "j926",
+  "kind": "tpl",
+  "file": "events.js",
+  "raw": "`세 경기 연속 벤치예요. 이대로는 성장도 멈출 것 같아요.`",
+  "en": "`Third straight game on the Bench. At this rate, your growth will stall.`"
+ },
+ {
+  "id": "j927",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🗣️ 감독과 면담\"",
+  "en": "\"🗣️ Talk to the coach\""
+ },
+ {
+  "id": "j928",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"신뢰에 따라 다음 경기 선발\"",
+  "en": "\"Start next match based on trust\""
+ },
+ {
+  "id": "j929",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"감독: \\\"다음 경기 기회를 주겠다.\\\" · \"",
+  "en": "\"Coach: \\\"I'll give you a shot next match.\\\" · \""
+ },
+ {
+  "id": "j930",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"감독: \\\"아직은 아니야.\\\" · \"",
+  "en": "\"Coach: \\\"Not yet.\\\" · \""
+ },
+ {
+  "id": "j931",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"📤 이적 요청\"",
+  "en": "\"📤 Request a transfer\""
+ },
+ {
+  "id": "j932",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"시즌 끝 제안↑ · 감독 신뢰 크게↓\"",
+  "en": "\"More offers at season end · Coach trust big↓\""
+ },
+ {
+  "id": "j933",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"에이전트가 움직이기 시작했어요 · \"",
+  "en": "\"Your agent is on the move · \""
+ },
+ {
+  "id": "j934",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"다음 훈련 1.4배 · 신뢰↑\"",
+  "en": "\"Next training x1.4 · Trust↑\""
+ },
+ {
+  "id": "j935",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"계약 마지막 시즌\"",
+  "en": "\"Final contract season\""
+ },
+ {
+  "id": "j936",
+  "kind": "tpl",
+  "file": "events.js",
+  "raw": "`${S.pro.club}와의 계약이 이번 시즌으로 끝나요. 구단이 의중을 떠봐요.`",
+  "en": "`Your contract with ${S.pro.club} ends this season. The club is sounding you out.`"
+ },
+ {
+  "id": "j937",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🤝 남고 싶다고 말한다\"",
+  "en": "\"🤝 Say you want to stay\""
+ },
+ {
+  "id": "j938",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"감독 신뢰↑ · 재계약 유리\"",
+  "en": "\"Coach trust↑ · Better renewal\""
+ },
+ {
+  "id": "j939",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🌍 시장 반응을 본다\"",
+  "en": "\"🌍 Test the market\""
+ },
+ {
+  "id": "j940",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"시즌 끝 제안↑ · 신뢰↓\"",
+  "en": "\"More offers at season end · Trust↓\""
+ },
+ {
+  "id": "j941",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"에이전트가 다른 구단에 연락했어요 · \"",
+  "en": "\"Your agent contacted other clubs · \""
+ },
+ {
+  "id": "j942",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"A매치 소집!\"",
+  "en": "\"International call-up!\""
+ },
+ {
+  "id": "j943",
+  "kind": "tpl",
+  "file": "events.js",
+  "raw": "`대한민국 대표팀 명단에 이름이 올랐어요! (${d.xi ? \"주전\" : \"교체 명단\"}) 상대는 ${NATIONS[d.opp].flag} ${NATIONS[d.opp].name}이에요.`",
+  "en": "`You made the South Korea squad! (${d.xi ? \"Starter\" : \"Sub list\"}) Opponent: ${NATIONS[d.opp].flag} ${NATIONS[d.opp].name}.`"
+ },
+ {
+  "id": "j944",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"A매치 출전 · 명성↑ · 컨디션↓\"",
+  "en": "\"Play international match · Fame↑ · Condition↓\""
+ },
+ {
+  "id": "j945",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🩹 부상 관리로 고사\"",
+  "en": "\"🩹 Decline (injury care)\""
+ },
+ {
+  "id": "j946",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"컨디션↑ · 감독 신뢰↑\"",
+  "en": "\"Condition↑ · Coach trust↑\""
+ },
+ {
+  "id": "j947",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"월드컵 명단 탈락\"",
+  "en": "\"Left out of World Cup squad\""
+ },
+ {
+  "id": "j948",
+  "kind": "tpl",
+  "file": "events.js",
+  "raw": "`월드컵 최종 명단에 이름이 없어요. 다음 대회까지 4년이에요.`",
+  "en": "`You're not on the final World Cup squad. The next one is 4 years away.`"
+ },
+ {
+  "id": "j949",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"😤 이를 악문다\"",
+  "en": "\"😤 Grit your teeth\""
+ },
+ {
+  "id": "j950",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🏟️ 소속팀에 집중\"",
+  "en": "\"🏟️ Focus on my club\""
+ },
+ {
+  "id": "j951",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"구단이 이적을 막았어요\"",
+  "en": "\"The club blocked the transfer\""
+ },
+ {
+  "id": "j952",
+  "kind": "tpl",
+  "file": "events.js",
+  "raw": "`${d.club}의 제안을 받아들였지만 ${S.pro.club}가 이적을 거부했어요.`",
+  "en": "`You accepted ${d.club}'s offer, but ${S.pro.club} refused the transfer.`"
+ },
+ {
+  "id": "j953",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"🤝 받아들인다\"",
+  "en": "\"🤝 Accept it\""
+ },
+ {
+  "id": "j954",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"📢 공개 불만\"",
+  "en": "\"📢 Complain publicly\""
+ },
+ {
+  "id": "j955",
+  "kind": "str",
+  "file": "events.js",
+  "raw": "\"명성↑ 신뢰 크게↓ · 다음엔 풀어줄 확률↑\"",
+  "en": "\"Fame↑ Trust big↓ · Better odds of release next time\""
+ }
+]

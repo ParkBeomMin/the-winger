@@ -1,0 +1,793 @@
+[
+ {
+  "id": "j1407",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"라이벌 팀 승리\"",
+  "en": null
+ },
+ {
+  "id": "j1408",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"라이벌 팀 패배\"",
+  "en": null
+ },
+ {
+  "id": "j1409",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"라이벌 팀 무승부\"",
+  "en": null
+ },
+ {
+  "id": "j1410",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`<div class=\"rvn\"><div class=\"rvn-h\">⚔️ ${T(\"라이벌 소식\", \"Rival news\")} <b>${esc(rvp.n)}</b><span class=\"rvn-club\">${crestHTML(rvp.c, 16)} ${esc(rvp.c)}</span></div>\n        <div class=\"rvn-m\">${tm(last.h, home)}<b>${last.hg} : ${last.ag}</b>${tm(last.a, !home)}</div>\n        <div class=\"rvn-r\"><i class=\"rvn-${res[0]}\">${resTxt}</i></div>\n        <div class=\"rvn-sec\"><em>${T(\"이번 경기\", \"This match\")}</em><div class=\"sc-row\">${today}</div></div>\n        <div class=\"rvn-sec\"><em>${T(\"시즌\", \"Season\")}</em>${statCells(rvp, { rating: true })}</div></div>`",
+  "en": "`<div class=\"rvn\"><div class=\"rvn-h\">⚔️ ${T(\"라이벌 소식\", \"Rival news\")} <b>${esc(rvp.n)}</b><span class=\"rvn-club\">${crestHTML(rvp.c, 16)} ${esc(rvp.c)}</span></div>\n        <div class=\"rvn-m\">${tm(last.h, home)}<b>${last.hg} : ${last.ag}</b>${tm(last.a, !home)}</div>\n        <div class=\"rvn-r\"><i class=\"rvn-${res[0]}\">${resTxt}</i></div>\n        <div class=\"rvn-sec\"><em>${T(\"이번 경기\", \"This match\")}</em><div class=\"sc-row\">${today}</div></div>\n        <div class=\"rvn-sec\"><em>${T(\"시즌\", \"Season\")}</em>${statCells(rvp, { rating: true })}</div></div>`"
+ },
+ {
+  "id": "j1411",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`<div class=\"mysn\"><div class=\"mysn-h\">📊 ${T(\"내 시즌\", \"My season\")}<span>${T(\"팀\", \"Team\")} <b>${rankOrd(myRank())}</b></span>${gRank ? `<span>${T(\"득점\", \"Goals\")} <b>${rankOrd(gRank)}</b></span>` : \"\"}</div>${W && W.p.me ? statCells(W.p.me) : `<div class=\"sc-row\"><span class=\"sc1\">⚽ ${P.s.g}</span><span class=\"sc1\">🅰️ ${P.s.a}</span></div>`}</div>`",
+  "en": "`<div class=\"mysn\"><div class=\"mysn-h\">📊 ${T(\"내 시즌\", \"My season\")}<span>${T(\"팀\", \"Team\")} <b>${rankOrd(myRank())}</b></span>${gRank ? `<span>${T(\"득점\", \"Goals\")} <b>${rankOrd(gRank)}</b></span>` : \"\"}</div>${W && W.p.me ? statCells(W.p.me) : `<div class=\"sc-row\"><span class=\"sc1\">⚽ ${P.s.g}</span><span class=\"sc1\">🅰️ ${P.s.a}</span></div>`}</div>`"
+ },
+ {
+  "id": "j1412",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`<details class=\"rr\"><summary>📋 R${round + 1} 다른 경기</summary>${others.map((x) => `<div>${esc(x.h)} <b>${x.hg}:${x.ag}</b> ${esc(x.a)} <small>${x.g.map((g) => `${g[0]}' ${esc(g[2])}`).join(\", \")}</small></div>`).join(\"\")}</details>`",
+  "en": "`<details class=\"rr\"><summary>📋 R${round + 1} other matches</summary>${others.map((x) => `<div>${esc(x.h)} <b>${x.hg}:${x.ag}</b> ${esc(x.a)} <small>${x.g.map((g) => `${g[0]}' ${esc(g[2])}`).join(\", \")}</small></div>`).join(\"\")}</details>`"
+ },
+ {
+  "id": "j1413",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`${r.res === \"W\" ? \"✅\" : r.res === \"D\" ? \"➖\" : \"❌\"} R${round + 1} vs ${opp} ${r.gf}:${r.ga}${r.played ? ` · 평점 ${r.rating}` : \" · 결장\"}${starter || !r.played ? \"\" : \" (교체)\"}${r.goals ? ` · ⚽${r.goals}` : \"\"}${r.assists ? ` · 🅰️${r.assists}` : \"\"}${rvOpp ? \" ⚔️\" : \"\"}`",
+  "en": "`${r.res === \"W\" ? \"✅\" : r.res === \"D\" ? \"➖\" : \"❌\"} R${round + 1} vs ${opp} ${r.gf}:${r.ga}${r.played ? ` · Rating ${r.rating}` : \" · Didn't play\"}${starter || !r.played ? \"\" : \" (sub)\"}${r.goals ? ` · ⚽${r.goals}` : \"\"}${r.assists ? ` · 🅰️${r.assists}` : \"\"}${rvOpp ? \" ⚔️\" : \"\"}`"
+ },
+ {
+  "id": "j1414",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"시즌 결산 →\"",
+  "en": "\"Season review →\""
+ },
+ {
+  "id": "j1415",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`${C.stage}강`",
+  "en": "`Round of ${C.stage}`"
+ },
+ {
+  "id": "j1416",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`${cup.emoji} ${C.stage === 2 ? \"우승!!\" : \"다음 라운드 진출!\"}${pk ? pk : \"\"} 💰 +${stagePrize}만`",
+  "en": "`${cup.emoji} ${C.stage === 2 ? \"Champions!!\" : \"Through to the next round!\"}${pk ? pk : \"\"} 💰 +${fmtMoney(stagePrize)}`"
+ },
+ {
+  "id": "j1417",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`💧 ${cup.name} ${stageName} 탈락${pk}`",
+  "en": "`💧 ${cup.name}: out in the ${stageName}${pk}`"
+ },
+ {
+  "id": "j1418",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`${S.pro.season}시즌 ${cup.name}`",
+  "en": "`Season ${S.pro.season} ${cup.name}`"
+ },
+ {
+  "id": "j1419",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`${S.pro.season}시즌 ${cup.emoji} ${cup.name} 우승`",
+  "en": "`Season ${S.pro.season} ${cup.emoji} ${cup.name} winner`"
+ },
+ {
+  "id": "j1420",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`<div class=\"cupt\"><b>${cup.emoji} ${cup.name} ${stageName}</b>${rs.map((x) => `<div class=\"cupt-r\"><span class=\"${x.win === x.h ? \"w\" : \"\"}\">${crestHTML(x.h, 16)} ${esc(x.h)}</span><em>${x.hg}:${x.ag}</em><span class=\"${x.win === x.a ? \"w\" : \"\"}\">${esc(x.a)} ${crestHTML(x.a, 16)}</span>${x.so ? `<small>승부차기 ${x.so} · ${esc(x.win)} 승</small>` : \"\"}</div>`).join(\"\")}</div>`",
+  "en": "`<div class=\"cupt\"><b>${cup.emoji} ${cup.name} ${stageName}</b>${rs.map((x) => `<div class=\"cupt-r\"><span class=\"${x.win === x.h ? \"w\" : \"\"}\">${crestHTML(x.h, 16)} ${esc(x.h)}</span><em>${x.hg}:${x.ag}</em><span class=\"${x.win === x.a ? \"w\" : \"\"}\">${esc(x.a)} ${crestHTML(x.a, 16)}</span>${x.so ? `<small>Penalties ${x.so} · ${esc(x.win)} win</small>` : \"\"}</div>`).join(\"\")}</div>`"
+ },
+ {
+  "id": "j1421",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"남은 라운드 빠르게\"",
+  "en": "\"Fast-forward the rest\""
+ },
+ {
+  "id": "j1422",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`<p>남은 ${ROUNDS - S.pro.round}라운드를 자동 훈련 + 결과만 보기로 진행해요.<br/>이벤트는 그대로 물어봐요.</p>`",
+  "en": "`<p>The remaining ${ROUNDS - S.pro.round} rounds will run with auto training + results only.<br/>You'll still be asked about events.</p>`"
+ },
+ {
+  "id": "j1423",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"진행\"",
+  "en": "\"Go\""
+ },
+ {
+  "id": "j1424",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"종합 능력치\"",
+  "en": null
+ },
+ {
+  "id": "j1425",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"리그 수준\"",
+  "en": null
+ },
+ {
+  "id": "j1426",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"평균 평점\"",
+  "en": null
+ },
+ {
+  "id": "j1427",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"골·도움 (큰 경기 골 1.5배)\"",
+  "en": null
+ },
+ {
+  "id": "j1428",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"자리 기여 (수비 기여·무실점·키패스)\"",
+  "en": null
+ },
+ {
+  "id": "j1429",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"리그 우승\"",
+  "en": null
+ },
+ {
+  "id": "j1430",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"득점왕 · 도움왕 · MVP\"",
+  "en": null
+ },
+ {
+  "id": "j1431",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"대륙컵 · 월드컵\"",
+  "en": null
+ },
+ {
+  "id": "j1432",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"페어플레이 (퇴장)\"",
+  "en": null
+ },
+ {
+  "id": "j1433",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"같은 팀 표 나눔\"",
+  "en": null
+ },
+ {
+  "id": "j1434",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"팀 내 순위만큼 팀 보너스 감소\"",
+  "en": null
+ },
+ {
+  "id": "j1435",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"🏅 발롱도르 계산식\"",
+  "en": null
+ },
+ {
+  "id": "j1436",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`<p class=\"small\">${T(\"리그 9경기 이상 뛴 모든 선수를 아래 점수 합으로 줄 세워요. 포지션 배율: 공격수 1.0 · 윙어 1.0 · 미드 1.1 · 수비 2.6\", \"Every player with 9+ league games is ranked by this total. Position factor: FW 1.0 · WG 1.0 · MF 1.1 · DF 2.6\")}</p>\n      <div class=\"hd-scroll\"><table class=\"tbl bf\"><tr><th></th>${cols.map((c, i) => `<th>${i === 0 ? \"1. \" : I.myRank + \". \"}${nm(c)}</th>`).join(\"\")}</tr>${rows}\n      <tr class=\"me\"><td><b>${T(\"합계\", \"Total\")}</b></td>${cols.map((c) => `<td><b>${c.sc.toFixed(1)}</b></td>`).join(\"\")}</tr></table></div>`",
+  "en": "`<p class=\"small\">${T(\"리그 9경기 이상 뛴 모든 선수를 아래 점수 합으로 줄 세워요. 포지션 배율: 공격수 1.0 · 윙어 1.0 · 미드 1.1 · 수비 2.6\", \"Every player with 9+ league games is ranked by this total. Position factor: FW 1.0 · WG 1.0 · MF 1.1 · DF 2.6\")}</p>\n      <div class=\"hd-scroll\"><table class=\"tbl bf\"><tr><th></th>${cols.map((c, i) => `<th>${i === 0 ? \"1. \" : I.myRank + \". \"}${nm(c)}</th>`).join(\"\")}</tr>${rows}\n      <tr class=\"me\"><td><b>${T(\"합계\", \"Total\")}</b></td>${cols.map((c) => `<td><b>${c.sc.toFixed(1)}</b></td>`).join(\"\")}</tr></table></div>`"
+ },
+ {
+  "id": "j1437",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"골\"",
+  "en": "\"Goals\""
+ },
+ {
+  "id": "j1438",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"공격 포인트\"",
+  "en": "\"Goals + assists\""
+ },
+ {
+  "id": "j1439",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"유효 슈팅\"",
+  "en": "\"Shots on target\""
+ },
+ {
+  "id": "j1440",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"드리블 성공\"",
+  "en": "\"Dribbles won\""
+ },
+ {
+  "id": "j1441",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"패스 성공률\"",
+  "en": "\"Pass accuracy\""
+ },
+ {
+  "id": "j1442",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"수비 기여\"",
+  "en": "\"Defensive actions\""
+ },
+ {
+  "id": "j1443",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"공격형 미드필더\"",
+  "en": "\"Attacking midfielder\""
+ },
+ {
+  "id": "j1444",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"중앙 미드필더\"",
+  "en": "\"Central midfielder\""
+ },
+ {
+  "id": "j1445",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"수비형 미드필더\"",
+  "en": "\"Defensive midfielder\""
+ },
+ {
+  "id": "j1446",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"타깃형 스트라이커\"",
+  "en": "\"Target striker\""
+ },
+ {
+  "id": "j1447",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"세컨드 스트라이커\"",
+  "en": "\"Second striker\""
+ },
+ {
+  "id": "j1448",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"인사이드 포워드\"",
+  "en": "\"Inside forward\""
+ },
+ {
+  "id": "j1449",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"정통 윙어\"",
+  "en": "\"Traditional winger\""
+ },
+ {
+  "id": "j1450",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"센터백\"",
+  "en": "\"CB\""
+ },
+ {
+  "id": "j1451",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"풀백\"",
+  "en": "\"FB\""
+ },
+ {
+  "id": "j1452",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"윙백\"",
+  "en": "\"WB\""
+ },
+ {
+  "id": "j1453",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"공미\"",
+  "en": "\"AM\""
+ },
+ {
+  "id": "j1454",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"중미\"",
+  "en": "\"CM\""
+ },
+ {
+  "id": "j1455",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"수미\"",
+  "en": "\"DM\""
+ },
+ {
+  "id": "j1456",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"타깃형\"",
+  "en": "\"Target\""
+ },
+ {
+  "id": "j1457",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"세컨드\"",
+  "en": "\"SS\""
+ },
+ {
+  "id": "j1458",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"인사이드\"",
+  "en": "\"Inside\""
+ },
+ {
+  "id": "j1459",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"정통\"",
+  "en": "\"Winger\""
+ },
+ {
+  "id": "j1460",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "` · 리그 ${n}위`",
+  "en": "` · #${n} in league`"
+ },
+ {
+  "id": "j1461",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`${n}위`",
+  "en": null
+ },
+ {
+  "id": "j1462",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`<div class=\"sc-none\">${T(\"시즌 기록 없음\", \"no season stats\")}</div>`",
+  "en": "`<div class=\"sc-none\">${T(\"시즌 기록 없음\", \"no season stats\")}</div>`"
+ },
+ {
+  "id": "j1463",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"도움\"",
+  "en": "\"Assists\""
+ },
+ {
+  "id": "j1464",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"평점\"",
+  "en": "\"Rating\""
+ },
+ {
+  "id": "j1465",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`🧧 설날 복주머니 · 세뱃돈 💰 +${fmtMoney(m)} · ⭐ +3 (${S.flags.lny.n}일째)`",
+  "en": null
+ },
+ {
+  "id": "j1466",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`🧧 새해 복 많이 받으세요! 세뱃돈 💰 +${fmtMoney(m)} · ⭐ +3<br/><small>설날 이벤트 ${S.flags.lny.n}일째 · 3일 모으면 칭호</small>`",
+  "en": null
+ },
+ {
+  "id": "j1467",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`💰 용돈 +${fmtMoney(m)}`",
+  "en": null
+ },
+ {
+  "id": "j1468",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`🧬 ${STAT_NAME[mk]} 숙련 +4`",
+  "en": null
+ },
+ {
+  "id": "j1469",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"🩹 컨디션 +20\"",
+  "en": null
+ },
+ {
+  "id": "j1470",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"⭐ 명성 +6\"",
+  "en": null
+ },
+ {
+  "id": "j1471",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`🎁 크리스마스 선물 상자 · ${got} (${S.flags.xmas.n}일째)`",
+  "en": null
+ },
+ {
+  "id": "j1472",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`🎅 메리 크리스마스! 선물 상자: ${got}<br/><small>크리스마스 이벤트 ${S.flags.xmas.n}일째 · 5일 모으면 칭호</small>`",
+  "en": null
+ },
+ {
+  "id": "j1473",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"시즌 기록 없음\"",
+  "en": null
+ },
+ {
+  "id": "j1474",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`${P.season}시즌 결산은 끝났어요`",
+  "en": "`Season ${P.season} review is already done`"
+ },
+ {
+  "id": "j1475",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`<p>이어서 ${wcNext ? \"🌍 월드컵\" : \"💼 이적 시장\"}으로 갈게요.</p>`",
+  "en": "`<p>Heading on to the ${wcNext ? \"🌍 World Cup\" : \"💼 transfer market\"}.</p>`"
+ },
+ {
+  "id": "j1476",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"🌍 월드컵으로 →\"",
+  "en": "\"🌍 To the World Cup →\""
+ },
+ {
+  "id": "j1477",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"💼 이적 시장 →\"",
+  "en": "\"💼 Transfer market →\""
+ },
+ {
+  "id": "j1478",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"🎓 여기서 은퇴하기\"",
+  "en": "\"🎓 Retire here\""
+ },
+ {
+  "id": "j1479",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"월드컵 여는 중\"",
+  "en": "\"Opening the World Cup\""
+ },
+ {
+  "id": "j1480",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"이적 시장 여는 중\"",
+  "en": "\"Opening the transfer window\""
+ },
+ {
+  "id": "j1481",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"👟 득점왕\"",
+  "en": "\"👟 Golden Boot\""
+ },
+ {
+  "id": "j1482",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"🎯 도움왕\"",
+  "en": "\"🎯 Assist King\""
+ },
+ {
+  "id": "j1483",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"👑 리그 MVP\"",
+  "en": "\"👑 League MVP\""
+ },
+ {
+  "id": "j1484",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"🌟 영플레이어상\"",
+  "en": "\"🌟 Young Player Award\""
+ },
+ {
+  "id": "j1485",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"🎩 플레이메이커상\"",
+  "en": "\"🎩 Playmaker of the Season\""
+ },
+ {
+  "id": "j1486",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"🛡️ 수비왕\"",
+  "en": "\"🛡️ Defender of the Season\""
+ },
+ {
+  "id": "j1487",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"🧤 골든글러브\"",
+  "en": "\"🧤 Golden Glove\""
+ },
+ {
+  "id": "j1488",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`🏆 ${lg.name} 우승`",
+  "en": "`🏆 ${lg.name} champions`"
+ },
+ {
+  "id": "j1489",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`${P.season}시즌 ${lg.name}`",
+  "en": "`Season ${P.season} ${lg.name}`"
+ },
+ {
+  "id": "j1490",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"🎄 연말 특별상\"",
+  "en": null
+ },
+ {
+  "id": "j1491",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`🎄 연말 특별상 · 💰 +${fmtMoney(lg.pay * 3)}`",
+  "en": null
+ },
+ {
+  "id": "j1492",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"🧧 설날 특별상\"",
+  "en": null
+ },
+ {
+  "id": "j1493",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`🧧 설날 특별상 · 💰 +${fmtMoney(lg.pay * 2)}`",
+  "en": null
+ },
+ {
+  "id": "j1494",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`${CUPS[k].emoji} ${CUPS[k].name} 우승`",
+  "en": "`${CUPS[k].emoji} ${CUPS[k].name} winner`"
+ },
+ {
+  "id": "j1495",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"🏆 리그 우승\"",
+  "en": "\"🏆 League title\""
+ },
+ {
+  "id": "j1496",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"🏅 발롱도르\"",
+  "en": "\"🏅 Ballon d'Or\""
+ },
+ {
+  "id": "j1497",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`🏅 ${P.season}시즌 발롱도르: ${cands[0].name}(${NATIONS[cands[0].nat].flag} ${cands[0].club})`",
+  "en": "`🏅 Season ${P.season} Ballon d'Or: ${cands[0].name} (${NATIONS[cands[0].nat].flag} ${cands[0].club})`"
+ },
+ {
+  "id": "j1498",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`${P.season}시즌 ${a.name}`",
+  "en": "`Season ${P.season} ${a.name}`"
+ },
+ {
+  "id": "j1499",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`🏆 ${l.flag} ${l.name} ${P.season}시즌 우승: ${AW[l.id].champ}${AW[l.id].boot ? ` · 득점왕 ${AW[l.id].boot.n} ${AW[l.id].boot.s.g}골` : \"\"}`",
+  "en": "`🏆 ${l.flag} ${l.name} Season ${P.season} champions: ${AW[l.id].champ}${AW[l.id].boot ? ` · Golden Boot ${AW[l.id].boot.n} ${AW[l.id].boot.s.g} goals` : \"\"}`"
+ },
+ {
+  "id": "j1500",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`${!rvI || dI > .05 ? \"🔥 이번 시즌은 내가 이겼어요!\" : dI < -.05 ? \"😤 이번 시즌은 라이벌이 앞섰어요\" : \"🤝 막상막하\"} <small>(활약 점수 ${myI.toFixed(2)} : ${rvI ? rvI.toFixed(2) : \"-\"})</small>`",
+  "en": "`${!rvI || dI > .05 ? \"🔥 You won this season!\" : dI < -.05 ? \"😤 Your rival edged it this season\" : \"🤝 Neck and neck\"} <small>(impact ${myI.toFixed(2)} : ${rvI ? rvI.toFixed(2) : \"-\"})</small>`"
+ },
+ {
+  "id": "j1501",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`📋 ${P.season}시즌 결산 · ${S.age}세`",
+  "en": "`📋 Season ${P.season} review · Age ${S.age}`"
+ },
+ {
+  "id": "j1502",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`<div class=\"aw-row\"><b>${l.flag} ${l.name}</b> 🏆 ${esc(A.champ)} · 👟 ${A.boot ? `${pl(A.boot)} ${A.boot.s.g}골` : \"-\"} · 👑 ${A.mvp ? pl(A.mvp) : \"-\"}</div>`",
+  "en": "`<div class=\"aw-row\"><b>${l.flag} ${l.name}</b> 🏆 ${esc(A.champ)} · 👟 ${A.boot ? `${pl(A.boot)} ${A.boot.s.g} goals` : \"-\"} · 👑 ${A.mvp ? pl(A.mvp) : \"-\"}</div>`"
+ },
+ {
+  "id": "j1503",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`<div class=\"aw-row\"><b>${CUPS[k].emoji} ${CUPS[k].name}</b> 우승 ${esc(c.winner || \"-\")}${c.teams.includes(P.club) ? ` · 우리 ${c.winner === P.club ? \"🏆 우승\" : \"탈락\"}` : \"\"}</div>`",
+  "en": "`<div class=\"aw-row\"><b>${CUPS[k].emoji} ${CUPS[k].name}</b> Winner ${esc(c.winner || \"-\")}${c.teams.includes(P.club) ? ` · Us: ${c.winner === P.club ? \"🏆 Champions\" : \"Out\"}` : \"\"}</div>`"
+ },
+ {
+  "id": "j1504",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`${heroAw ? `<div class=\"ss-hero\" style=\"background-image:url(assets/ceremony.webp)\"><div class=\"ss-aw\">${awards.map((a) => `<span class=\"${a.k === \"ballon\" ? \"gold\" : \"\"}\">${a.name}</span>`).join(\"\")}</div></div>` : \"\"}\n    <div class=\"ss-card\"><h4>${lg.flag} ${lg.name} 최종 순위</h4>\n      <table class=\"tbl\"><tr><th>#</th><th>클럽</th><th>승</th><th>무</th><th>패</th><th>득실</th><th>승점</th></tr>\n      ${tbl.map(([n, t], i) => `<tr class=\"${myRow(n)} ${zoneCls(P.league, i)}\"><td>${i + 1}</td><td>${crestHTML(n, 14)} ${esc(n)}${n === rvp.c ? \" ⚔️\" : \"\"}</td><td>${t.w}</td><td>${t.d}</td><td>${t.l}</td><td>${t.gf - t.ga}</td><td><b>${t.pts}</b></td></tr>`).join(\"\")}</table></div>\n    <div class=\"ss-card\"><h4>내 시즌</h4>\n      <p class=\"label\">🎖️ ${roleName(W.p.me)} 핵심 기여</p>${contribHTML(W.p.me)}\n      ${seasonStatHTML(W.p.me.s)}\n      <div class=\"ss-me\"><div id=\"ss-av\"></div><div>리그 ${P.s.apps}경기 (선발 ${P.s.starts})<br/>⚽ ${P.s.g}골 · 🅰️ ${P.s.a}도움 · MOM ${P.s.mom}<br/>평균 평점 <b>${myAvg ? myAvg.toFixed(2) : \"-\"}</b>${P.cup.ap ? `<br/>대륙컵 ${P.cup.ap}경기 ⚽ ${P.cup.g} 🅰️ ${P.cup.a}` : \"\"}<br/>\n      ${awards.length ? awards.map((a) => `<span class=\"aw\">${a.name}</span>`).join(\" \") : \"<small>이번 시즌 수상은 없어요</small>\"}\n      ${prize ? `<br/>💰 우승 상금 +${prize}만` : \"\"}<br/>⭐ 명성 +${fameGain}</div></div></div>\n    ${goalsHTML}${achNew.length ? `<div class=\"ss-card\"><h4>🏅</h4>${achNew.map((m) => `<div class=\"small\">${m}</div>`).join(\"\")}</div>` : \"\"}\n    <div class=\"ss-card two\"><div><h4>👟 득점 순위</h4>${topBy(P.league, \"g\", 5).map((p) => plRow(p, p.s.g + \"골\")).join(\"\")}</div>\n      <div><h4>🎯 도움 순위</h4>${topBy(P.league, \"a\", 5).map((p) => plRow(p, p.s.a + \"도움\")).join(\"\")}</div></div>\n    <div class=\"ss-card two\"><div><h4>🎩 키패스 순위</h4>${topBy(P.league, \"kp\", 5).map((p) => plRow(p, (p.s.kp || 0) + \"회\")).join(\"\")}</div>\n      ${S.pos === \"gk\" ? `<div><h4>🧱 무실점 순위</h4>${topByF(P.league, (s) => s.cs || 0, 5, [\"gk\"]).map((p) => plRow(p, (p.s.cs || 0) + \"경기\")).join(\"\")}</div>` : `<div><h4>🛡️ 수비 기여 순위</h4>${topByF(P.league, defAct, 5).map((p) => plRow(p, defAct(p.s) + \"회\")).join(\"\")}</div>`}</div>\n    <div class=\"ss-card rvc\"><h4>⚔️ 라이벌 ${esc(rv.name)}</h4>\n      <div>${LEAGUES[rvp.l].flag} ${esc(rvp.c)} (${rankOf(rvp.c)}위) · ${rs.ap}경기 · ⚽ ${rs.g} · 🅰️ ${rs.a} · 평균 ${rs.avg ? rs.avg.toFixed(2) : \"-\"}<br/>\n      ${rvAwards.length ? rvAwards.map((a) => `<span class=\"aw rv\">${a}</span>`).join(\" \") : \"<small>수상 없음</small>\"}</div>\n      ${contribHTML(rvp)}\n      <div class=\"ss-vs\">${impVerdict}</div><p class=\"small\">활약 점수 = 평균 평점 + 포지션에 맞춘 공격 포인트·키패스·수비 기여 (경기당)</p></div>\n    <div class=\"ss-card\"><h4>🌍 세계 축구</h4>${TOP_LEAGUES.filter((l) => l.id !== P.league).map(awLine).join(\"\")}${cupLine}</div>\n    <div class=\"ss-card\"><h4>🔁 승격 · 강등</h4>${promoPreview().map((x) => `<div class=\"small\">${LEAGUES[x.lg].flag} ⬆️ ${x.up.map((n) => `<b class=\"${n === P.club ? \"me-t\" : \"\"}\">${esc(n)}</b>`).join(\", \")} · ⬇️ ${x.down.map((n) => `<b class=\"${n === P.club ? \"me-t\" : \"\"}\">${esc(n)}</b>`).join(\", \")}</div>`).join(\"\")}</div>\n    <div class=\"ss-card\"><h4>🏅 발롱도르 순위</h4>\n      ${cands.slice(0, 5).map((c, i) => `<div class=\"bl ${c.id === \"me\" ? \"me\" : c.id === \"rv\" ? \"rv\" : \"\"}\"><span>${i + 1}</span><b>${NATIONS[c.nat].flag} <a class=\"pl\" data-pid=\"${c.id}\">${esc(c.name)}</a>${c.id === \"rv\" ? \" ⚔️\" : \"\"}</b><small>${esc(shortName(c.club))} ⚽${c.g} 🅰️${c.a}</small><em>${c.sc.toFixed(1)}</em></div>`).join(\"\")}\n      ${myB > 5 ? `<div class=\"bl me\"><span>${myB}</span><b>${esc(S.name)}</b><small></small><em>${cands[myB - 1].sc.toFixed(1)}</em></div>` : \"\"}\n      ${rvB > 5 ? `<div class=\"bl rv\"><span>${rvB}</span><b>${esc(rv.name)} ⚔️</b><small></small><em>${cands[rvB - 1].sc.toFixed(1)}</em></div>` : \"\"}<button class=\"btn btn-ghost bf-btn\" id=\"bf-open\">${T(\"📐 계산식 보기 (1위 vs 나)\", \"📐 See the formula (1st vs me)\")}</button></div>`",
+  "en": "`${heroAw ? `<div class=\"ss-hero\" style=\"background-image:url(assets/ceremony.webp)\"><div class=\"ss-aw\">${awards.map((a) => `<span class=\"${a.k === \"ballon\" ? \"gold\" : \"\"}\">${a.name}</span>`).join(\"\")}</div></div>` : \"\"}\n    <div class=\"ss-card\"><h4>${lg.flag} ${lg.name} final table</h4>\n      <table class=\"tbl\"><tr><th>#</th><th>Club</th><th>W</th><th>D</th><th>L</th><th>GD</th><th>Pts</th></tr>\n      ${tbl.map(([n, t], i) => `<tr class=\"${myRow(n)} ${zoneCls(P.league, i)}\"><td>${i + 1}</td><td>${crestHTML(n, 14)} ${esc(n)}${n === rvp.c ? \" ⚔️\" : \"\"}</td><td>${t.w}</td><td>${t.d}</td><td>${t.l}</td><td>${t.gf - t.ga}</td><td><b>${t.pts}</b></td></tr>`).join(\"\")}</table></div>\n    <div class=\"ss-card\"><h4>My season</h4>\n      <p class=\"label\">🎖️ Key ${roleName(W.p.me)} contribution</p>${contribHTML(W.p.me)}\n      ${seasonStatHTML(W.p.me.s)}\n      <div class=\"ss-me\"><div id=\"ss-av\"></div><div>League ${P.s.apps} apps (${P.s.starts} starts)<br/>⚽ ${P.s.g} goals · 🅰️ ${P.s.a} assists · MOTM ${P.s.mom}<br/>Avg rating <b>${myAvg ? myAvg.toFixed(2) : \"-\"}</b>${P.cup.ap ? `<br/>Continental cup ${P.cup.ap} apps ⚽ ${P.cup.g} 🅰️ ${P.cup.a}` : \"\"}<br/>\n      ${awards.length ? awards.map((a) => `<span class=\"aw\">${a.name}</span>`).join(\" \") : \"<small>No awards this season</small>\"}\n      ${prize ? `<br/>💰 Prize money +${fmtMoney(prize)}` : \"\"}<br/>⭐ Fame +${fameGain}</div></div></div>\n    ${goalsHTML}${achNew.length ? `<div class=\"ss-card\"><h4>🏅</h4>${achNew.map((m) => `<div class=\"small\">${m}</div>`).join(\"\")}</div>` : \"\"}\n    <div class=\"ss-card two\"><div><h4>👟 Top scorers</h4>${topBy(P.league, \"g\", 5).map((p) => plRow(p, p.s.g + \" goals\")).join(\"\")}</div>\n      <div><h4>🎯 Top assists</h4>${topBy(P.league, \"a\", 5).map((p) => plRow(p, p.s.a + \" assists\")).join(\"\")}</div></div>\n    <div class=\"ss-card two\"><div><h4>🎩 Top key passes</h4>${topBy(P.league, \"kp\", 5).map((p) => plRow(p, (p.s.kp || 0) + \" KP\")).join(\"\")}</div>\n      ${S.pos === \"gk\" ? `<div><h4>🧱 Top clean sheets</h4>${topByF(P.league, (s) => s.cs || 0, 5, [\"gk\"]).map((p) => plRow(p, (p.s.cs || 0) + \" CS\")).join(\"\")}</div>` : `<div><h4>🛡️ Top defensive actions</h4>${topByF(P.league, defAct, 5).map((p) => plRow(p, String(defAct(p.s)))).join(\"\")}</div>`}</div>\n    <div class=\"ss-card rvc\"><h4>⚔️ Rival ${esc(rv.name)}</h4>\n      <div>${LEAGUES[rvp.l].flag} ${esc(rvp.c)} (#${rankOf(rvp.c)}) · ${rs.ap} apps · ⚽ ${rs.g} · 🅰️ ${rs.a} · Avg ${rs.avg ? rs.avg.toFixed(2) : \"-\"}<br/>\n      ${rvAwards.length ? rvAwards.map((a) => `<span class=\"aw rv\">${a}</span>`).join(\" \") : \"<small>No awards</small>\"}</div>\n      ${contribHTML(rvp)}\n      <div class=\"ss-vs\">${impVerdict}</div><p class=\"small\">Impact score = avg rating + position-weighted goals/assists, key passes and defensive work (per game)</p></div>\n    <div class=\"ss-card\"><h4>🌍 World football</h4>${TOP_LEAGUES.filter((l) => l.id !== P.league).map(awLine).join(\"\")}${cupLine}</div>\n    <div class=\"ss-card\"><h4>🔁 Promotion · Relegation</h4>${promoPreview().map((x) => `<div class=\"small\">${LEAGUES[x.lg].flag} ⬆️ ${x.up.map((n) => `<b class=\"${n === P.club ? \"me-t\" : \"\"}\">${esc(n)}</b>`).join(\", \")} · ⬇️ ${x.down.map((n) => `<b class=\"${n === P.club ? \"me-t\" : \"\"}\">${esc(n)}</b>`).join(\", \")}</div>`).join(\"\")}</div>\n    <div class=\"ss-card\"><h4>🏅 Ballon d'Or ranking</h4>\n      ${cands.slice(0, 5).map((c, i) => `<div class=\"bl ${c.id === \"me\" ? \"me\" : c.id === \"rv\" ? \"rv\" : \"\"}\"><span>${i + 1}</span><b>${NATIONS[c.nat].flag} <a class=\"pl\" data-pid=\"${c.id}\">${esc(c.name)}</a>${c.id === \"rv\" ? \" ⚔️\" : \"\"}</b><small>${esc(shortName(c.club))} ⚽${c.g} 🅰️${c.a}</small><em>${c.sc.toFixed(1)}</em></div>`).join(\"\")}\n      ${myB > 5 ? `<div class=\"bl me\"><span>${myB}</span><b>${esc(S.name)}</b><small></small><em>${cands[myB - 1].sc.toFixed(1)}</em></div>` : \"\"}\n      ${rvB > 5 ? `<div class=\"bl rv\"><span>${rvB}</span><b>${esc(rv.name)} ⚔️</b><small></small><em>${cands[rvB - 1].sc.toFixed(1)}</em></div>` : \"\"}<button class=\"btn btn-ghost bf-btn\" id=\"bf-open\">${T(\"📐 계산식 보기 (1위 vs 나)\", \"📐 See the formula (1st vs me)\")}</button></div>`"
+ },
+ {
+  "id": "j1505",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`📋 ${P.season}시즌 ${rank}위 · ⚽${P.s.g} 🅰️${P.s.a}${awards.length ? \" · \" + awards.map((a) => a.name).join(\", \") : \"\"}`",
+  "en": "`📋 Season ${P.season} · #${rank} · ⚽${P.s.g} 🅰️${P.s.a}${awards.length ? \" · \" + awards.map((a) => a.name).join(\", \") : \"\"}`"
+ },
+ {
+  "id": "j1506",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`<button class=\"btn btn-primary\" id=\"ss-retire\">🎓 은퇴식으로</button>`",
+  "en": "`<button class=\"btn btn-primary\" id=\"ss-retire\">🎓 Retirement ceremony</button>`"
+ },
+ {
+  "id": "j1507",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`<button class=\"btn btn-primary\" id=\"ss-next\">${wcNext ? \"🌍 월드컵으로 →\" : \"💼 이적 시장 →\"}</button>${canRetire ? `<button class=\"btn btn-ghost\" id=\"ss-retire\">🎓 여기서 은퇴하기</button>` : \"\"}`",
+  "en": "`<button class=\"btn btn-primary\" id=\"ss-next\">${wcNext ? \"🌍 To the World Cup →\" : \"💼 Transfer window →\"}</button>${canRetire ? `<button class=\"btn btn-ghost\" id=\"ss-retire\">🎓 Retire here</button>` : \"\"}`"
+ },
+ {
+  "id": "j1508",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"📣 이번 시즌 자랑하기\"",
+  "en": null
+ },
+ {
+  "id": "j1509",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`${year}시즌 월드컵 개막`",
+  "en": "`Season ${year} World Cup kicks off`"
+ },
+ {
+  "id": "j1510",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`<p>8개국이 우승을 다퉈요.</p>\n    ${groups.map((g, i) => `<div class=\"aw-row\"><b>${\"AB\"[i]}조</b> ${g.map((n) => `${NATIONS[n].flag} ${NATIONS[n].name} <small>(${Math.round(sq[n].str)})</small>`).join(\" · \")}</div>`).join(\"\")}\n    <p class=\"small\">${meIn ? `🇰🇷 대한민국 대표로 <b>${esc(S.name)}</b> 발탁! 직접 뛰어요.` : kr ? `🇰🇷 대한민국 명단에 들지 못했어요. 결과만 지켜봐요.` : \"대한민국은 출전하지 못했어요.\"}</p>`",
+  "en": "`<p>8 nations battle for the trophy.</p>\n    ${groups.map((g, i) => `<div class=\"aw-row\"><b>Group ${\"AB\"[i]}</b> ${g.map((n) => `${NATIONS[n].flag} ${NATIONS[n].name} <small>(${Math.round(sq[n].str)})</small>`).join(\" · \")}</div>`).join(\"\")}\n    <p class=\"small\">${meIn ? `🇰🇷 <b>${esc(S.name)}</b> called up for South Korea! You're playing.` : kr ? `🇰🇷 You didn't make the South Korea squad. Just watch the results.` : \"South Korea didn't qualify.\"}</p>`"
+ },
+ {
+  "id": "j1511",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"킥오프\"",
+  "en": "\"Kick-off\""
+ },
+ {
+  "id": "j1512",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`<div class=\"wc-tb\"><b>${\"AB\"[gi]}${T(\"조\", \" Group\")}</b><table class=\"tbl\"><tr><th>#</th><th></th><th>${T(\"경기\", \"P\")}</th><th>${T(\"승\", \"W\")}</th><th>${T(\"무\", \"D\")}</th><th>${T(\"패\", \"L\")}</th><th>${T(\"득실\", \"GD\")}</th><th>${T(\"승점\", \"Pts\")}</th></tr>${grpSort(TB[gi]).map(([n, x], i) => `<tr class=\"${n === \"kr\" ? \"me\" : \"\"} ${done && i < 2 ? \"z-pro\" : \"\"}\"><td>${i + 1}</td><td>${NATIONS[n].flag} ${NATIONS[n].name}</td><td>${x.p}</td><td>${x.w}</td><td>${x.d}</td><td>${x.l}</td><td>${x.gd > 0 ? \"+\" : \"\"}${x.gd}</td><td><b>${x.pts}</b></td></tr>`).join(\"\")}</table></div>`",
+  "en": "`<div class=\"wc-tb\"><b>${\"AB\"[gi]}${T(\"조\", \" Group\")}</b><table class=\"tbl\"><tr><th>#</th><th></th><th>${T(\"경기\", \"P\")}</th><th>${T(\"승\", \"W\")}</th><th>${T(\"무\", \"D\")}</th><th>${T(\"패\", \"L\")}</th><th>${T(\"득실\", \"GD\")}</th><th>${T(\"승점\", \"Pts\")}</th></tr>${grpSort(TB[gi]).map(([n, x], i) => `<tr class=\"${n === \"kr\" ? \"me\" : \"\"} ${done && i < 2 ? \"z-pro\" : \"\"}\"><td>${i + 1}</td><td>${NATIONS[n].flag} ${NATIONS[n].name}</td><td>${x.p}</td><td>${x.w}</td><td>${x.d}</td><td>${x.l}</td><td>${x.gd > 0 ? \"+\" : \"\"}${x.gd}</td><td><b>${x.pts}</b></td></tr>`).join(\"\")}</table></div>`"
+ },
+ {
+  "id": "j1513",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`🌍 월드컵 ${stage}`",
+  "en": "`🌍 World Cup ${stage}`"
+ },
+ {
+  "id": "j1514",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "` (승부차기 ${so.a}:${so.b})`",
+  "en": "` (Penalties ${so.a}:${so.b})`"
+ },
+ {
+  "id": "j1515",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"🇰🇷 대한민국 승리!\"",
+  "en": "\"🇰🇷 South Korea wins!\""
+ },
+ {
+  "id": "j1516",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"💧 패배\"",
+  "en": "\"💧 Defeat\""
+ },
+ {
+  "id": "j1517",
+  "kind": "str",
+  "file": "game.js",
+  "raw": "\"🤝 무승부\"",
+  "en": "\"🤝 Draw\""
+ },
+ {
+  "id": "j1518",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`${\"AB\"[gi]}조`",
+  "en": "`Group ${\"AB\"[gi]}`"
+ },
+ {
+  "id": "j1519",
+  "kind": "tpl",
+  "file": "game.js",
+  "raw": "`${\"AB\"[gi]}조 ${NATIONS[m.a].flag} ${m.hg}:${m.ag} ${NATIONS[m.b].flag}`",
+  "en": "`Group ${\"AB\"[gi]} ${NATIONS[m.a].flag} ${m.hg}:${m.ag} ${NATIONS[m.b].flag}`"
+ }
+]
