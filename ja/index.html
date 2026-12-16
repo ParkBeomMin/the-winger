@@ -385,7 +385,22 @@ a.pl{color:inherit;text-decoration:underline dotted;cursor:pointer}.rvn{color:#f
 .notice{border-bottom:1px solid var(--line);padding:8px 0;text-align:left}.notice summary{cursor:pointer}.notice div{font-size:.85rem;color:var(--dim);margin-top:6px;line-height:1.5}
 .hof-row.me{outline:2px solid var(--acc);border-radius:10px}.hof-row{cursor:pointer}.hof-row:active{filter:brightness(1.15)}.hof-row::after{content:"›";color:var(--dim);font-size:1.2rem;margin-left:2px}
 .hd-head{display:flex;gap:12px;align-items:center;text-align:left;margin-bottom:10px}.hd-head>div:nth-child(2){flex:1;display:flex;flex-direction:column;gap:2px}.hd-head b{font-family:Jua;font-size:1.25rem;color:var(--acc)}.hd-head small{color:var(--dim);font-size:.78rem;word-break:keep-all}.hd-head span{color:#ffd23f;font-size:.85rem}.hd-head em{font-family:Jua;font-style:normal;color:var(--acc2);text-align:right;font-size:.95rem;line-height:1.2}
-.hd-chips{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:4px 0 8px}.hd-chips div{background:rgba(0,0,0,.22);border-radius:10px;padding:7px 4px;display:flex;flex-direction:column}.hd-chips b{font-family:Jua;font-size:1rem}.hd-chips small{color:var(--dim);font-size:.68rem;word-break:keep-all}.hd-scroll{overflow-x:auto;max-width:100%}#hof-tabs{margin-bottom:10px}
+.hd-chips{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:4px 0 8px}.hd-chips div{background:rgba(0,0,0,.22);border-radius:10px;padding:7px 4px;display:flex;flex-direction:column}.hd-chips b{font-family:Jua;font-size:1rem}.hd-chips small{color:var(--dim);font-size:.68rem;word-break:keep-all}.hd-scroll{overflow-x:auto;max-width:100%}#hof-tabs{margin-bottom:10px}#hof-tabs button{flex:1 1 0;min-width:0;padding:8px 3px;font-size:.8rem;line-height:1.2;white-space:normal;overflow-wrap:anywhere}
+.xi-mode{margin-bottom:8px}.xi-mode button{padding:6px 8px;font-size:.8rem}
+.xi-pitch{position:relative;width:100%;aspect-ratio:100/130;max-height:62vh;margin:0 auto;border-radius:14px;overflow:hidden;background-color:#23864d;background-image:linear-gradient(180deg,#1f7a46 0%,#1f7a46 12.5%,#23864d 12.5%,#23864d 25%,#1f7a46 25%,#1f7a46 37.5%,#23864d 37.5%,#23864d 50%,#1f7a46 50%,#1f7a46 62.5%,#23864d 62.5%,#23864d 75%,#1f7a46 75%,#1f7a46 87.5%,#23864d 87.5%,#23864d 100%);box-shadow:inset 0 0 0 2px rgba(0,0,0,.25)}
+.xi-lines{position:absolute;inset:0;width:100%;height:100%}
+.xi-form{position:absolute;right:8px;bottom:6px;font-family:Jua;font-size:.72rem;color:rgba(255,255,255,.55)}
+.xi-slot{position:absolute;width:24%;margin:-27px 0 0 -12%;display:flex;flex-direction:column;align-items:center;gap:1px;background:none;border:0;padding:0;color:#fff;animation:xiIn .35s ease-out both}
+.xi-slot .xi-av{width:42px;height:42px;border-radius:50%;background:rgba(0,0,0,.35);border:2px solid var(--acc2);display:flex;align-items:center;justify-content:center;overflow:hidden;font-family:Jua;color:var(--dim)}
+.xi-slot .xi-av canvas{width:40px;height:40px}
+.xi-slot b{max-width:100%;font-size:.72rem;line-height:1.15;background:rgba(0,0,0,.55);border-radius:6px;padding:1px 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xi-slot small{font-size:.62rem;color:var(--acc2);text-shadow:0 1px 2px #000}
+.xi-slot.empty .xi-av{border-style:dashed;border-color:rgba(255,255,255,.5)}.xi-slot.empty b{color:var(--dim)}.xi-slot:disabled{opacity:.8}
+.xi-slot.me .xi-av{border-color:var(--acc);box-shadow:0 0 0 3px rgba(110,231,160,.45)}
+.xi-slot:not(:disabled):active{filter:brightness(1.2)}
+.xi-my{margin:8px 0 2px;text-align:center;font-size:.84rem;color:var(--text)}.xi-my.in{color:var(--acc);font-weight:700}
+.xi-hint{margin-top:6px;line-height:1.5}
+@keyframes xiIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 #adbar{position:relative;height:60px;margin:18px auto 4px;display:none;align-items:center;justify-content:center}
 body.ad-on main,body.ad-on #app{padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}main{margin-top:var(--anchor-top,0px)}.privacy-link{display:inline-block;margin:6px 8px 0;font-size:.72rem;color:var(--dim)}#title-extras{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:6px}#title-extras .btn{width:auto;margin:0}
 body.ad-on #toast{bottom:84px}.ad-ph{width:320px;height:50px;border:1px dashed #557;color:#88a;display:flex;align-items:center;justify-content:center;font-size:.75rem}
@@ -547,23 +562,23 @@ h1,h2,h3,h4,b,.btn,button{font-family:"Jua","Hiragino Maru Gothic ProN","Hiragin
 </main>
 <div id="modal" hidden></div>
 <div id="toast" hidden></div>
-<script src="ja/ads.js?v=2.11.0"></script>
-<script src="rewarded.js?v=2.11.0"></script>
-<script src="ja/data.js?v=2.11.0"></script>
-<script src="avatar.js?v=2.11.0"></script>
-<script src="ja/match.js?v=2.11.0"></script>
-<script src="sound.js?v=2.11.0"></script>
-<script src="ja/minigames.js?v=2.11.0"></script>
-<script src="ja/events.js?v=2.11.0"></script>
-<script src="ja/life.js?v=2.11.0"></script>
-<script src="ja/world.js?v=2.11.0"></script>
-<script src="engine.js?v=2.11.0"></script>
-<script src="ja/game.js?v=2.11.0"></script>
-<script src="ja/cloud.js?v=2.11.0"></script>
-<script src="ja/online.js?v=2.11.0"></script>
-<script src="ja/nav.js?v=2.11.0"></script>
+<script src="ja/ads.js?v=2.12.0"></script>
+<script src="rewarded.js?v=2.12.0"></script>
+<script src="ja/data.js?v=2.12.0"></script>
+<script src="avatar.js?v=2.12.0"></script>
+<script src="ja/match.js?v=2.12.0"></script>
+<script src="sound.js?v=2.12.0"></script>
+<script src="ja/minigames.js?v=2.12.0"></script>
+<script src="ja/events.js?v=2.12.0"></script>
+<script src="ja/life.js?v=2.12.0"></script>
+<script src="ja/world.js?v=2.12.0"></script>
+<script src="engine.js?v=2.12.0"></script>
+<script src="ja/game.js?v=2.12.0"></script>
+<script src="ja/cloud.js?v=2.12.0"></script>
+<script src="ja/online.js?v=2.12.0"></script>
+<script src="ja/nav.js?v=2.12.0"></script>
 <script src="ja/ja-patch.js"></script>
-<script src="ja/share.js?v=2.11.0"></script>
-<script src="ja/ach.js?v=2.11.0"></script>
+<script src="ja/share.js?v=2.12.0"></script>
+<script src="ja/ach.js?v=2.12.0"></script>
 </body>
 </html>
