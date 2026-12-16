@@ -53,6 +53,8 @@ html = html.replace(/<head>/, `<head>\n<base href="../" />\n<script>window.W2_LA
 html = html.replace(/<script src="([a-z-]+)\.js(\?v=[^"]*)?"><\/script>/g, (m, n, v) => TRANSLATE.includes(n + ".js") ? `<script src="en/${n}.js${v || ""}"></script>` : m);
 html = html.replace(/(<script src="share\.js[^"]*"><\/script>)/, `<script src="en/en-patch.js"></script>\n$1`);
 html = html.replace(`<link rel="manifest" href="manifest.webmanifest" />`, `<link rel="manifest" href="en/manifest.webmanifest" />`);
+html = html.replace(`<meta property="og:image" content="https://parkbeommin.github.io/the-winger/assets/og.jpg" />\n<meta property="og:locale" content="ko_KR" />`, `<meta property="og:image" content="https://parkbeommin.github.io/the-winger/assets/og-en.jpg" />\n<meta property="og:locale" content="en_US" />`);
+if (!html.includes("og-en.jpg")) missing.push("index.html: og image not replaced");
 html = html.replace(/<link rel="canonical" href="[^"]*"/, `<link rel="canonical" href="https://parkbeommin.github.io/the-winger/en/"`);
 fs.writeFileSync(path.join(OUT, "index.html"), html);
 const man = JSON.parse(fs.readFileSync(path.join(ROOT, "manifest.webmanifest"), "utf8"));

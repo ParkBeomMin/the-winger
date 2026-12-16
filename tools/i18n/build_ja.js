@@ -62,10 +62,12 @@ html = html.replace(/<head>/, `<head>\n<base href="../" />\n<script>window.W2_LA
 html = html.replace(/<script src="([a-z-]+)\.js(\?v=[^"]*)?"><\/script>/g, (m, n, v) => TRANSLATE.includes(n + ".js") ? `<script src="ja/${n}.js${v || ""}"></script>` : m);
 html = html.replace(/(<script src="ja\/share\.js[^"]*"><\/script>)/, `<script src="ja/ja-patch.js"></script>\n$1`);
 H(`<link rel="manifest" href="manifest.webmanifest" />`, `<link rel="manifest" href="ja/manifest.webmanifest" />`);
+html = html.replace(`<meta property="og:image" content="https://parkbeommin.github.io/the-winger/assets/og.jpg" />\n<meta property="og:locale" content="ko_KR" />`, `<meta property="og:image" content="https://parkbeommin.github.io/the-winger/assets/og-ja.jpg" />\n<meta property="og:locale" content="ja_JP" />`);
+if (!html.includes("og-ja.jpg")) missing.push("index.html: og image not replaced");
 html = html.replace(/<link rel="canonical" href="[^"]*"/, `<link rel="canonical" href="https://parkbeommin.github.io/the-winger/ja/"`);
 // 구글 글꼴(Jua, Gowun Dodum)에 가나가 없어 일본어 시스템 글꼴로 받쳐요. 글꼴 로딩이 화면을 막지 않게.
 H(`family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet" />`, `family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />`);
-H(`</style>`, `\n/* 日本語 글꼴 */\nbody,input,textarea,select{font-family:"Gowun Dodum","Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Yu Gothic","Meiryo","Noto Sans JP","Noto Sans CJK JP",sans-serif}\nh1,h2,h3,h4,b,.btn,button{font-family:"Jua","Hiragino Maru Gothic ProN","Hiragino Kaku Gothic ProN","Yu Gothic UI","Meiryo","Noto Sans JP",sans-serif}\n.ai-note{font-size:.72rem;opacity:.7;margin:-4px 0 10px}\n</style>`);
+H(`</style>`, `\n/* 日本語 글꼴 */\nbody,input,textarea,select{font-family:"Gowun Dodum","Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Yu Gothic","Meiryo","Noto Sans JP","Noto Sans CJK JP",sans-serif}\nh1,h2,h3,h4,b,.btn,button{font-family:"Jua","Hiragino Maru Gothic ProN","Hiragino Kaku Gothic ProN","Yu Gothic UI","Meiryo","Noto Sans JP",sans-serif}\n.ai-note{font-size:.72rem;opacity:.7;margin:-4px 0 10px}\n/* 가타카나 제목이 좁은 폰에서 두 줄로 갈라지지 않게 */\n.title-box .hero-txt h1{font-size:min(40px,10.5vw);white-space:nowrap}\n/* 상단 메뉴 8칸: 가나 4글자가 잘리지 않게 */\n.hud-btns button{font-size:.55rem;letter-spacing:-.05em}\n</style>`);
 // AI 번역 표시 (타이틀)
 html = html.replace(/(<p class="desc">[\s\S]*?<\/p>)/, `$1\n      <p class="ai-note">※ 日本語版はAIによる翻訳です。おかしな表現があればお知らせください。</p>`);
 fs.writeFileSync(path.join(OUT, "index.html"), html);

@@ -9,7 +9,8 @@
 <meta name="description" content="運命のライバルと一緒に成長するサッカー選手育成ゲーム。ユースからバロンドールまで。" />
 <meta property="og:title" content="ザ・ウインガー2：ライバル" />
 <meta property="og:description" content="運命のライバルと一緒に成長するサッカー選手育成ゲーム" />
-<meta property="og:image" content="https://parkbeommin.github.io/the-winger/assets/og.jpg" />
+<meta property="og:image" content="https://parkbeommin.github.io/the-winger/assets/og-ja.jpg" />
+<meta property="og:locale" content="ja_JP" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="theme-color" content="#0b1e14" />
 <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png" />
@@ -463,6 +464,10 @@ body.ad-on #toast{bottom:84px}.ad-ph{width:320px;height:50px;border:1px dashed #
 body,input,textarea,select{font-family:"Gowun Dodum","Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Yu Gothic","Meiryo","Noto Sans JP","Noto Sans CJK JP",sans-serif}
 h1,h2,h3,h4,b,.btn,button{font-family:"Jua","Hiragino Maru Gothic ProN","Hiragino Kaku Gothic ProN","Yu Gothic UI","Meiryo","Noto Sans JP",sans-serif}
 .ai-note{font-size:.72rem;opacity:.7;margin:-4px 0 10px}
+/* 가타카나 제목이 좁은 폰에서 두 줄로 갈라지지 않게 */
+.title-box .hero-txt h1{font-size:min(40px,10.5vw);white-space:nowrap}
+/* 상단 메뉴 8칸: 가나 4글자가 잘리지 않게 */
+.hud-btns button{font-size:.55rem;letter-spacing:-.05em}
 </style>
 <script>(function(){var m=/[?&]lang=(zh|en|ja|ko)(?=&|$)/i.exec(location.search);if(!m)return;var want=m[1].toLowerCase(),cur=window.W2_LANG||"ko";if(want===cur)return;var root=location.pathname.replace(/(?:en|zh|ja)\/(?:index\.html)?$/,"").replace(/index\.html$/,"");var q=location.search.replace(/([?&])lang=(zh|en|ja|ko)(&|$)/i,function(_,a,b,c){return c?a:""}).replace(/^&/,"?");location.replace(root+(want==="ko"?"":want+"/")+(q==="?"?"":q)+location.hash);})();</script>
 </head>
