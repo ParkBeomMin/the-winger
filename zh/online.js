@@ -237,7 +237,7 @@ function hwReady() { const cut = HW.end ? -1 : (HW.cursor ? Math.round(+HW.curso
 
 /* ---------- ⭐ 베스트 11 (v2.12.0) ----------
  * 명예의 전당 은퇴 기록에서 포지션마다 점수가 높은 순으로 뽑아요. 이 게임은 골키퍼를 키울 수 없어서
- * 필드 선수 11명(4-2-3-2: 공격수 2 · 윙어 2 · 미드필더 3 · 수비수 4). 점수가 같으면 먼저 은퇴한 선수가 자리를 지켜요.
+ * 필드 선수 11명(4-2-3-2: 공격수 2, 윙어 2, 미드필더 3, 수비수 4). 점수가 같으면 먼저 은퇴한 선수가 자리를 지켜요.
  * 읽기만 해요 (저장 데이터·서버 쓰기 없음). */
 const XI_NEED = { fw: 2, wg: 2, mf: 3, df: 4 };
 const XI_SLOTS = [["fw", 35, 14], ["fw", 65, 14], ["wg", 14, 36], ["mf", 50, 38], ["wg", 86, 36], ["mf", 29, 60], ["mf", 71, 60], ["df", 14, 82], ["df", 38, 85], ["df", 62, 85], ["df", 86, 82]];
@@ -269,10 +269,10 @@ async function openBestXI(mode = XI_MODE) {
     const myIn = xi.filter((s) => s.e && mine.has(s.e.id));
     const myBest = rows.filter((e) => mine.has(e.id) && XI_NEED[e.pos] && !myIn.some((s) => s.e === e)).map((e) => ({ e, gap: (cut[e.pos] ?? 0) - e.sc + 1 })).sort((a, b) => a.gap - b.gap)[0];
     const myLine = myIn.length ? `<p class="xi-my in">${T(`🎉 你的 ${myIn.map((s) => esc(s.e.name)).join("、")} 入选了最佳阵容！`, `🎉 Your ${myIn.map((s) => esc(s.e.name)).join(", ")} made the Best XI!`)}</p>`
-      : myBest ? `<p class="xi-my">${T(`你最好的${POS[myBest.e.pos].name} ${esc(myBest.e.name)} · ${N(myBest.e.sc)}分 → 距最佳阵容还差 ${N(Math.max(1, myBest.gap))} 分`, `Your best ${POS[myBest.e.pos].short} ${esc(myBest.e.name)} · ${N(myBest.e.sc)} → ${N(Math.max(1, myBest.gap))} pts to the Best XI`)}</p>` : "";
-    const slot = (s, i) => `<button class="xi-slot${s.e ? "" : " empty"}${s.e && mine.has(s.e.id) ? " me" : ""}" style="left:${s.x}%;top:${s.y}%;animation-delay:${i * 45}ms" data-xi="${i}"${s.e ? "" : " disabled"} aria-label="${s.e ? T(`查看 ${esc(s.e.name)} 的生涯`, `View ${esc(s.e.name)}'s career`) : T(`${POS[s.pos].name}位置空缺`, `${POS[s.pos].short} slot open`)}"><span class="xi-av">${s.e ? "" : "?"}</span><b>${s.e ? esc(s.e.name) : T("空缺", "Open")}</b><small>${POS[s.pos].short}${s.e ? ` · ${N(s.e.sc)}` : ""}</small></button>`;
+      : myBest ? `<p class="xi-my">${T(`你最好的${POS[myBest.e.pos].name} ${esc(myBest.e.name)}，${N(myBest.e.sc)}分 → 距最佳阵容还差 ${N(Math.max(1, myBest.gap))} 分`, `Your best ${POS[myBest.e.pos].short} ${esc(myBest.e.name)}, ${N(myBest.e.sc)} → ${N(Math.max(1, myBest.gap))} pts to the Best XI`)}</p>` : "";
+    const slot = (s, i) => `<button class="xi-slot${s.e ? "" : " empty"}${s.e && mine.has(s.e.id) ? " me" : ""}" style="left:${s.x}%;top:${s.y}%;animation-delay:${i * 45}ms" data-xi="${i}"${s.e ? "" : " disabled"} aria-label="${s.e ? T(`查看 ${esc(s.e.name)} 的生涯`, `View ${esc(s.e.name)}'s career`) : T(`${POS[s.pos].name}位置空缺`, `${POS[s.pos].short} slot open`)}"><span class="xi-av">${s.e ? "" : "?"}</span><b>${s.e ? esc(s.e.name) : T("空缺", "Open")}</b><small>${POS[s.pos].short}${s.e ? ` ${N(s.e.sc)}` : ""}</small></button>`;
     box.innerHTML = modes + `<div class="xi-pitch">${XI_PITCH}<span class="xi-form">4-2-3-2</span>${xi.map(slot).join("")}</div>` + myLine
-      + `<p class="small xi-hint">${mode === "week" ? T("从本周（周一0点起）退役的球员中选出。", "Picked from players retired this week (since Monday 0:00 KST). ") : ""}${T("每个位置由名人堂分数最高的球员入选（前锋2 · 边锋2 · 中场3 · 后卫4）。门将无法培养，所以只选场上球员。分数相同时，先退役的球员保住位置。点击球员可查看生涯。", "The top Hall of Fame score at each position gets in (FW 2 · WG 2 · MF 3 · DF 4). Keepers can't be played, so it's outfield only. On a tie, the earlier retiree keeps the spot. Tap a player to see the career.")}${got < 11 ? `<br/>${T("空缺位置只要以该位置退役就能立刻入选！", "Retire at an open position to take the spot!")}` : ""}</p>`;
+      + `<p class="small xi-hint">${mode === "week" ? T("从本周（周一0点起）退役的球员中选出。", "Picked from players retired this week (since Monday 0:00 KST). ") : ""}${T("每个位置由名人堂分数最高的球员入选（前锋2、边锋2、中场3、后卫4）。门将无法培养，所以只选场上球员。分数相同时，先退役的球员保住位置。点击球员可查看生涯。", "The top Hall of Fame score at each position gets in (FW 2, WG 2, MF 3, DF 4). Keepers can't be played, so it's outfield only. On a tie, the earlier retiree keeps the spot. Tap a player to see the career.")}${got < 11 ? `<br/>${T("空缺位置只要以该位置退役就能立刻入选！", "Retire at an open position to take the spot!")}` : ""}</p>`;
     bindModes();
     box.querySelectorAll("[data-xi]").forEach((b) => {
       const s = xi[+b.dataset.xi]; if (!s.e) return;
