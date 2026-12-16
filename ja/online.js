@@ -254,11 +254,12 @@ async function openBestXI(mode = XI_MODE) {
   XI_MODE = mode;
   const box = $("hof-list"), tok = (openBestXI.tok = (openBestXI.tok || 0) + 1);
   const N = (x) => Number.isFinite(+x) ? Math.round(+x) : 0;
-  const modes = `<div class="seg xi-mode"><button class="${mode === "all" ? "on" : ""}" data-xm="all">${T("🌍 歴代", "🌍 All-time")}</button><button class="${mode === "week" ? "on" : ""}" data-xm="week">${T("📅 今週", "📅 This week")}</button></div>`;
-  const bindModes = () => box.querySelectorAll("[data-xm]").forEach((b) => b.onclick = () => { if (b.dataset.xm !== XI_MODE) openBestXI(b.dataset.xm); });
+  const modes = xiViews() + `<div class="seg xi-mode"><button class="${mode === "all" ? "on" : ""}" data-xm="all">${T("🌍 歴代", "🌍 All-time")}</button><button class="${mode === "week" ? "on" : ""}" data-xm="week">${T("📅 今週", "📅 This week")}</button></div>`;
+  const bindModes = () => { box.querySelectorAll("[data-xm]").forEach((b) => b.onclick = () => { if (b.dataset.xm !== XI_MODE) openBestXI(b.dataset.xm); }); box.querySelectorAll("[data-xv]").forEach((b) => b.onclick = () => { if (b.dataset.xv !== XI_VIEW) { XI_VIEW = b.dataset.xv; openBestXI(XI_MODE); } }); };
   box.innerHTML = modes + `<p class="hint">${T("読み込み中…", "Loading…")}</p>`; bindModes();
-  if (typeof track === "function") track("best11_open", { mode });
+  if (typeof track === "function") track("best11_open", { mode, view: XI_VIEW });
   const mine = new Set(rdj(HOF_SENT) || []);
+  if (XI_VIEW !== "xi") return statRank(mode, box, tok, modes, bindModes, mine, N);
   try {
     let rows;
     if (mode === "week") rows = await hofWeek(weekStart());
@@ -281,6 +282,43 @@ async function openBestXI(mode = XI_MODE) {
       try { b.querySelector(".xi-av").appendChild(avatarCanvas({ face: FACE_IDS.includes(s.e.face) ? s.e.face : FACE_IDS[0], skin: 0, hair: 0, hairColor: 0, number: 0 }, [/^#[0-9a-f]{3,8}$/i.test(s.e.kit0) ? s.e.kit0 : "#3b7fd6", "#ffffff"], 40)); } catch { b.querySelector(".xi-av").textContent = "⚽"; }
     });
   } catch { if (tok === openBestXI.tok) { box.innerHTML = modes + `<p class="hint">${T("接続に失敗しました。しばらくしてからもう一度お試しください。", "Couldn't connect. Please try again later.")}</p>`; bindModes(); } }
+}
+/* ---------- ⚽🅰️🛡️ 기록 순위 (v2.12.0, 베스트 11 탭 안) ----------
+ * 득점, 도움은 서버에서 그 값 높은 순으로 20명. 수비는 선수 상세(d.df)에만 있어서 수비수 기록을 받아 폰에서 합산해요.
+ * 읽기만 해요 (저장 형식·서버 쓰기 변화 없음). */
+let XI_VIEW = "xi";
+const STAT_TOP = 20;
+function xiViews() { return `<div class="seg xi-view">${[["xi", T("⭐ ベスト11", "⭐ Best XI")], ["g", T("⚽ 得点", "⚽ Goals")], ["a", T("🅰️ アシスト", "🅰️ Assists")], ["d", T("🛡️ 守備", "🛡️ Defense")]].map(([k, l]) => `<button class="${XI_VIEW === k ? "on" : ""}" data-xv="${k}">${l}</button>`).join("")}</div>`; }
+function defPts(e) {
+  if (e._df !== undefined) return e._df;
+  let d = e.d; if (typeof d === "string") { try { d = JSON.parse(d); } catch { d = null; } }
+  const f = d && Array.isArray(d.df) ? d.df : null;
+  return (e._df = f ? { tc: f[0] | 0, ic: f[1] | 0, cs: f[3] | 0, v: (f[0] | 0) + (f[1] | 0) + (f[3] | 0) } : null);
+}
+async function statRank(mode, box, tok, head, bind, mine, N) {
+  const v = XI_VIEW;
+  try {
+    let rows;
+    if (mode === "week") rows = await hofWeek(weekStart());
+    else if (v === "d") rows = await hofQ({ where: { fieldFilter: { field: { fieldPath: "pos" }, op: "EQUAL", value: { stringValue: "df" } } }, limit: 500 });
+    else rows = await hofQ({ orderBy: [{ field: { fieldPath: v }, direction: "DESCENDING" }], limit: STAT_TOP });
+    if (tok !== openBestXI.tok || !box.querySelector("[data-xv]")) return;
+    const val = (e) => v === "d" ? (defPts(e) ? defPts(e).v : -1) : N(e[v]);
+    if (v === "d") rows = rows.filter((e) => e.pos === "df");
+    rows = rows.filter((e) => val(e) > 0).sort((a, b) => val(b) - val(a) || b.sc - a.sc).slice(0, STAT_TOP);
+    const sub = (e) => v === "d" ? `${T("タックル", "Tackles")} ${defPts(e).tc}, ${T("インターセプト", "Int.")} ${defPts(e).ic}, ${T("無失点", "Clean sheets")} ${defPts(e).cs}`
+      : `${N(e.apps)}${T("試合", " apps")}, ${v === "g" ? `🅰️ ${N(e.a)}` : `⚽ ${N(e.g)}`}`;
+    const row = (e, i) => `<div class="hof-row xi-sr${mine.has(e.id) ? " me" : ""}" data-sr="${i}"><span>${i < 3 ? ["🥇", "🥈", "🥉"][i] : i + 1}</span><div class="hav"></div><div><b>${esc(e.name)} <small>${POS[e.pos] ? POS[e.pos].short : ""}</small></b><small>${sub(e)}</small></div><em>${val(e)}</em></div>`;
+    const ttl = v === "g" ? T("⚽ 得点ランキング", "⚽ Top scorers") : v === "a" ? T("🅰️ アシストランキング", "🅰️ Top assists") : T("🛡️ 守備ランキング", "🛡️ Top defenders");
+    const rule = v === "d" ? `<li>${T("DFのみ。タックル + インターセプト + 無失点の合計", "Defenders only: tackles + interceptions + clean sheets")}</li><li>${T("守備記録が保存される前に引退した選手は入りません", "Players retired before defense stats were saved are not listed")}</li>` : `<li>${v === "g" ? T("引退までの通算ゴール", "Career goals at retirement") : T("引退までの通算アシスト", "Career assists at retirement")}</li>`;
+    box.innerHTML = head + `<p class="xi-st">${ttl} TOP ${STAT_TOP}</p>` + (rows.length ? rows.map(row).join("") : `<p class="hint">${T("まだ記録がありません。", "No records yet.")}</p>`)
+      + `<p class="small xi-hint">${T("👆 選手をタップするとキャリアを見られます", "👆 Tap a player to see the career.")}</p><details class="xi-rule"><summary>${T("ⓘ 順位の決め方", "ⓘ How it's ranked")}</summary><ul>${mode === "week" ? `<li>${T("今週（月曜から）引退した選手のみ", "This week's retirees only (from Monday)")}</li>` : ""}${rule}<li>${T("同じならスコアが高い選手が上", "Ties go to the higher Hall of Fame score")}</li></ul></details>`;
+    bind();
+    box.querySelectorAll("[data-sr]").forEach((r) => {
+      const e = rows[+r.dataset.sr]; r.onclick = () => hofDetailFetch(e, 0);
+      try { r.querySelector(".hav").appendChild(avatarCanvas({ face: FACE_IDS.includes(e.face) ? e.face : FACE_IDS[0], skin: 0, hair: 0, hairColor: 0, number: 0 }, [/^#[0-9a-f]{3,8}$/i.test(e.kit0) ? e.kit0 : "#3b7fd6", "#ffffff"], 44)); } catch { r.querySelector(".hav").textContent = "⚽"; }
+    });
+  } catch { if (tok === openBestXI.tok) { box.innerHTML = head + `<p class="hint">${T("接続に失敗しました。しばらくしてからもう一度お試しください。", "Couldn't connect. Please try again later.")}</p>`; bind(); } }
 }
 async function openHofWorld(mode = "all") {
   const box = $("hof-list");
