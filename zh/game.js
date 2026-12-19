@@ -730,6 +730,13 @@ function teamBadge(T, kit) {
 }
 const tStr = (T) => T.xi.reduce((s, p) => s + pOvr(p), 0) / Math.max(1, T.xi.length);
 /* o = { title, sub, mine:팀, opp:팀, mySide:"home"|"away", forceQuick } → { r(내 기준 요약), res(엔진 결과), m } */
+/* 계측: 유스 첫 경기 시작 (경기 보기 / 결과만 보기를 누른 순간 한 번, mode: watch·quick). 새로고침 중복은 저장 밖 키 하나로 막아요 */
+function trackYouthStart(mode) {
+  if (!S || S.phase !== "youth" || S.year !== 1 || S.youth.apps !== 0 || typeof track !== "function") return;
+  const k = SAVE_KEY.replace("save-v1", "yms"), sig = [S.name, S.pos, S.rival && S.rival.name, S.look && S.look.number].join("|");
+  try { if (localStorage.getItem(k) === sig) return; localStorage.setItem(k, sig); } catch {}
+  track("youth_match_start", { mode });
+}
 async function matchFlow(o) {
   show("scr-match");
   $("mt-title").innerHTML = o.title; $("mt-sub").innerHTML = o.sub || "";
@@ -767,6 +774,7 @@ async function matchFlow(o) {
     $("b-watch").onclick = () => res(absent ? "quick" : "watch");
     const q = $("b-quick"); if (q) q.onclick = () => res("quick");
   });
+  if (!o.forceQuick) trackYouthStart(choice);
   const H = o.mySide === "home" ? o.mine : o.opp, A = o.mySide === "home" ? o.opp : o.mine;
   // v5 엔진: 모든 경기를 실제로 시뮬레이션해요. 결과만 보기는 내 승부처를 자동(같은 확률)으로 풀어요
   const v5 = typeof ENG5 !== "undefined" && ENG5.on;
