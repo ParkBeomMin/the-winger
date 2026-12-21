@@ -52,8 +52,29 @@ const W2Xmas = (() => {
     { c: "#f4f4f4", c2: "#1d2a24", p: "soccer", n: L("축구공", "Football", "足球", "サッカーボール") },
     { c: "#22a35a", c2: "#ff5a5a", p: "dots", n: L("초록 물방울", "Green dots", "绿色圆点", "緑の水玉") },
   ];
+  /* ---------- 그림 에셋 (assets/xmas). 못 불러오면 아래 canvas 그림으로 대신 ---------- */
+  const ART = {}, ART_V = "1";
+  function loadArt() {
+    for (const n of ["bg", "tree", "balls", "star", "flag", "player", "card"]) {
+      if (ART[n]) continue;
+      const im = new Image(); im.decoding = "async"; ART[n] = im;
+      im.onerror = () => { im._bad = 1; };
+      im.src = "assets/xmas/" + n + ".webp?v=" + ART_V;
+    }
+  }
+  const art = (n) => { const im = ART[n]; return im && !im._bad && im.complete && im.naturalWidth > 0 ? im : null; };
+  // balls.webp: 120x153 칸 5개, 공 원 중심 (60, 93), 반지름 60
+  const BCELL = { w: 120, h: 153, cx: 60, cy: 93, r: 60 };
   function drawBall(g, x, y, r, b, glow) {
-    const B = BALLS[b] || BALLS[0];
+    const B = BALLS[b] || BALLS[0], sh = art("balls");
+    if (sh) {
+      const k = r / BCELL.r, i = BALLS[b] ? b : 0;
+      g.save();
+      if (glow) { g.shadowColor = "rgba(255,240,170,.95)"; g.shadowBlur = r * 1.6; }
+      g.drawImage(sh, i * BCELL.w, 0, BCELL.w, BCELL.h, x - BCELL.cx * k, y - BCELL.cy * k, BCELL.w * k, BCELL.h * k);
+      g.restore();
+      return;
+    }
     g.save();
     if (glow) { g.shadowColor = "rgba(255,240,170,.95)"; g.shadowBlur = r * 1.6; }
     g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fillStyle = B.c; g.fill();
@@ -75,13 +96,13 @@ const W2Xmas = (() => {
 
   /* ---------- 장면: 논리 좌표 360 x 600 ---------- */
   const WW = 360, WH = 600, GROUND = 540, BALL0 = { x: 62, y: 520 }, BR = 11;
-  const TREE = { cx: 258, top: 118, base: 470, tiers: [[118, 230, 58], [185, 330, 80], [265, 470, 104]] };   // [꼭대기 y, 밑 y, 밑 반폭]
+  const TREE = { cx: 236, top: 118, base: 472, tiers: [[110, 236, 60], [163, 308, 80], [207, 380, 101], [209, 472, 121]] };   // v2.12.2 에셋: 그림 트리(4단) 실루엣에 맞춤   // [꼭대기 y, 밑 y, 밑 반폭]
   function inTree(x, y) {
     for (const [t, b, hw] of TREE.tiers) { if (y < t || y > b) continue; const w = hw * (y - t) / (b - t); if (Math.abs(x - TREE.cx) <= w - 4) return true; }
     return false;
   }
   // slot: 트리 상자 안 위치를 0~99 격자 두 개로 (ix * 100 + iy)
-  const SX0 = TREE.cx - 104, SX1 = TREE.cx + 104, SY0 = TREE.top, SY1 = TREE.base;
+  const SX0 = TREE.cx - 124, SX1 = TREE.cx + 124, SY0 = TREE.top, SY1 = TREE.base;
   const toSlot = (x, y) => Math.round((x - SX0) / (SX1 - SX0) * 99) * 100 + Math.round((y - SY0) / (SY1 - SY0) * 99);
   const fromSlot = (s) => { s = Math.max(0, Math.min(9999, s | 0)); return { x: SX0 + Math.floor(s / 100) / 99 * (SX1 - SX0), y: SY0 + (s % 100) / 99 * (SY1 - SY0) }; };
   function randomSlot(seed) {
@@ -226,7 +247,7 @@ const W2Xmas = (() => {
 
   function open(src) {
     if (!on()) return;
-    build(); root.hidden = false; document.body.style.overflow = "hidden";
+    build(); loadArt(); root.hidden = false; document.body.style.overflow = "hidden";
     ev("xmas_open", { src: src || "btn" });
     const m = rd(); m.opened = (m.opened || 0) + 1; wr(m);
     setMode(hungToday() ? "tree" : "tree"); fit(); load(); loop();
@@ -347,7 +368,24 @@ const W2Xmas = (() => {
   }
 
   /* ---------- 그리기 ---------- */
+  // 그림 트리 자리: 판정(TREE.tiers)은 그대로, 그림만 그 위에 얹어요
+  const TREE_IMG = { x: TREE.cx - 128, y: 104, w: 256, h: GROUND + 2 - 104 };
   function scene(x, opt = {}) {
+    const bg = art("bg"), tr = art("tree"), st = art("star");
+    if (bg && !opt.noBg) {
+      x.fillStyle = "#0b2a3f"; x.fillRect(-600, -400, WW + 1200, WH + 400);
+      // 배경 그림의 잔디 선(높이 90.5%)을 GROUND에 맞추고, 보이는 칸을 다 덮게
+      const v = opt.vis || { x0: 0, x1: WW, y0: 0 };
+      const bw = Math.max(v.x1 - v.x0, (GROUND - v.y0) / .905 * (bg.naturalWidth / bg.naturalHeight)), bh = bw * bg.naturalHeight / bg.naturalWidth;
+      x.drawImage(bg, (v.x0 + v.x1) / 2 - bw / 2, GROUND - bh * .905, bw, bh);
+    }
+    if (bg || opt.noBg) {
+      if (tr) x.drawImage(tr, TREE_IMG.x, TREE_IMG.y, TREE_IMG.w, TREE_IMG.h);
+      else sceneTree(x, opt);
+      if (st) { x.save(); x.shadowColor = "#ffe45a"; x.shadowBlur = 18; x.drawImage(st, TREE.cx - 22, TREE.top - 40, 44, 43); x.restore(); }
+      else { x.save(); x.shadowColor = "#ffe45a"; x.shadowBlur = 16; star(x, TREE.cx, TREE.top - 16, 17, 7, "#ffe45a"); x.restore(); }
+      return;
+    }
     // 밤하늘
     const sky = x.createLinearGradient(0, 0, 0, WH); sky.addColorStop(0, "#071a33"); sky.addColorStop(.7, "#0b2a3f"); sky.addColorStop(1, "#0e3326");
     x.fillStyle = sky; x.fillRect(-600, -400, WW + 1200, WH + 400);
@@ -359,6 +397,11 @@ const W2Xmas = (() => {
     x.strokeStyle = "rgba(255,255,255,.55)"; x.lineWidth = 2; x.beginPath(); x.moveTo(-600, GROUND + 1); x.lineTo(WW + 600, GROUND + 1); x.stroke();
     // 눈 덮인 바닥
     x.fillStyle = "rgba(255,255,255,.85)"; x.beginPath(); x.moveTo(-600, GROUND); for (let i = -600; i <= WW + 600; i += 30) x.quadraticCurveTo(i + 15, GROUND - 6, i + 30, GROUND); x.lineTo(WW + 600, GROUND + 4); x.lineTo(-600, GROUND + 4); x.fill();
+    if (art("tree")) { x.drawImage(art("tree"), TREE_IMG.x, TREE_IMG.y, TREE_IMG.w, TREE_IMG.h); if (art("star")) { x.save(); x.shadowColor = "#ffe45a"; x.shadowBlur = 18; x.drawImage(art("star"), TREE.cx - 22, TREE.top - 40, 44, 43); x.restore(); return; } }
+    else sceneTree(x, opt);
+    x.save(); x.shadowColor = "#ffe45a"; x.shadowBlur = 16; star(x, TREE.cx, TREE.top - 16, 17, 7, "#ffe45a"); x.restore();
+  }
+  function sceneTree(x, opt = {}) {
     // 트리 줄기
     x.fillStyle = "#5b3a1e"; x.fillRect(TREE.cx - 13, TREE.base - 4, 26, GROUND - TREE.base + 4);
     // 트리 단
@@ -372,8 +415,6 @@ const W2Xmas = (() => {
     const tt = opt.t || 0;
     for (let i = 0; i < 26; i++) { const y = TREE.top + 30 + i * 13, w = (inTreeW(y) - 8) * Math.sin(i * 1.7); x.globalAlpha = .5 + .5 * Math.sin(tt * 3 + i); x.fillStyle = ["#ffe45a", "#ff6b6b", "#8fc4ff", "#6ee7a0"][i % 4]; x.beginPath(); x.arc(TREE.cx + w, y, 2.2, 0, Math.PI * 2); x.fill(); }
     x.globalAlpha = 1;
-    // 꼭대기 별
-    x.save(); x.shadowColor = "#ffe45a"; x.shadowBlur = 16; star(x, TREE.cx, TREE.top - 16, 17, 7, "#ffe45a"); x.restore();
   }
   function inTreeW(y) { let w = 0; for (const [t, b, hw] of TREE.tiers) if (y >= t && y <= b) w = Math.max(w, hw * (y - t) / (b - t)); return w; }
   function draw(ts) {
@@ -381,7 +422,7 @@ const W2Xmas = (() => {
     const t = (ts || performance.now()) / 1000;
     g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = "#06121f"; g.fillRect(0, 0, cv.width, cv.height);
     g.setTransform(scale, 0, 0, scale, ox, oy);
-    scene(g, { t });
+    scene(g, { t, vis: { x0: -ox / scale, x1: (cv.width - ox) / scale, y0: -oy / scale } });
     // 걸린 공들
     const list = visible();
     for (const w of list.slice().reverse()) { const p = fromSlot(w.slot); drawBall(g, p.x, p.y, w.mine ? 9 : 7.5, w.ball | 0, w.mine || card === w.id); }
@@ -392,9 +433,19 @@ const W2Xmas = (() => {
       // 킥 지점
       g.fillStyle = "rgba(255,255,255,.18)"; g.beginPath(); g.ellipse(BALL0.x, GROUND - 2, 24, 6, 0, 0, Math.PI * 2); g.fill();
       // 바람 깃발
-      const fx = 22, fy = 120; g.strokeStyle = "#cbd5e1"; g.lineWidth = 2; g.beginPath(); g.moveTo(fx, fy); g.lineTo(fx, fy + 60); g.stroke();
-      const fl = wind === 0 ? 4 : 10 + Math.abs(wind) * 7, dir = wind < 0 ? -1 : 1, wav = Math.sin(t * 8) * 3;
-      g.fillStyle = "#ff5a5a"; g.beginPath(); g.moveTo(fx, fy); g.lineTo(fx + dir * fl, fy + 7 + wav); g.lineTo(fx, fy + 14); g.closePath(); g.fill();
+      const fx = 22, fy = 120, fim = art("flag");
+      if (fim) {
+        // 깃대는 그림 왼쪽 끝. 바람 세기만큼 깃발 폭을, 방향만큼 좌우를 바꿔요
+        const dir = wind < 0 ? -1 : 1, sx = (wind === 0 ? .32 : .5 + Math.abs(wind) * .13) * (1 + Math.sin(t * 8) * .04), fh = 62, fw = fh * fim.naturalWidth / fim.naturalHeight;
+        g.save(); g.translate(dir < 0 ? fx + 6 + fw * 1.6 * sx : fx, fy - 4); g.scale(dir * sx, 1); g.drawImage(fim, -2, 0, fw * 1.6, fh); g.restore();
+      } else {
+        g.strokeStyle = "#cbd5e1"; g.lineWidth = 2; g.beginPath(); g.moveTo(fx, fy); g.lineTo(fx, fy + 60); g.stroke();
+        const fl = wind === 0 ? 4 : 10 + Math.abs(wind) * 7, dir = wind < 0 ? -1 : 1, wav = Math.sin(t * 8) * 3;
+        g.fillStyle = "#ff5a5a"; g.beginPath(); g.moveTo(fx, fy); g.lineTo(fx + dir * fl, fy + 7 + wav); g.lineTo(fx, fy + 14); g.closePath(); g.fill();
+      }
+      // 차는 선수 (그림이 있을 때만)
+      const pim = art("player");
+      if (pim) { const ph = 96, pw = ph * pim.naturalWidth / pim.naturalHeight, kick = shot ? 1 : 0; g.drawImage(pim, BALL0.x - pw + 14 - kick * 4, GROUND + 4 - ph, pw, ph); }
       if (shot) {
         g.globalAlpha = .35; shot.trail.forEach(([a, b], i) => { g.fillStyle = "#fff"; g.beginPath(); g.arc(a, b, 2 + i * .2, 0, Math.PI * 2); g.fill(); }); g.globalAlpha = 1;
         drawBall(g, shot.x, shot.y, BR, draft.ball);
@@ -422,9 +473,13 @@ const W2Xmas = (() => {
   function makeCard(last) {
     const W = 1080, H = 1350, c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d");
     // 트리 전체(별~잔디)가 카드 가운데 판에 꽉 차게
-    const top = 220, bot = H - 300, y0 = 70, y1 = GROUND + 40, s = (bot - top) / (y1 - y0), offx = W / 2 - TREE.cx * s, offy = top - y0 * s;
+    const top = 220, bot = H - 300, y0 = 92, y1 = GROUND + 12, s = (bot - top) / (y1 - y0), offx = W / 2 - TREE.cx * s, offy = top - y0 * s;
+    const cbg = art("card");
     x.fillStyle = "#06121f"; x.fillRect(0, 0, W, H);
-    x.save(); x.beginPath(); x.rect(0, top, W, bot - top); x.clip(); x.translate(offx, offy); x.scale(s, s); scene(x, { t: 1 });
+    if (cbg) x.drawImage(cbg, 0, 0, W, H);
+    x.save(); x.beginPath(); x.rect(0, top, W, bot - top); x.clip(); x.translate(offx, offy); x.scale(s, s);
+    if (cbg && art("tree")) { const sg = x.createRadialGradient(TREE.cx, GROUND + 2, 10, TREE.cx, GROUND + 2, 130); sg.addColorStop(0, "rgba(255,255,255,.85)"); sg.addColorStop(1, "rgba(255,255,255,0)"); x.save(); x.translate(TREE.cx, GROUND + 2); x.scale(1, .12); x.translate(-TREE.cx, -(GROUND + 2)); x.fillStyle = sg; x.beginPath(); x.arc(TREE.cx, GROUND + 2, 130, 0, Math.PI * 2); x.fill(); x.restore(); scene(x, { t: 1, noBg: 1 }); }
+    else scene(x, { t: 1 });
     for (const w of visible().slice(0, 40).reverse()) { const p = fromSlot(w.slot); if (!w.mine) drawBall(x, p.x, p.y, 7.5, w.ball | 0); }
     const mp = fromSlot(last.slot);
     x.strokeStyle = "#ffe45a"; x.lineWidth = 2.2; x.setLineDash([4, 3]); x.beginPath(); x.arc(mp.x, mp.y, 19, 0, Math.PI * 2); x.stroke(); x.setLineDash([]);
@@ -435,7 +490,7 @@ const W2Xmas = (() => {
     const bx = 70, by = H - 270, bw = W - 140, bh = 150;
     x.fillStyle = "rgba(11,30,20,.92)"; x.strokeStyle = "#ffe45a"; x.lineWidth = 4; rr(x, bx, by, bw, bh, 28); x.fill(); x.stroke();
     x.fillStyle = "#eef6f0"; x.font = "46px Jua, sans-serif"; wrapText(x, "“" + last.wish + "”", W / 2, by + (x.measureText("“" + last.wish + "”").width > bw - 60 ? 60 : 90), bw - 60, 56);
-    x.fillStyle = "#9db8a6"; x.font = "30px sans-serif"; x.fillText(GAME_URL.replace("https://", ""), W / 2, H - 52);
+    const gu = GAME_URL.replace("https://", ""); x.font = "30px sans-serif"; const gw = x.measureText(gu).width + 44; x.fillStyle = "rgba(6,18,31,.82)"; rr(x, W / 2 - gw / 2, H - 92, gw, 56, 28); x.fill(); x.fillStyle = "#cfe3d6"; x.fillText(gu, W / 2, H - 53);
     return c;
   }
   async function shareCard() {
