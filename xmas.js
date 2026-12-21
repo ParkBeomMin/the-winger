@@ -512,5 +512,5 @@ const W2Xmas = (() => {
     if (on() && QS.get("xmas") === "open") setTimeout(() => open("link"), 300);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
-  return { on, open, close, badWish, inTree, toSlot, fromSlot, _state: () => ({ mode, wind, fails, shot: !!shot, LIVE }), _card: () => { const me = rd(); return me.last ? makeCard(me.last) : null; }, _tick: (n) => { for (let i = 0; i < (n || 1) && shot; i++) step(1 / 60); draw(performance.now()); return mode; } };
+  return { on, open, close, badWish, inTree, toSlot, fromSlot, _state: () => ({ mode, wind, fails, shot: !!shot, LIVE }) };
 })();
