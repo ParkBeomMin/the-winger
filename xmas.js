@@ -52,9 +52,17 @@ const W2Xmas = (() => {
     { c: "#3b82f6", c2: "#e8f4ff", p: "snow", n: L("파란 눈송이", "Blue snowflake", "蓝色雪花", "青い雪の結晶") },
     { c: "#f4f4f4", c2: "#1d2a24", p: "soccer", n: L("축구공", "Football", "足球", "サッカーボール") },
     { c: "#22a35a", c2: "#ff5a5a", p: "dots", n: L("초록 물방울", "Green dots", "绿色圆点", "緑の水玉") },
+    // v2.12.4 추가 7종 (그림이 없으면 단색+무늬로 대신)
+    { c: "#f7f7f7", c2: "#ff8a1f", p: "dots", n: L("눈사람", "Snowman", "雪人", "雪だるま") },
+    { c: "#ffffff", c2: "#e23b3b", p: "stripe", n: L("페퍼민트 사탕", "Peppermint", "薄荷糖", "ペパーミント") },
+    { c: "#d42a2a", c2: "#ffffff", p: "dots", n: L("산타", "Santa", "圣诞老人", "サンタ") },
+    { c: "#9a5b2e", c2: "#ff4040", p: "dots", n: L("루돌프", "Reindeer", "驯鹿", "トナカイ") },
+    { c: "#c9d1d9", c2: "#1f8a4c", p: "snow", n: L("호랑가시나무", "Holly", "冬青", "ヒイラギ") },
+    { c: "#5b2a8c", c2: "#ffd34d", p: "star", n: L("별밤", "Starry night", "星空", "星空") },
+    { c: "#f2c230", c2: "#4a2c10", p: "soccer", n: L("황금 축구공", "Golden football", "金色足球", "金のサッカーボール") },
   ];
   /* ---------- 그림 에셋 (assets/xmas). 못 불러오면 아래 canvas 그림으로 대신 ---------- */
-  const ART = {}, ART_V = "1";
+  const ART = {}, ART_V = "2";
   function loadArt() {
     for (const n of ["bg", "tree", "balls", "star", "flag", "player", "card"]) {
       if (ART[n]) continue;
@@ -64,7 +72,7 @@ const W2Xmas = (() => {
     }
   }
   const art = (n) => { const im = ART[n]; return im && !im._bad && im.complete && im.naturalWidth > 0 ? im : null; };
-  // balls.webp: 120x153 칸 5개, 공 원 중심 (60, 93), 반지름 60
+  // balls.webp: 120x153 칸 12개(가로 한 줄), 공 원 중심 (60, 93), 반지름 60
   const BCELL = { w: 120, h: 153, cx: 60, cy: 93, r: 60 };
   function drawBall(g, x, y, r, b, glow) {
     const B = BALLS[b] || BALLS[0], sh = art("balls");
@@ -129,7 +137,7 @@ const W2Xmas = (() => {
       const [wish, lang, ball] = DEMO[i % DEMO.length], tree = i < TREE_MAX ? 1 : 2;
       const list = per[tree] = per[tree] || [];
       const p0 = fromSlot(randomSlot("d" + i)), p = freeSpot(p0.x, p0.y, list);
-      const w = { id: "demo" + i, wish: i < DEMO.length ? wish : wish + (i % 3 ? "" : " 🎄"), lang, ball: (ball + Math.floor(i / DEMO.length)) % 5, slot: toSlot(p.x, p.y), tree, t: i };
+      const w = { id: "demo" + i, wish: i < DEMO.length ? wish : wish + (i % 3 ? "" : " 🎄"), lang, ball: (ball + Math.floor(i / DEMO.length) * 5 + i) % BALLS.length, slot: toSlot(p.x, p.y), tree, t: i };
       list.push(w); out.push(w);
     }
     return out;
@@ -291,10 +299,13 @@ const W2Xmas = (() => {
 #xm .xm-msg.warn{color:#ffb4b4}
 #xm textarea{width:100%;box-sizing:border-box;resize:none;height:52px;padding:8px 10px;border-radius:12px;border:1.5px solid #2a5a3c;background:#12291c;color:#eef6f0;font-size:16px;font-family:inherit;user-select:text;-webkit-user-select:text;touch-action:auto}
 #xm .xm-lbl{display:flex;justify-content:space-between;font-size:.76rem;color:#9db8a6}
-#xm .xm-balls{display:flex;gap:6px;justify-content:space-between}
-#xm .xm-balls button{flex:1;height:44px;border-radius:12px;border:1.5px solid #2a5a3c;background:rgba(255,255,255,.03);padding:0}
-#xm .xm-balls button.on{border-color:#ffe45a;background:rgba(255,228,90,.12)}
-#xm .xm-balls canvas{position:static;width:30px;height:30px}
+#xm .xm-balls{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
+#xm .xm-balls button{position:relative;aspect-ratio:1;max-height:46px;width:100%;border-radius:50%;border:2px solid transparent;background:radial-gradient(circle at 50% 55%,rgba(255,255,255,.10),rgba(255,255,255,.02) 70%);padding:0;transition:transform .12s,border-color .12s,background .12s;display:flex;align-items:center;justify-content:center;justify-self:center}
+#xm .xm-balls button:active{transform:scale(.92)}
+#xm .xm-balls button.on{border-color:#ffe45a;background:radial-gradient(circle at 50% 55%,rgba(255,228,90,.35),rgba(255,228,90,.06) 72%);transform:scale(1.08);box-shadow:0 0 12px rgba(255,228,90,.45)}
+#xm .xm-balls button.on::after{content:"✓";position:absolute;right:-3px;bottom:-3px;width:16px;height:16px;border-radius:50%;background:#ffe45a;color:#14301f;font-size:11px;line-height:16px;font-weight:700}
+#xm .xm-balls canvas{position:static;width:38px;height:38px}
+#xm .xm-bn{color:#ffe45a;font-weight:700}
 #xm .xm-card{position:absolute;left:12px;right:12px;bottom:10px;background:rgba(11,30,20,.96);border:1.5px solid #ffe45a;border-radius:14px;padding:10px 12px;font-size:.92rem;line-height:1.45;box-shadow:0 6px 24px rgba(0,0,0,.5)}
 #xm .xm-card .w{word-break:break-all}
 #xm .xm-card .r{display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-size:.74rem;color:#9db8a6}
@@ -377,10 +388,11 @@ const W2Xmas = (() => {
       bot.innerHTML = `<div class="xm-lbl"><span>${T_.write}</span><span class="xm-n">0/${MAXLEN}</span></div>
         <textarea maxlength="${MAXLEN}" placeholder="${escH(T_.ph)}">${escH(draft.wish)}</textarea>
         <div class="xm-lbl"><span>${T_.pick}</span><span class="xm-bn">${BALLS[draft.ball].n}</span></div>
-        <div class="xm-balls">${BALLS.map((b, i) => `<button data-b="${i}" class="${i === draft.ball ? "on" : ""}" aria-label="${escH(b.n)}"><canvas width="60" height="60"></canvas></button>`).join("")}</div>
+        <div class="xm-balls">${BALLS.map((b, i) => `<button data-b="${i}" class="${i === draft.ball ? "on" : ""}" aria-label="${escH(b.n)}"><canvas width="76" height="76"></canvas></button>`).join("")}</div>
         <div class="xm-msg ${warn ? "warn" : ""}">${msg || ""}</div>
         <div class="xm-row"><button class="btn btn-ghost" data-a="tree">←</button><button class="btn btn-primary" data-a="kick" style="flex:3">${T_.toKick}</button></div>`;
-      bot.querySelectorAll(".xm-balls canvas").forEach((c, i) => { const x = c.getContext("2d"); x.clearRect(0, 0, 60, 60); drawBall(x, 30, 33, 22, i); });
+      const paintBalls = () => bot.querySelectorAll(".xm-balls canvas").forEach((c, i) => { const x = c.getContext("2d"); x.clearRect(0, 0, 76, 76); drawBall(x, 38, 44, 27, i); });
+      paintBalls(); if (!art("balls")) { const im = ART.balls; if (im && !im._bad) im.addEventListener("load", () => { if (root && bot.querySelector(".xm-balls")) paintBalls(); }, { once: true }); }
       const ta = bot.querySelector("textarea"), cnt = bot.querySelector(".xm-n");
       const upd = () => { draft.wish = ta.value.replace(/\s+/g, " ").slice(0, MAXLEN); cnt.textContent = `${[...ta.value].length}/${MAXLEN}`; };
       ta.oninput = upd; upd();
