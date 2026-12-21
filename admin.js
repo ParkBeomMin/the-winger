@@ -40,6 +40,11 @@ async function loadAll() {
   $("hof-list").innerHTML = hof.map((h) => `<div class="item"><div><b>${esc(h.name)}</b> ${Number(h.score) | 0}점 · ${esc(h.grade)}<br/><span class="small">${esc(h.club)} · ⚽${Number(h.g) | 0} 🅰️${Number(h.a) | 0} · ${esc(h.v)}</span></div><button class="del" data-del="w2hof/${encodeURIComponent(h.id)}">삭제</button></div>`).join("") || "아직 없어요";
   if (ADM) { const q = (await listAuth("w2contact")).sort((a, b) => b.t - a.t);
     $("inq-list").innerHTML = q.length ? q.map((x) => `<div class="item"><div><b>${esc(x.name || "(이름 없음)")}</b> · ${esc(x.contact)} <span class="small">${fmt(x.t)} · ${esc(x.lang)}</span><br/><span style="white-space:pre-wrap">${esc(x.msg)}</span></div><button class="del" data-del="w2contact/${x.id}">삭제</button></div>`).join("") : "<p class='small'>아직 문의가 없어요</p>"; }
+  if (ADM) { const xm = (await listAuth("w2xmas")).sort((a, b) => (b.t || 0) - (a.t || 0)), rp = await listAuth("w2xmasrep"), rc = {};
+    for (const r of rp) rc[r.target] = (rc[r.target] || 0) + 1;
+    $("xm-list").innerHTML = xm.length ? xm.map((x) => `<div class="item"><div>${(rc[x.id] || 0) >= 3 ? "🙈 " : ""}<b>${esc(x.wish)}</b><br/><span class="small">${x.t ? fmt(x.t) : ""} · ${esc(x.lang)} · 공 ${Number(x.ball) | 0} · 🚩${rc[x.id] || 0} · ${esc(x.id)}</span></div><button class="del" data-xdel="${esc(x.id)}">삭제</button></div>`).join("") : "아직 없어요";
+    document.querySelectorAll("[data-xdel]").forEach((b) => b.onclick = async () => { if (!confirm("이 소원 공을 지울까요?")) return; const id = b.dataset.xdel; await del(`w2xmas/${encodeURIComponent(id)}`); for (const r of rp.filter((r) => r.target === id)) await del(`w2xmasrep/${encodeURIComponent(r.id)}`); loadAll(); });
+  }
   document.querySelectorAll("[data-del]").forEach((b) => b.onclick = async () => { if (!confirm("삭제할까요?")) return; await del(b.dataset.del); loadAll(); });
 }
 
