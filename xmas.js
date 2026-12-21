@@ -12,7 +12,8 @@ const W2Xmas = (() => {
   const LIVE = /(^|\.)parkbeommin\.github\.io$/.test(location.hostname);
   const QS = new URLSearchParams(location.search);
   const KEY = { ko: "w2-xmas", en: "w2en-xmas", zh: "w2zh-xmas", ja: "w2ja-xmas" }[LANG];
-  const COL = "w2xmas", RCOL = "w2xmasrep", MAXLEN = 40, SHOW = 60, HIDE_AT = 3;
+  const COL = "w2xmas", RCOL = "w2xmasrep", MAXLEN = 40, HIDE_AT = 3;
+  const TREE_MAX = 30, FETCH = 40, MIN_D = 17;   // 트리 하나에 30개(동시에 걸려 31~32개는 괜찮음), 공 사이 최소 거리(논리 px)
   const UTM = "utm_source=share&utm_medium=social&utm_campaign=xmas_20261222";
   const GAME_URL = "https://parkbeommin.github.io/the-winger/" + (LANG === "ko" ? "" : LANG + "/");
   const ymd = (t) => new Date(t + 9 * 3600e3).toISOString().slice(0, 10);
@@ -120,39 +121,113 @@ const W2Xmas = (() => {
     ["엄마 아빠 건강하세요", "ko", 1], ["Win the Champions Cup", "en", 0], ["希望明年也能踢球", "zh", 4], ["ワールドカップ優勝", "ja", 2], ["발롱도르 3번 받기", "ko", 3],
     ["2세도 레전드로 키우기", "ko", 2], ["Stay injury free", "en", 3], ["家人平安", "zh", 1], ["友達と一緒にプレー", "ja", 4], ["원클럽맨으로 은퇴하기", "ko", 0],
     ["눈 오는 날 축구하고 싶다", "ko", 4], ["Merry Christmas everyone", "en", 2], ["新年快乐", "zh", 0], ["メリークリスマス", "ja", 1], ["시험 잘 보게 해 주세요", "ko", 3],
-  ].map(([wish, lang, ball], i) => ({ id: "demo" + i, wish, lang, ball, slot: randomSlot("d" + i), t: 0 }));
-  let pub = null, reps = {}, loading = null;
-  async function fsList() {
-    if (!LIVE) { pub = DEMO.slice(); return; }
-    const base = typeof FB_BASE !== "undefined" ? FB_BASE : "";
-    const q = { structuredQuery: { from: [{ collectionId: COL }], orderBy: [{ field: { fieldPath: "t" }, direction: "DESCENDING" }], limit: SHOW } };
-    const r = await fetch(base + ":runQuery", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(q) });
-    if (!r.ok) throw new Error("list " + r.status);
-    const rows = (await r.json()).filter((x) => x.document).map((x) => x.document);
-    const dec = (f) => !f ? null : "stringValue" in f ? f.stringValue : "integerValue" in f ? +f.integerValue : "timestampValue" in f ? Date.parse(f.timestampValue) : null;
-    pub = rows.map((d) => { const o = { id: d.name.split("/").pop() }; for (const k in d.fields || {}) o[k] = dec(d.fields[k]); return o; });
-    try {
-      const rr = await fetch(`${base}/${RCOL}?pageSize=300&mask.fieldPaths=target`);
-      if (rr.ok) { reps = {}; for (const d of (await rr.json()).documents || []) { const t = d.fields && d.fields.target && d.fields.target.stringValue; if (t) reps[t] = (reps[t] || 0) + 1; } }
-    } catch {}
+  ];
+  // 테스트 주소용 예시: 트리 1호는 꽉 차고(30개) 2호에 18개가 걸린 모습
+  const DEMO_ALL = (() => {
+    const out = [], per = {};
+    for (let i = 0; i < 48; i++) {
+      const [wish, lang, ball] = DEMO[i % DEMO.length], tree = i < TREE_MAX ? 1 : 2;
+      const list = per[tree] = per[tree] || [];
+      const p0 = fromSlot(randomSlot("d" + i)), p = freeSpot(p0.x, p0.y, list);
+      const w = { id: "demo" + i, wish: i < DEMO.length ? wish : wish + (i % 3 ? "" : " 🎄"), lang, ball: (ball + Math.floor(i / DEMO.length)) % 5, slot: toSlot(p.x, p.y), tree, t: i };
+      list.push(w); out.push(w);
+    }
+    return out;
+  })();
+  // 같은 트리 안에서 다른 공과 MIN_D보다 가까우면 가장 가까운 빈자리로 밀어요
+  function freeSpot(x, y, list) {
+    const pts = list.map((w) => fromSlot(w.slot));
+    const ok = (px, py) => { const q = fromSlot(toSlot(px, py)); return inTree(q.x, q.y) && pts.every((p) => Math.hypot(p.x - q.x, p.y - q.y) >= MIN_D); };
+    if (ok(x, y)) return { x, y };
+    for (let r = 3; r <= 120; r += 3) for (let k = 0; k < 24; k++) { const a = (k / 24) * Math.PI * 2 + r * .37, px = x + Math.cos(a) * r, py = y + Math.sin(a) * r; if (ok(px, py)) return { x: px, y: py }; }
+    return { x, y };
   }
-  function load() { if (!loading) loading = fsList().catch(() => { pub = pub || []; }).finally(() => { loading = null; if (root && !root.hidden && mode === "tree" && !card) setMode("tree", root.querySelector(".xm-msg") && root.querySelector(".xm-msg").innerHTML); draw(); }); return loading; }
-  function visible() {
+
+  /* 트리 나누기: 문서마다 tree(정수). 가장 큰 tree가 30개 이상이면 다음 번호로 걸어요.
+   * 읽기는 보고 있는 트리 한 그루(최대 40개)와 그 공들에 대한 신고만 읽어요. */
+  let trees = {}, reps = {}, latest = 1, viewTree = 1, loading = null;
+  const base = () => (typeof FB_BASE !== "undefined" ? FB_BASE : "");
+  const dec = (f) => !f ? null : "stringValue" in f ? f.stringValue : "integerValue" in f ? +f.integerValue : "timestampValue" in f ? Date.parse(f.timestampValue) : null;
+  async function runQuery(sq) {
+    const r = await fetch(base() + ":runQuery", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ structuredQuery: sq }) });
+    if (!r.ok) throw new Error("query " + r.status);
+    return (await r.json()).filter((x) => x.document).map((x) => { const d = x.document, o = { id: d.name.split("/").pop() }; for (const k in d.fields || {}) o[k] = dec(d.fields[k]); return o; });
+  }
+  const eqTree = (n) => ({ fieldFilter: { field: { fieldPath: "tree" }, op: "EQUAL", value: { integerValue: String(n) } } });
+  async function fsLatest() {
+    const rows = await runQuery({ from: [{ collectionId: COL }], orderBy: [{ field: { fieldPath: "tree" }, direction: "DESCENDING" }], limit: 1 });
+    return rows.length ? Math.max(1, rows[0].tree | 0) : 1;
+  }
+  async function fsCount(n) {
+    const r = await fetch(base() + ":runAggregationQuery", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ structuredAggregationQuery: { structuredQuery: { from: [{ collectionId: COL }], where: eqTree(n) }, aggregations: [{ alias: "n", count: {} }] } }) });
+    if (!r.ok) throw new Error("count " + r.status);
+    const j = await r.json(); return +(((j[0] || {}).result || {}).aggregateFields || {}).n?.integerValue || 0;
+  }
+  async function fsTree(n) {
+    // tree == n 만 거르고 정렬은 기기에서 해요(복합 색인이 필요 없게)
+    const rows = (await runQuery({ from: [{ collectionId: COL }], where: eqTree(n), limit: FETCH })).sort((a, b) => (a.t || 0) - (b.t || 0));
+    const ids = rows.map((w) => w.id);
+    for (let i = 0; i < ids.length; i += 30) {   // IN은 한 번에 30개까지
+      try {
+        const rs = await runQuery({ select: { fields: [{ fieldPath: "target" }] }, from: [{ collectionId: RCOL }], where: { fieldFilter: { field: { fieldPath: "target" }, op: "IN", value: { arrayValue: { values: ids.slice(i, i + 30).map((s) => ({ stringValue: s })) } } } } });
+        for (const id of ids.slice(i, i + 30)) delete reps[id];
+        for (const d of rs) if (d.target) reps[d.target] = (reps[d.target] || 0) + 1;
+      } catch {}
+    }
+    return rows;
+  }
+  const demoTree = (n) => DEMO_ALL.filter((w) => w.tree === n);
+  async function getTree(n, fresh) {
+    if (!fresh && trees[n]) return trees[n];
+    trees[n] = LIVE ? await fsTree(n) : demoTree(n);
+    return trees[n];
+  }
+  const myMaxTree = () => Object.values(rd().days || {}).reduce((m, w) => Math.max(m, w.tree || 1), 0);
+  // 새 공이 걸릴 트리: 가장 큰 번호가 30개 이상이면 +1
+  function openTreeNow() { const n = Math.max(latest, myMaxTree()), c = countIn(n); return c >= TREE_MAX ? n + 1 : n; }
+  function countIn(n) { const ids = new Set((trees[n] || []).map((w) => w.id)); for (const [d, w] of Object.entries(rd().days || {})) if ((w.tree || 1) === n) ids.add((w.uid || "me") + "_" + d); return ids.size; }
+  async function fsList() {
+    trees = {};
+    latest = LIVE ? await fsLatest() : 2;
+    await getTree(latest, true);
+    if (viewTree < 1 || viewTree > navMax()) viewTree = openTreeNow() > navMax() ? navMax() : openTreeNow();
+    if (viewTree !== latest) await getTree(viewTree);
+  }
+  const navMax = () => Math.max(latest, myMaxTree(), 1);
+  function load(first) {
+    if (first) viewTree = 0;
+    if (!loading) loading = fsList().catch(() => { if (viewTree < 1) viewTree = Math.max(1, myMaxTree()); trees[viewTree] = trees[viewTree] || []; }).finally(() => { loading = null; if (root && !root.hidden && mode === "tree" && !card) setMode("tree", root.querySelector(".xm-msg") && root.querySelector(".xm-msg").innerHTML); draw(); });
+    return loading;
+  }
+  async function goTree(n) {
+    n = Math.max(1, Math.min(navMax(), n)); if (n === viewTree && trees[n]) return;
+    viewTree = n; card = null; const old = root && root.querySelector(".xm-card"); if (old) old.remove();
+    navUI(); draw();
+    try { await getTree(n); } catch { trees[n] = trees[n] || []; }
+    if (viewTree === n) { if (mode === "tree") setMode("tree"); else { navUI(); draw(); } }
+  }
+  function visible(n = viewTree) {
     const me = rd(), mine = me.days || {}, myRep = me.rep || {};
-    const out = (pub || []).filter((w) => (reps[w.id] || 0) < HIDE_AT && !myRep[w.id] && !badWish(w.wish) && typeof w.wish === "string");
-    // 내 공(서버에 못 올라간 것 포함)은 항상 보여요
-    for (const [d, w] of Object.entries(mine)) { const id = (w.uid || "me") + "_" + d; if (!out.some((x) => x.id === id)) out.unshift({ id, wish: w.wish, ball: w.ball, slot: w.slot, lang: LANG, mine: 1 }); else out.find((x) => x.id === id).mine = 1; }
-    return out.slice(0, SHOW + 5);
+    const out = (trees[n] || []).filter((w) => (reps[w.id] || 0) < HIDE_AT && !myRep[w.id] && typeof w.wish === "string" && !badWish(w.wish));
+    // 내 공(서버에 못 올라간 것 포함)은 그 트리에서 항상 보여요
+    for (const [d, w] of Object.entries(mine)) {
+      if ((w.tree || 1) !== n) continue;
+      const id = (w.uid || "me") + "_" + d, f = out.find((x) => x.id === id);
+      if (f) f.mine = 1; else out.push({ id, wish: w.wish, ball: w.ball, slot: w.slot, lang: LANG, tree: n, mine: 1 });
+    }
+    return out.slice(0, FETCH + 5);
   }
   async function hangRemote(rec) {
-    if (!LIVE) return { ok: true, demo: true };
+    if (!LIVE) return { ok: true, demo: true, tree: rec.tree };
     if (typeof fbAuth !== "function") return { ok: false, why: "noauth" };
     const a = await fbAuth();
+    // 걸기 직전에 최신 트리를 다시 세요. 그 사이 꽉 찼으면 다음 트리로
+    try { const n = await fsLatest(), c = await fsCount(n); rec.tree = Math.max(rec.tree, c >= TREE_MAX ? n + 1 : n); } catch {}
     const id = a.uid + "_" + rec.day;
-    const w = { update: { name: `projects/${FB.p}/databases/(default)/documents/${COL}/${id}`, fields: { uid: { stringValue: a.uid }, wish: { stringValue: rec.wish }, ball: { integerValue: String(rec.ball) }, slot: { integerValue: String(rec.slot) }, lang: { stringValue: LANG } } },
+    const w = { update: { name: `projects/${FB.p}/databases/(default)/documents/${COL}/${id}`, fields: { uid: { stringValue: a.uid }, wish: { stringValue: rec.wish }, ball: { integerValue: String(rec.ball) }, slot: { integerValue: String(rec.slot) }, tree: { integerValue: String(rec.tree) }, lang: { stringValue: LANG } } },
       updateTransforms: [{ fieldPath: "t", setToServerValue: "REQUEST_TIME" }], currentDocument: { exists: false } };
     const r = await fetch(FB_BASE + ":commit", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + a.tok }, body: JSON.stringify({ writes: [w] }) });
-    return { ok: r.ok, status: r.status, uid: a.uid };
+    return { ok: r.ok, status: r.status, uid: a.uid, tree: rec.tree };
   }
   async function reportRemote(target) {
     if (!LIVE || typeof fbAuth !== "function") return;
@@ -192,6 +267,12 @@ const W2Xmas = (() => {
     mine: L("내 소원", "My wish", "我的愿望", "わたしの願い"),
     demo: L("테스트: 예시 소원", "Test: sample wishes", "测试：示例愿望", "テスト：サンプル"),
     count: (n) => L(`소원 ${n}개`, `${n} wishes`, `${n} 个愿望`, `願い ${n} 個`),
+    treeN: (n) => L(`트리 ${n}호`, `Tree #${n}`, `${n} 号树`, `ツリー ${n} 号`),
+    full: L("꽉 참", "Full", "已满", "満員"),
+    myTree: L("⭐ 내 트리", "⭐ My tree", "⭐ 我的树", "⭐ わたしのツリー"),
+    nextTree: (n) => L(`트리가 꽉 차서 ${n}호 트리에 걸어요`, `This tree is full, so yours goes on tree #${n}`, `这棵树满了，挂到 ${n} 号树`, `満員なので ${n} 号ツリーに飾ります`),
+    reset: L("🧹 내 기록 지우기 (테스트 주소 전용)", "🧹 Clear my record (test only)", "🧹 清除我的记录（仅测试）", "🧹 記録を消す（テスト専用）"),
+    resetDone: L("기록을 지웠어요. 다시 찰 수 있어요", "Record cleared. You can kick again", "已清除记录，可以再踢一次", "記録を消しました。もう一度蹴れます"),
     tries: (n) => L(`${n}번째 시도`, `Try ${n}`, `第 ${n} 次`, `${n} 回目`),
   };
   const CSS = `#xm{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;background:#06121f;color:#eef6f0;height:100dvh;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
@@ -218,6 +299,14 @@ const W2Xmas = (() => {
 #xm .xm-card .w{word-break:break-all}
 #xm .xm-card .r{display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-size:.74rem;color:#9db8a6}
 #xm .xm-card button{border:1px solid #5a3a3a;background:none;color:#ffb4b4;border-radius:10px;padding:4px 8px;font-size:.74rem}
+#xm .xm-nav{position:absolute;top:6px;left:0;right:0;display:flex;justify-content:center;align-items:center;gap:6px;pointer-events:none;z-index:2}
+#xm .xm-nav[hidden]{display:none}
+#xm .xm-nav>*{pointer-events:auto}
+#xm .xm-nav button{min-width:34px;height:30px;border-radius:15px;border:1.5px solid #2a5a3c;background:rgba(6,18,31,.78);color:#eef6f0;font-size:.82rem;padding:0 9px}
+#xm .xm-nav button:disabled{opacity:.3}
+#xm .xm-nav .t{background:rgba(6,18,31,.78);border-radius:15px;padding:5px 11px;font-family:Jua,sans-serif;font-size:.86rem;color:#ffe45a;white-space:nowrap}
+#xm .xm-nav .me{border-color:#c9a94a;color:#ffe45a}
+#xm .xm-reset{align-self:center;border:1px dashed #5a6b62;background:none;color:#9db8a6;border-radius:10px;padding:3px 10px;font-size:.72rem}
 #btn-xmas{position:absolute;right:8px;bottom:10px;z-index:3;display:flex;align-items:center;gap:4px;padding:7px 11px;border-radius:999px;border:1.5px solid #ffe45a;background:rgba(120,20,20,.82);color:#ffe45a;font-family:Jua,sans-serif;font-size:.86rem;box-shadow:0 2px 10px rgba(0,0,0,.45);animation:xmB 2.4s ease-in-out infinite}#btn-xmas[hidden]{display:none}@keyframes xmB{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}@media (prefers-reduced-motion:reduce){#btn-xmas{animation:none}}
 .hud-btns button.xm-hb{border-color:#c9a94a;color:#ffe45a}`;
 
@@ -230,10 +319,12 @@ const W2Xmas = (() => {
     root = el("div"); root.id = "xm"; root.hidden = true; root.setAttribute("role", "dialog"); root.setAttribute("aria-label", T_.title);
     root.innerHTML = `<div class="xm-top"><h3>${T_.title}</h3><button class="xm-x" aria-label="${T_.close}">✕</button></div>
       <div class="xm-info"><span class="xm-l"></span><span class="xm-r"></span></div>
-      <div class="xm-cv"><canvas></canvas></div><div class="xm-bot"></div>`;
+      <div class="xm-cv"><canvas></canvas><div class="xm-nav" hidden><button data-n="-1" aria-label="prev">◀</button><span class="t"></span><button data-n="1" aria-label="next">▶</button><button class="me"></button></div></div><div class="xm-bot"></div>`;
     document.body.appendChild(root);
     cv = root.querySelector("canvas"); g = cv.getContext("2d");
     root.querySelector(".xm-x").onclick = close;
+    root.querySelectorAll(".xm-nav [data-n]").forEach((b) => b.onclick = () => { sfx("tap"); goTree(viewTree + +b.dataset.n); });
+    root.querySelector(".xm-nav .me").onclick = () => { sfx("tap"); const l = rd().last; goTree((l && l.tree) || myMaxTree() || 1); };
     cv.addEventListener("pointerdown", pDown); cv.addEventListener("pointermove", pMove);
     cv.addEventListener("pointerup", pUp); cv.addEventListener("pointercancel", () => { aim = null; });
     window.addEventListener("resize", () => { if (!root.hidden) { fit(); draw(); } });
@@ -245,26 +336,43 @@ const W2Xmas = (() => {
   }
   const toW = (e) => { const r = cv.getBoundingClientRect(), dpr = cv.width / r.width; return { x: ((e.clientX - r.left) * dpr - ox) / scale, y: ((e.clientY - r.top) * dpr - oy) / scale }; };
 
+  let prevBgm;
   function open(src) {
     if (!on()) return;
     build(); loadArt(); root.hidden = false; document.body.style.overflow = "hidden";
     ev("xmas_open", { src: src || "btn" });
     const m = rd(); m.opened = (m.opened || 0) + 1; wr(m);
-    setMode(hungToday() ? "tree" : "tree"); fit(); load(); loop();
+    if (typeof Bgm !== "undefined") { if (Bgm.mode !== "xmas") prevBgm = Bgm.mode; Bgm.set("xmas"); }
+    setMode("tree"); fit(); load(true); loop();
   }
-  function close() { if (!root) return; root.hidden = true; document.body.style.overflow = ""; cancelAnimationFrame(raf); raf = 0; card = null; aim = null; shot = null; refreshEntry(); }
-  const hungToday = () => !!(rd().days || {})[today()];
+  function close() { if (!root) return; root.hidden = true; document.body.style.overflow = ""; cancelAnimationFrame(raf); raf = 0; card = null; aim = null; shot = null; if (typeof Bgm !== "undefined" && Bgm.mode === "xmas") Bgm.set(prevBgm || "menu"); refreshEntry(); }
+  // 하루 1개 제한은 라이브 주소에서만. 테스트 주소에선 몇 번이든 다시 걸 수 있어요
+  const hungToday = () => LIVE && !!(rd().days || {})[today()];
+  function resetMine() {
+    for (const k of ["w2-xmas", "w2en-xmas", "w2zh-xmas", "w2ja-xmas"]) try { localStorage.removeItem(k); } catch {}
+    draft = { wish: "", ball: 0 }; fails = 0; shot = null; aim = null; hit = null;
+    viewTree = Math.max(1, Math.min(viewTree, navMax())); setMode("tree", T_.resetDone);
+  }
+  function navUI() {
+    const nav = root && root.querySelector(".xm-nav"); if (!nav) return;
+    nav.hidden = !(mode === "tree" || mode === "hung");
+    const max = navMax(), n = countIn(viewTree), mt = (rd().last || {}).tree || myMaxTree();
+    nav.querySelector(".t").textContent = `🎄 ${T_.treeN(viewTree)} · ${n >= TREE_MAX ? T_.full : n + "/" + TREE_MAX}`;
+    nav.querySelector("[data-n='-1']").disabled = viewTree <= 1;
+    nav.querySelector("[data-n='1']").disabled = viewTree >= max;
+    const me = nav.querySelector(".me"); me.textContent = T_.myTree; me.hidden = !mt || mt === viewTree;
+  }
   function newWind() { wind = fails >= 3 ? 0 : Math.round((Math.random() * 2 - 1) * 4) ; }   // -4 ~ +4 단계
   function setMode(m, msg, warn) {
     mode = m; card = null;
     const bot = root.querySelector(".xm-bot"), me = rd();
     const n = visible().length;
-    root.querySelector(".xm-l").innerHTML = mode === "shoot" ? `${T_.wind} <b>${wind === 0 ? T_.calm : (wind < 0 ? "← " : "→ ") + Math.abs(wind)}</b>` : `${T_.count(n)}${LIVE ? "" : " · " + T_.demo}`;
-    root.querySelector(".xm-r").textContent = mode === "shoot" && fails ? T_.tries(fails + 1) : mode === "tree" ? T_.tap : "";
+    root.querySelector(".xm-l").innerHTML = mode === "shoot" ? `${T_.wind} <b>${wind === 0 ? T_.calm : (wind < 0 ? "← " : "→ ") + Math.abs(wind)}</b>` : `${T_.treeN(viewTree)} · ${T_.count(n)}${LIVE ? "" : " · " + T_.demo}`;
+    root.querySelector(".xm-r").textContent = mode === "shoot" && fails ? T_.tries(fails + 1) : mode === "shoot" ? T_.treeN(shootTree) : mode === "tree" ? T_.tap : "";
     if (m === "tree") {
       const done = hungToday();
       bot.innerHTML = `<div class="xm-msg ${warn ? "warn" : ""}">${msg || (done ? T_.done : T_.sub)}</div>
-        <div class="xm-row">${done ? `<button class="btn btn-ghost" data-a="share">${T_.share}</button>` : `<button class="btn btn-primary" data-a="write">${T_.go}</button>`}<button class="btn btn-ghost" data-a="close">${T_.close}</button></div>`;
+        <div class="xm-row">${done ? `<button class="btn btn-ghost" data-a="share">${T_.share}</button>` : `<button class="btn btn-primary" data-a="write">${T_.go}</button>`}<button class="btn btn-ghost" data-a="close">${T_.close}</button></div>${LIVE ? "" : `<button class="xm-reset" data-a="reset">${T_.reset}</button>`}`;
     } else if (m === "write") {
       bot.innerHTML = `<div class="xm-lbl"><span>${T_.write}</span><span class="xm-n">0/${MAXLEN}</span></div>
         <textarea maxlength="${MAXLEN}" placeholder="${escH(T_.ph)}">${escH(draft.wish)}</textarea>
@@ -283,18 +391,27 @@ const W2Xmas = (() => {
       bot.innerHTML = `<div class="xm-msg ${warn ? "warn" : ""}">${msg || T_.hung}</div><div class="xm-row"><button class="btn btn-primary" data-a="share">${T_.share}</button><button class="btn btn-ghost" data-a="tree">${T_.tree}</button></div>`;
     }
     bot.querySelectorAll("[data-a]").forEach((b) => b.onclick = () => act(b.dataset.a));
-    draw();
+    navUI(); draw();
+  }
+  let shootTree = 1;
+  async function toShoot() {
+    newWind(); shot = null; hit = null;
+    // 차기 전에 공이 걸릴 트리를 보여 줘요(꽉 찼으면 다음 번호 빈 트리)
+    shootTree = openTreeNow(); viewTree = shootTree; card = null;
+    setMode("shoot");
+    if (!trees[shootTree]) { try { await getTree(shootTree); } catch { trees[shootTree] = []; } draw(); }
   }
   function act(a) {
     sfx("tap");
     if (a === "close") close();
     else if (a === "tree") setMode("tree");
+    else if (a === "reset") resetMine();
     else if (a === "write") { if (hungToday()) return setMode("tree"); setMode("write"); }
     else if (a === "kick") {
       const w = draft.wish.trim();
       if (!w) return setMode("write", T_.empty, true);
       if (badWish(w)) return setMode("write", T_.bad, true);
-      newWind(); shot = null; hit = null; setMode("shoot");
+      toShoot();
     } else if (a === "share") shareCard();
   }
 
@@ -336,21 +453,25 @@ const W2Xmas = (() => {
     const assist = fails === 3; newWind();
     setMode("shoot", assist ? T_.assist : T_.miss, !assist);
   }
-  async function onHit(x, y) {
-    shot = null; sfx("goal");
+  async function onHit(x0, y0) {
+    shot = null; sfx("ding");
+    const tree = shootTree, sp = freeSpot(x0, y0, visible(tree)), x = sp.x, y = sp.y;
     const slot = toSlot(x, y), day = today();
-    const rec = { wish: draft.wish.trim(), ball: draft.ball, slot, day, at: Date.now() };
+    const rec = { wish: draft.wish.trim(), ball: draft.ball, slot, day, tree, at: Date.now() };
     hit = { x, y, t: performance.now() };
-    const me = rd(); me.days = me.days || {}; me.days[day] = { wish: rec.wish, ball: rec.ball, slot }; me.hung = (me.hung || 0) + 1; me.last = rec; wr(me);
-    ev("xmas_hang", { tries: fails + 1 });
-    fails = 0; draft.wish = "";
+    const me = rd(); me.days = me.days || {}; me.days[day] = { wish: rec.wish, ball: rec.ball, slot, tree }; me.hung = (me.hung || 0) + 1; me.last = rec; wr(me);
+    ev("xmas_hang", { tries: fails + 1, tree });
+    fails = 0; draft.wish = ""; viewTree = tree;
     setMode("hung");
     let msg = null;
-    try { const r = await hangRemote(rec); if (r.ok && r.uid) { const m2 = rd(); m2.days[day].uid = r.uid; wr(m2); } if (!r.ok) msg = T_.pending; }
-    catch { msg = T_.pending; }
+    try {
+      const r = await hangRemote(rec);
+      if (r.ok) { const m2 = rd(); if (r.uid) m2.days[day].uid = r.uid; if (r.tree && r.tree !== tree) { m2.days[day].tree = r.tree; m2.last.tree = r.tree; viewTree = r.tree; msg = T_.nextTree(r.tree); } wr(m2); }
+      else msg = T_.pending;
+    } catch { msg = T_.pending; }
     if (msg && mode === "hung") setMode("hung", T_.hung + "<br/><small>" + msg + "</small>");
     giveTitle();
-    if (LIVE) { pub = null; load(); }
+    if (LIVE) load();
   }
 
   /* ---------- 트리 보기: 공 누르기 · 신고 ---------- */
@@ -480,7 +601,7 @@ const W2Xmas = (() => {
     x.save(); x.beginPath(); x.rect(0, top, W, bot - top); x.clip(); x.translate(offx, offy); x.scale(s, s);
     if (cbg && art("tree")) { const sg = x.createRadialGradient(TREE.cx, GROUND + 2, 10, TREE.cx, GROUND + 2, 130); sg.addColorStop(0, "rgba(255,255,255,.85)"); sg.addColorStop(1, "rgba(255,255,255,0)"); x.save(); x.translate(TREE.cx, GROUND + 2); x.scale(1, .12); x.translate(-TREE.cx, -(GROUND + 2)); x.fillStyle = sg; x.beginPath(); x.arc(TREE.cx, GROUND + 2, 130, 0, Math.PI * 2); x.fill(); x.restore(); scene(x, { t: 1, noBg: 1 }); }
     else scene(x, { t: 1 });
-    for (const w of visible().slice(0, 40).reverse()) { const p = fromSlot(w.slot); if (!w.mine) drawBall(x, p.x, p.y, 7.5, w.ball | 0); }
+    for (const w of visible(last.tree || viewTree).slice(0, FETCH).reverse()) { const p = fromSlot(w.slot); if (!w.mine) drawBall(x, p.x, p.y, 7.5, w.ball | 0); }
     const mp = fromSlot(last.slot);
     x.strokeStyle = "#ffe45a"; x.lineWidth = 2.2; x.setLineDash([4, 3]); x.beginPath(); x.arc(mp.x, mp.y, 19, 0, Math.PI * 2); x.stroke(); x.setLineDash([]);
     drawBall(x, mp.x, mp.y, 12, last.ball, true); x.restore();
