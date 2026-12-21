@@ -261,7 +261,7 @@ const W2Xmas = (() => {
     assist: L("바람이 멎었어요. 점선을 길게 보여 드릴게요", "The wind has died down. Longer aim line now", "风停了。瞄准线变长了", "風がやみました。ガイドを長く表示します"),
     hung: L("🎉 트리에 걸렸어요!", "🎉 It's on the tree!", "🎉 挂上圣诞树了！", "🎉 ツリーに飾れた！"),
     done: L("오늘 소원을 걸었어요 ✨ 내일 또 걸 수 있어요", "Wish hung for today ✨ Come back tomorrow for another", "今天的愿望已挂上 ✨ 明天可以再挂一个", "今日の願いは飾りました ✨ 明日もう一つ飾れます"),
-    share: L("📤 소원 공 공유", "📤 Share my wish", "📤 分享愿望球", "📤 願いボールをシェア"),
+    share: L("📤 친구 초대", "📤 Invite friends", "📤 邀请好友", "📤 友だちを誘う"),
     tree: L("🌲 트리 보기", "🌲 View tree", "🌲 看圣诞树", "🌲 ツリーを見る"),
     close: L("닫기", "Close", "关闭", "閉じる"),
     wind: L("바람", "Wind", "风", "風"),
@@ -383,7 +383,7 @@ const W2Xmas = (() => {
     if (m === "tree") {
       const done = hungToday();
       bot.innerHTML = `<div class="xm-msg ${warn ? "warn" : ""}">${msg || (done ? T_.done : T_.sub)}</div>
-        <div class="xm-row">${done ? `<button class="btn btn-ghost" data-a="share">${T_.share}</button>` : `<button class="btn btn-primary" data-a="write">${T_.go}</button>`}<button class="btn btn-ghost" data-a="close">${T_.close}</button></div>${LIVE ? "" : `<button class="xm-reset" data-a="reset">${T_.reset}</button>`}`;
+        <div class="xm-row">${done ? `<button class="btn btn-ghost" data-a="share">${T_.share}</button>` : `<button class="btn btn-primary" data-a="write" style="flex:2">${T_.go}</button><button class="btn btn-ghost" data-a="share" style="flex:0 0 46px" aria-label="${escH(T_.share)}">📤</button>`}<button class="btn btn-ghost" data-a="close">${T_.close}</button></div>${LIVE ? "" : `<button class="xm-reset" data-a="reset">${T_.reset}</button>`}`;
     } else if (m === "write") {
       bot.innerHTML = `<div class="xm-lbl"><span>${T_.write}</span><span class="xm-n">0/${MAXLEN}</span></div>
         <textarea maxlength="${MAXLEN}" placeholder="${escH(T_.ph)}">${escH(draft.wish)}</textarea>
@@ -613,25 +613,29 @@ const W2Xmas = (() => {
     x.save(); x.beginPath(); x.rect(0, top, W, bot - top); x.clip(); x.translate(offx, offy); x.scale(s, s);
     if (cbg && art("tree")) { const sg = x.createRadialGradient(TREE.cx, GROUND + 2, 10, TREE.cx, GROUND + 2, 130); sg.addColorStop(0, "rgba(255,255,255,.85)"); sg.addColorStop(1, "rgba(255,255,255,0)"); x.save(); x.translate(TREE.cx, GROUND + 2); x.scale(1, .12); x.translate(-TREE.cx, -(GROUND + 2)); x.fillStyle = sg; x.beginPath(); x.arc(TREE.cx, GROUND + 2, 130, 0, Math.PI * 2); x.fill(); x.restore(); scene(x, { t: 1, noBg: 1 }); }
     else scene(x, { t: 1 });
-    for (const w of visible(last.tree || viewTree).slice(0, FETCH).reverse()) { const p = fromSlot(w.slot); if (!w.mine) drawBall(x, p.x, p.y, 7.5, w.ball | 0); }
-    const mp = fromSlot(last.slot);
-    x.strokeStyle = "#ffe45a"; x.lineWidth = 2.2; x.setLineDash([4, 3]); x.beginPath(); x.arc(mp.x, mp.y, 19, 0, Math.PI * 2); x.stroke(); x.setLineDash([]);
-    drawBall(x, mp.x, mp.y, 12, last.ball, true); x.restore();
+    for (const w of visible((last && last.tree) || viewTree).slice(0, FETCH).reverse()) { const p = fromSlot(w.slot); if (!w.mine || !last) drawBall(x, p.x, p.y, 7.5, w.ball | 0); }
+    if (last) { // 내 공 자리만 노란 점선으로 (소원 글자는 카드에 넣지 않는다)
+      const mp = fromSlot(last.slot);
+      x.strokeStyle = "#ffe45a"; x.lineWidth = 2.2; x.setLineDash([4, 3]); x.beginPath(); x.arc(mp.x, mp.y, 19, 0, Math.PI * 2); x.stroke(); x.setLineDash([]);
+      drawBall(x, mp.x, mp.y, 12, last.ball, true);
+    }
+    x.restore();
     x.textAlign = "center"; x.fillStyle = "#ffe45a"; x.font = "64px Jua, sans-serif"; x.fillText(T_.title.replace("🎄 ", "🎄 "), W / 2, 120);
     x.fillStyle = "#cfe3d6"; x.font = "34px Jua, sans-serif"; x.fillText(L("더 윙어 2: 라이벌", "The Winger 2: Rival", "边锋2：宿敌", "ザ・ウインガー2：ライバル"), W / 2, 178);
-    // 소원 말풍선
+    // 초대 문구 + 기간 (소원 글자는 공유하지 않는다)
     const bx = 70, by = H - 270, bw = W - 140, bh = 150;
     x.fillStyle = "rgba(11,30,20,.92)"; x.strokeStyle = "#ffe45a"; x.lineWidth = 4; rr(x, bx, by, bw, bh, 28); x.fill(); x.stroke();
-    x.fillStyle = "#eef6f0"; x.font = "46px Jua, sans-serif"; wrapText(x, "“" + last.wish + "”", W / 2, by + (x.measureText("“" + last.wish + "”").width > bw - 60 ? 60 : 90), bw - 60, 56);
+    const inv = L("소원을 적은 공을 차서 트리에 걸어 보세요", "Write a wish, kick the ball onto the tree", "写下愿望，把球踢上圣诞树", "願いを書いたボールを蹴ってツリーに飾ろう");
+    x.fillStyle = "#eef6f0"; let fs = 44; do { x.font = fs + "px Jua, sans-serif"; } while (x.measureText(inv).width > bw - 60 && --fs > 28); x.fillText(inv, W / 2, by + 64);
+    x.fillStyle = "#ffe45a"; x.font = "36px Jua, sans-serif"; x.fillText(L("🗓️ 12/22 ~ 12/31 기간 한정", "🗓️ Dec 22 – Dec 31 only", "🗓️ 12/22 ~ 12/31 限时", "🗓️ 12/22〜12/31 期間限定"), W / 2, by + 118);
     const gu = GAME_URL.replace("https://", ""); x.font = "30px sans-serif"; const gw = x.measureText(gu).width + 44; x.fillStyle = "rgba(6,18,31,.82)"; rr(x, W / 2 - gw / 2, H - 92, gw, 56, 28); x.fill(); x.fillStyle = "#cfe3d6"; x.fillText(gu, W / 2, H - 53);
     return c;
   }
   async function shareCard() {
     const me = rd(), last = me.last || Object.values(me.days || {}).pop();
-    if (!last) return;
-    const c = makeCard(last);
+    const c = makeCard(last || null); // 아직 안 건 사람도 초대 카드는 만들 수 있다
     const url = GAME_URL + "?" + UTM + "&xmas=open";
-    const text = L(`🎄 내 소원 공을 트리에 걸었어요: "${last.wish}"\n너도 소원 공 차러 와!`, `🎄 I hung my wish on the tree: "${last.wish}"\nCome kick yours!`, `🎄 我把愿望挂上圣诞树了："${last.wish}"\n快来踢你的许愿球！`, `🎄 願いボールをツリーに飾ったよ：「${last.wish}」\nきみも蹴りに来て！`);
+    const text = L("🎄 더 윙어 2 크리스마스 소원 슛!\n너도 소원 공 차서 트리에 걸어 봐 (12/31까지)", "🎄 The Winger 2 Christmas Wish Kick!\nKick your own wish ball onto the tree (until Dec 31)", "🎄 边锋2 圣诞许愿射门！\n你也来把许愿球踢上圣诞树吧（12/31截止）", "🎄 ザ・ウインガー2 クリスマス願いシュート！\nきみも願いボールを蹴ってツリーに飾ろう（12/31まで）");
     ev("xmas_share", { lang: LANG });
     try {
       const blob = await new Promise((r) => c.toBlob(r, "image/png"));
