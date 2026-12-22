@@ -66,7 +66,7 @@ const KR_GIVEN2 = ["재현", "승우", "민재", "강인", "희찬", "준호", "
   "정우", "윤호", "상훈", "규민", "범준", "찬영", "세진", "형준"];
 const NAT_KIT = { kr: ["#d6202a", "#1c3f94"], jp: ["#1c3f94", "#fff"], br: ["#f6d23a", "#1f8a4c"], ar: ["#8fc4ff", "#fff"], es: ["#c8102e", "#f6d23a"],
   pt: ["#8a1c2b", "#1f8a4c"], en: ["#f2f2f2", "#1c3f94"], fr: ["#1c3f94", "#fff"], de: ["#f2f2f2", "#111"], nl: ["#ff8c3a", "#111"], it: ["#2c6fd6", "#fff"],
-  us: ["#f2f2f2", "#1c3f94"], mx: ["#1f6b3a", "#fff"], sa: ["#1f8a4c", "#fff"] };
+  us: ["#f2f2f2", "#1c3f94"], mx: ["#1f6b3a", "#fff"], sa: ["#1f8a4c", "#fff"], ma: ["#b3202c", "#1f6b3a"], ng: ["#35b56a", "#fff"] };
 
 let W = null;   // S.world
 
@@ -244,6 +244,7 @@ function ensureDiv2() {
     const done = S.pro ? S.pro.round || 0 : 0;
     for (let r = 0; r < done; r++) for (const [h, a] of S.lgs[lg.id].rounds[r]) credit(playAI(teamFor(h, { home: true }), teamFor(a)), "league", lg.id, h, a);
   }
+  ensureNats(new Set(miss.map((l) => l.id)));
   S.lgMem = LEAGUES.map((l) => l.clubs.map((c) => c[0]));
   return true;
 }
@@ -939,16 +940,46 @@ function nationSquads(minN = 16) {
   }
   return out;
 }
-function wcField() {
-  let sq = nationSquads();
-  if (Object.keys(sq).length < 8) sq = nationSquads(11);
-  const asia = ["kr", "jp"].filter((n) => sq[n]);
-  const rest = Object.values(sq).filter((s) => !asia.includes(s.nat)).sort((a, b) => b.str - a.str).slice(0, 8 - asia.length).map((s) => s.nat);
-  const field = [...asia, ...rest];
-  return { sq, field };
+/* 어느 나라든 대표팀을 꾸릴 선수가 있게 채워요 (옛 세이브에는 새 국적 선수가 거의 없어요).
+ * 선수가 많은 나라의 기록 없는 선수부터 국적과 이름을 바꿔요. 내 팀, 라이벌 팀 선수는 건드리지 않아요. only: 이 리그들에서만 */
+const NAT_MIN = 16, NAT_NEED = { gk: 1, df: 4, mf: 3, wg: 2, fw: 2 };
+function ensureNats(only) {
+  const by = {}, quota = {}; let n = 0;
+  for (const p of Object.values(W.p)) if (p.c) (by[p.nat] = by[p.nat] || []).push(p);
+  for (const r of ROLE_SQUAD) quota[r] = (quota[r] || 0) + 1;
+  const keep = new Set([S.pro && S.pro.club, S.rival && S.rival.club].filter(Boolean));
+  let used = null;
+  for (const nat of Object.keys(NATIONS)) {
+    const ps = by[nat] = by[nat] || [], cnt = (r) => ps.filter((p) => p.r === r).length;
+    const low = ps.length < NAT_MIN;
+    for (const r of Object.keys(quota)) while (cnt(r) < (low ? quota[r] : NAT_NEED[r])) {
+      const c = Object.values(W.p).filter((p) => p.c && p.r === r && p.id !== "me" && p.id !== "rv" && !keep.has(p.c) && (!only || only.has(p.l)) && by[p.nat].length > 60 && LEAGUES[p.l].mix.some((m) => m[0] === nat));
+      if (!c.length) break;
+      const h = Math.min(...c.map((p) => p.h.length)), p = pick(c.filter((x) => x.h.length === h));
+      used = used || new Set(Object.values(W.p).map((x) => x.n));
+      by[p.nat].splice(by[p.nat].indexOf(p), 1);
+      p.nat = nat; p.n = natName(nat, used); ps.push(p); n++;
+    }
+  }
+  return n;
 }
-const NAT_FORM = { kr: "4-2-3-1", jp: "4-2-3-1", br: "4-3-3", ar: "4-4-2", es: "4-3-3", pt: "4-3-3", en: "4-2-3-1", fr: "4-3-3", de: "4-2-3-1", nl: "4-3-3", it: "3-5-2", us: "4-4-2", mx: "4-3-3", sa: "4-2-3-1" };
-const NAT_STYLE = { kr: "prs", jp: "pos", br: "bal", ar: "cnt", es: "pos", pt: "bal", en: "prs", fr: "cnt", de: "prs", nl: "pos", it: "def", us: "prs", mx: "pos", sa: "cnt" };
+const WC_N = 16;
+function wcField() {
+  ensureNats();
+  let sq = nationSquads(NAT_MIN);
+  if (Object.keys(sq).length < WC_N) sq = nationSquads(11);
+  const asia = ["kr", "jp"].filter((n) => sq[n]);
+  const rest = Object.values(sq).filter((s) => !asia.includes(s.nat)).sort((a, b) => b.str - a.str).slice(0, WC_N - asia.length).map((s) => s.nat);
+  return { sq, field: [...asia, ...rest] };
+}
+/* 조 추첨: 전력순 4개 포트에서 한 나라씩 4개 조로 */
+function wcDraw(sq, field) {
+  const ord = [...field].sort((a, b) => sq[b].str - sq[a].str), groups = [[], [], [], []];
+  for (let k = 0; k < 4; k++) ord.slice(k * 4, k * 4 + 4).map((n) => [Math.random(), n]).sort((a, b) => a[0] - b[0]).forEach(([, n], i) => groups[i].push(n));
+  return groups;
+}
+const NAT_FORM = { kr: "4-2-3-1", jp: "4-2-3-1", br: "4-3-3", ar: "4-4-2", es: "4-3-3", pt: "4-3-3", en: "4-2-3-1", fr: "4-3-3", de: "4-2-3-1", nl: "4-3-3", it: "3-5-2", us: "4-4-2", mx: "4-3-3", sa: "4-2-3-1", ma: "4-3-3", ng: "4-4-2" };
+const NAT_STYLE = { kr: "prs", jp: "pos", br: "bal", ar: "cnt", es: "pos", pt: "bal", en: "prs", fr: "cnt", de: "prs", nl: "pos", it: "def", us: "prs", mx: "pos", sa: "cnt", ma: "def", ng: "cnt" };
 function natTeam(sq, nat) {
   const ps = [...sq[nat].xi, ...sq[nat].bench], xi = bestXI(ps, true, NAT_FORM[nat] || "4-3-3");
   const bench = benchOf(ps, xi);

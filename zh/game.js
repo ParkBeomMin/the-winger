@@ -23,7 +23,7 @@ const ROVR = () => Math.round(ovrOf(S.rival.stats, S.rival.pos));
 const talentMul = (stars) => .7 + stars * .15;
 const starStr = (n) => "★".repeat(n) + "☆".repeat(5 - n);
 function randomName(origin) {
-  return origin === "kr" ? pick(KR_GIVEN) + " " + pick(KR_SUR) : pick(EU_FIRST) + " " + pick(EU_LAST);
+  return origin === "kr" ? pick(KR_GIVEN) + " " + pick(KR_SUR) : NAME_POOL[origin] ? pick(NAME_POOL[origin][0]) + " " + pick(NAME_POOL[origin][1]) : pick(EU_FIRST) + " " + pick(EU_LAST);
 }
 function rollStats(pos) {
   const st = {}, tal = {};
@@ -265,7 +265,7 @@ function makeRival() {
   const type = pick(RIVAL_TYPES);
   return {
     name: randomName(origin), origin, pos, type: type.id, stats: r.stats, talent: r.talent,
-    look: { skin: randi(0, 4), hair: randi(0, 5), hairColor: randi(0, 6), number: pick([7, 9, 10, 17, 19, 23]), face: pick(FACE_IDS.filter((f) => f !== C.look.face && (origin === "kr" ? true : !["p01", "p02", "p14", "p18"].includes(f)))) },
+    look: { skin: randi(0, 4), hair: randi(0, 5), hairColor: randi(0, 6), number: pick([7, 9, 10, 17, 19, 23]), face: pick(FACE_IDS.filter((f) => f !== C.look.face && (origin === "kr" || origin === "jp" ? true : !["p01", "p02", "p14", "p18"].includes(f)))) },
     rel: 0, age: 16, league: null, club: null, season: { g: 0, a: 0, r: [], apps: 0 },
     career: { g: 0, a: 0, trophies: 0, ballon: 0, awards: [] }, hurt: 0,
   };
@@ -1238,7 +1238,7 @@ async function youthEnd() {
   news(`✍️ 新人 ${S.name} 加盟${pick1.club} · 宿敌 ${S.rival.name} 加盟${S.rival.club}`);
   S.pending = null; save();
   show("scr-main"); renderMain();
-  await tip("t-pro", `职业阶段<b>每轮训练1次 + 比赛1次</b>,每赛季${ROUNDS}轮(主客场)。<br/>6个国家的甲级、乙级共12个联赛、120家俱乐部、1,920名球员,每轮都用同一引擎进行真实比赛。在📰 新闻、🏆 联赛、👥 阵容里可以看到世界的运转。<br/>联赛名列前茅就能参加下赛季的<b>洲际杯</b>,每4个赛季举办一次<b>世界杯</b>。`);
+  await tip("t-pro", `职业阶段<b>每轮训练1次 + 比赛1次</b>,每赛季${ROUNDS}轮(主客场)。<br/>10个国家共19个联赛、190家俱乐部、3,040名球员,每轮都用同一引擎进行真实比赛。在📰 新闻、🏆 联赛、👥 阵容里可以看到世界的运转。<br/>联赛名列前茅就能参加下赛季的<b>洲际杯</b>,每4个赛季举办一次<b>世界杯</b>。`);
 }
 function joinClub(o) {
   const c = clubData(o.league, o.club);
@@ -1795,25 +1795,31 @@ async function seasonEnd() {
 /* ---------- 🌍 월드컵 ---------- */
 async function worldCup() {
   const { sq, field } = wcField();
-  if (field.length < 8) return;
-  S.cond = Math.max(S.cond, 85);
+  if (field.length < WC_N) return;
   const year = S.pro.season;
+  /* 치른 경기는 S.wcRun에 남겨요: 도중에 앱을 껐다 켜면 그 다음 경기부터 이어져요 (출전, 골, 명성이 두 번 쌓이지 않게) */
+  let run = S.wcRun && S.wcRun.season === year && S.wcRun.groups.flat().every((n) => sq[n]) ? S.wcRun : null;
+  const resumed = !!run;
+  if (!run) S.cond = Math.max(S.cond, 85);
   const kr = sq.kr;
-  const meIn = kr && [...kr.xi, ...kr.bench].some((p) => p.id === "me");
-  if (kr && !meIn && OVR() >= 66) pushSig("wcdropped");
-  const groups = [[], []];
-  [...field].sort((a, b) => sq[b].str - sq[a].str).forEach((n, i) => groups[[0, 1, 1, 0][i % 4]].push(n));
-  await modal({ emoji: "🌍", title: `${year}赛季世界杯开幕`, wide: true, html: `<p>8个国家争夺冠军。</p>
-    ${groups.map((g, i) => `<div class="aw-row"><b>${"AB"[i]}组</b> ${g.map((n) => `${NATIONS[n].flag} ${NATIONS[n].name} <small>(${Math.round(sq[n].str)})</small>`).join(" · ")}</div>`).join("")}
+  const meIn = run ? run.meIn : !!(kr && [...kr.xi, ...kr.bench].some((p) => p.id === "me"));
+  if (!resumed && kr && !meIn && OVR() >= 66) pushSig("wcdropped");
+  if (!run) { run = S.wcRun = { season: year, meIn, groups: wcDraw(sq, field), g: [], sc: {}, sn: {} }; save(); }
+  const groups = run.groups, ABC = "ABCD";
+  if (!run.g.length) await modal({ emoji: "🌍", title: `${year}赛季世界杯开幕`, wide: true, html: `<p>16个国家分成4个小组争夺冠军。小组前两名晋级八强。</p>
+    ${groups.map((g, i) => `<div class="aw-row"><b>${ABC[i]}组</b> ${g.map((n) => `${NATIONS[n].flag} ${NATIONS[n].name} <small>(${Math.round(sq[n].str)})</small>`).join(" · ")}</div>`).join("")}
     <p class="small">${meIn ? `🇰🇷 韩国队征召 <b>${esc(S.name)}</b> 入选！亲自上场。` : kr ? `🇰🇷 未入选韩国队名单。只能看结果。` : "韩国队未能出战。"}</p>`,
     buttons: [{ label: "开球", value: 1, cls: "btn-primary" }] });
   const tableOf = (g) => Object.fromEntries(g.map((n) => [n, { pts: 0, gd: 0, gf: 0, ga: 0, w: 0, d: 0, l: 0, p: 0 }]));
   const grpSort = (t) => Object.entries(t).sort((x, y) => y[1].pts - x[1].pts || y[1].gd - x[1].gd || y[1].gf - x[1].gf);
-  const wcTable = (gi, done) => `<div class="wc-tb"><b>${"AB"[gi]}${T("Jo", " Group")}</b><table class="tbl"><tr><th>#</th><th></th><th>${T("场", "P")}</th><th>${T("胜", "W")}</th><th>${T("平", "D")}</th><th>${T("负", "L")}</th><th>${T("净胜球", "GD")}</th><th>${T("积分", "Pts")}</th></tr>${grpSort(TB[gi]).map(([n, x], i) => `<tr class="${n === "kr" ? "me" : ""} ${done && i < 2 ? "z-pro" : ""}"><td>${i + 1}</td><td>${NATIONS[n].flag} ${NATIONS[n].name}</td><td>${x.p}</td><td>${x.w}</td><td>${x.d}</td><td>${x.l}</td><td>${x.gd > 0 ? "+" : ""}${x.gd}</td><td><b>${x.pts}</b></td></tr>`).join("")}</table></div>`;
+  const wcTable = (gi, done) => `<div class="wc-tb"><b>${ABC[gi]}${T("组", " Group")}</b><table class="tbl"><tr><th>#</th><th></th><th>${T("场", "P")}</th><th>${T("胜", "W")}</th><th>${T("平", "D")}</th><th>${T("负", "L")}</th><th>${T("净胜球", "GD")}</th><th>${T("积分", "Pts")}</th></tr>${grpSort(TB[gi]).map(([n, x], i) => `<tr class="${n === "kr" ? "me" : ""} ${done && i < 2 ? "z-pro" : ""}"><td>${i + 1}</td><td>${NATIONS[n].flag} ${NATIONS[n].name}</td><td>${x.p}</td><td>${x.w}</td><td>${x.d}</td><td>${x.l}</td><td>${x.gd > 0 ? "+" : ""}${x.gd}</td><td><b>${x.pts}</b></td></tr>`).join("")}</table></div>`;
   const recG = (gi, m) => { const t = TB[gi], A = t[m.a], B = t[m.b]; A.p++; B.p++; A.gf += m.hg; B.gf += m.ag; A.ga += m.ag; B.ga += m.hg; A.gd += m.hg - m.ag; B.gd += m.ag - m.hg; if (m.hg > m.ag) { A.pts += 3; A.w++; B.l++; } else if (m.hg < m.ag) { B.pts += 3; B.w++; A.l++; } else { A.pts++; B.pts++; A.d++; B.d++; } };
   const TB = groups.map(tableOf);
-  const scorer = {};
-  const play = async (a, b, stage, mustWin, gi) => {
+  const scorer = run.sc;
+  let at = 0;
+  const rec = (res, m) => { for (const g of res.goals) { scorer[g.sh.id] = (scorer[g.sh.id] || 0) + 1; run.sn[g.sh.id] = g.sh.n; } run.g.push(m); save(); };
+  const play = async (...a) => { const k = at++; return k < run.g.length ? run.g[k] : playOne(...a); };
+  const playOne = async (a, b, stage, mustWin, gi) => {
     const A = natTeam(sq, a), B = natTeam(sq, b);
     const mine = (a === "kr" || b === "kr") && meIn;
     let res, r = null, mm = null;
@@ -1821,7 +1827,6 @@ async function worldCup() {
     if (mine) {
       ({ res, r, m: mm } = await matchFlow({ title: `🌍 世界杯${stage}`, sub: `${NATIONS[a].flag} ${NATIONS[a].name} vs ${NATIONS[b].flag} ${NATIONS[b].name}`, mine: krIsA ? A : B, opp: krIsA ? B : A, mySide: krIsA ? "home" : "away" }));
     } else { res = playAI(A, B); mm = res.m; }
-    for (const g of res.goals) scorer[g.sh.id] = (scorer[g.sh.id] || 0) + 1, scorer[g.sh.id + "_p"] = g.sh;
     let win = res.hg > res.ag ? a : res.ag > res.hg ? b : null, pk = "";
     if (!win && mustWin) {
       const hOn = onAt90(mm.H), aOn = onAt90(mm.A);
@@ -1830,40 +1835,54 @@ async function worldCup() {
       else so = shootoutAuto(hOn, aOn);
       win = so.aWin ? a : b; pk = ` (点球大战 ${so.a}:${so.b})`;
     }
+    const out = { a, b, hg: res.hg, ag: res.ag, win, pk };
     if (mine) {
       S.career.caps = (S.career.caps || 0) + (r.played ? 1 : 0);
       S.career.wcG = (S.career.wcG || 0) + r.goals;
       const lines = applyMatch(r, { prestige: 3, big: 2 });
       lines.push(win === "kr" ? "🇰🇷 韩国获胜！" : win ? "💧 失利" : "🤝 平局");
-      if (gi != null) { recG(gi, { a, b, hg: res.hg, ag: res.ag }); lines.push(wcTable(gi)); }
+      rec(res, out);
+      if (gi != null) { const was = TB[gi]; TB[gi] = JSON.parse(JSON.stringify(was)); recG(gi, out); lines.push(wcTable(gi)); TB[gi] = was; }
       await showResult(r, lines, "继续");
-      if (gi != null) return { a, b, hg: res.hg, ag: res.ag, win, pk, counted: true };
-    }
-    return { a, b, hg: res.hg, ag: res.ag, win, pk };
+    } else rec(res, out);
+    return out;
   };
   const log = [];
-  for (let gi = 0; gi < 2; gi++) {
+  for (let gi = 0; gi < 4; gi++) {
     const g = groups[gi];
     for (const [i, j] of [[0, 1], [2, 3], [0, 2], [1, 3], [0, 3], [1, 2]]) {
-      const m = await play(g[i], g[j], `${"AB"[gi]}组`, false, gi);
-      if (!m.counted) recG(gi, m);
-      log.push(`${"AB"[gi]}组 ${NATIONS[m.a].flag} ${m.hg}:${m.ag} ${NATIONS[m.b].flag}`);
+      const m = await play(g[i], g[j], `${ABC[gi]}组`, false, gi);
+      recG(gi, m);
+      log.push(`${ABC[gi]}组 ${NATIONS[m.a].flag} ${m.hg}:${m.ag} ${NATIONS[m.b].flag}`);
     }
   }
   const adv = TB.map((t) => grpSort(t).slice(0, 2).map((x) => x[0]));
-  const krOut = field.includes("kr") ? (adv.flat().includes("kr") ? T("🇰🇷 韩国晋级四强！", "🇰🇷 Korea reach the semi-finals!") : T("🇰🇷 韩国小组赛出局", "🇰🇷 Korea out in the group stage")) : "";
-  await modal({ emoji: "🌍", title: T(`${year}赛季世界杯小组赛结果`, `Season ${year} World Cup group stage`), wide: true, html: `${wcTable(0, true)}${wcTable(1, true)}<p class="small">${T("小组前两名晋级四强 (绿线)", "Top 2 of each group go to the semis (green)")}${krOut ? " · " + krOut : ""}</p>`, buttons: [{ label: T("进四强", "To the semis"), value: 1, cls: "btn-primary" }] });
-  const sf1 = await play(adv[0][0], adv[1][1], "4强", true), sf2 = await play(adv[1][0], adv[0][1], "4强", true);
-  log.push(`四强 ${NATIONS[sf1.a].flag} ${sf1.hg}:${sf1.ag} ${NATIONS[sf1.b].flag}${sf1.pk}`, `四强 ${NATIONS[sf2.a].flag} ${sf2.hg}:${sf2.ag} ${NATIONS[sf2.b].flag}${sf2.pk}`);
+  const krQ = adv.flat().includes("kr"), koRow = ([a, b], m) => `<div class="aw-row ${a === "kr" || b === "kr" ? "wc-me" : ""}">${NATIONS[a].flag} ${NATIONS[a].name} <b>${m ? `${m.hg} : ${m.ag}` : "vs"}</b> ${NATIONS[b].flag} ${NATIONS[b].name}${m && m.pk ? `<small>${m.pk}</small>` : ""}</div>`;
+  const krOut = groups.flat().includes("kr") ? (krQ ? T("🇰🇷 韩国晋级八强！", "🇰🇷 Korea reach the quarter-finals!") : T("🇰🇷 韩国小组赛出局", "🇰🇷 Korea out in the group stage")) : "";
+  // 8강 대진: 같은 조 두 나라는 결승에서만 다시 만나요
+  const QF = [[adv[0][0], adv[1][1]], [adv[2][0], adv[3][1]], [adv[1][0], adv[0][1]], [adv[3][0], adv[2][1]]];
+  const koFrom = groups.length * 6;
+  if (run.g.length <= koFrom) {
+    await modal({ emoji: "🌍", title: T(`${year}赛季世界杯小组赛结果`, `Season ${year} World Cup group stage`), wide: true, html: `${groups.map((_, i) => wcTable(i, true)).join("")}<p class="small">${T("小组前两名晋级八强（绿线）", "Top 2 of each group reach the quarter-finals (green)")}${krOut ? "<br/>" + krOut : ""}</p>`, buttons: [{ label: T("查看八强对阵", "See the quarter-finals"), value: 1, cls: "btn-primary" }] });
+    await modal({ emoji: "🌍", title: T(`${year}赛季世界杯八强对阵`, `Season ${year} World Cup quarter-finals`), wide: true, html: `${QF.map((x) => koRow(x)).join("")}${krQ ? `<p class="small">${krOut}</p>` : ""}`, buttons: [{ label: T("八强开赛", "Start the quarter-finals"), value: 1, cls: "btn-primary" }] });
+  }
+  const koLog = (nm, m) => log.push(`${nm} ${NATIONS[m.a].flag} ${m.hg}:${m.ag} ${NATIONS[m.b].flag}${m.pk}`);
+  const qf = [];
+  for (const [a, b] of QF) { const m = await play(a, b, "8强", true); qf.push(m); koLog("8强", m); }
+  const SF = [[qf[0].win, qf[1].win], [qf[2].win, qf[3].win]], krS = SF.flat().includes("kr");
+  if (run.g.length <= koFrom + 4) await modal({ emoji: "🌍", title: T(`${year}赛季世界杯八强结果`, `Season ${year} World Cup quarter-final results`), wide: true, html: `${qf.map((m) => koRow([m.a, m.b], m)).join("")}<p class="label">${T("四强对阵", "Semi-final fixtures")}</p>${SF.map((x) => koRow(x)).join("")}${krQ ? `<p class="small">${krS ? T("🇰🇷 韩国晋级四强！", "🇰🇷 Korea reach the semi-finals!") : T("🇰🇷 韩国八强出局", "🇰🇷 Korea out in the quarter-finals")}</p>` : ""}`, buttons: [{ label: T("进四强", "To the semis"), value: 1, cls: "btn-primary" }] });
+  const sf1 = await play(...SF[0], "4强", true), sf2 = await play(...SF[1], "4强", true);
+  koLog("4强", sf1); koLog("4强", sf2);
   const fin = await play(sf1.win, sf2.win, "决赛", true);
   log.push(`决赛 ${NATIONS[fin.a].flag} ${fin.hg}:${fin.ag} ${NATIONS[fin.b].flag}${fin.pk}`);
   const champ = fin.win;
-  const wcGoals = {}; for (const k of Object.keys(scorer)) if (!k.endsWith("_p") && scorer[k] > 0) wcGoals[k] = scorer[k];
+  const wcGoals = { ...scorer };
   S.wcWinner = { nat: champ, runner: champ === fin.a ? fin.b : fin.a, season: year + 1, goals: wcGoals };
-  const topId = Object.keys(scorer).filter((k) => !k.endsWith("_p")).sort((x, y) => scorer[y] - scorer[x])[0];
-  const boot = topId ? scorer[topId + "_p"] : null;
+  delete S.wcRun;
+  const topId = Object.keys(scorer).sort((x, y) => scorer[y] - scorer[x])[0];
+  const boot = topId ? { id: topId, n: run.sn[topId] } : null;
   news(`🌍 世界杯冠军：${NATIONS[champ].flag} ${NATIONS[champ].name}！最佳射手 ${boot ? boot.n + " " + scorer[topId] + "进球" : "-"}`);
-  const krRes = adv.flat().includes("kr") ? ([sf1, sf2].some((m) => (m.a === "kr" || m.b === "kr") && m.win === "kr") ? (champ === "kr" ? "🏆 夺冠" : "🥈 亚军") : "4强") : field.includes("kr") ? "小组赛出局" : "未参赛";
+  const krRes = krQ ? (krS ? ([sf1, sf2].some((m) => (m.a === "kr" || m.b === "kr") && m.win === "kr") ? (champ === "kr" ? "🏆 夺冠" : "🥈 亚军") : "4强") : "8强") : groups.flat().includes("kr") ? "小组赛出局" : "未参赛";
   if (meIn) {
     S.career.wc = (S.career.wc || []).concat([`${year}赛季 ${krRes}`]);
     if (champ === "kr") { S.career.trophies.push(`${year}赛季世界杯`); S.career.awards.push(`${year}赛季 🌍 世界杯冠军`); S.career.awardScore = (S.career.awardScore || 0) + 60; S.fame += 60; }
@@ -2232,7 +2251,7 @@ function openHelp() {
         <li><b>🥅 点球 · 点球大战</b>：队内射门最好的人就是主罚者。杯赛和决赛打平会进入点球大战。</li>
       </ul>
       <p>能力值越高，判定区间越宽，进度条越慢。开启🤖自动后，会按与AI球员相同的概率计算。</p>
-      <p><b>🌍 足球世界</b><br/>6个国家(韩国、日本、荷兰、葡萄牙、西班牙、英格兰)一级、二级共12个联赛，120家俱乐部的1,920名球员每轮都真实比赛。赛季结束后，一级联赛最后2名与二级联赛前2名互换位置。所有比赛使用同一套引擎：中场争夺产生机会，由射手、传球手、后卫、门将的真实能力值决定结果。球员会变老、成长、转会、退役。</p>
+      <p><b>🌍 足球世界</b><br/>10个国家共19个联赛，190家俱乐部的3,040名球员每轮都真实比赛。赛季结束后，一级联赛最后2名与二级联赛前2名互换位置。所有比赛使用同一套引擎：中场争夺产生机会，由射手、传球手、后卫、门将的真实能力值决定结果。球员会变老、成长、转会、退役。</p>
       <p><b>📅 职业</b><br/>每个赛季${ROUNDS}轮(主客场)。要比同位置队友表现更好才能首发。联赛名次靠前可参加下赛季洲际杯(冠军杯·亚洲冠军杯)，每4个赛季一届世界杯。31岁起可以退役，36岁赛季是最后一个赛季。</p>
       <p><b>🎚️ 难度</b><br/>简单、普通、困难会影响成长速度、受伤、宿敌的强硬程度、转会报价和射门小游戏难度。</p></div>`,
     buttons: [{ label: "关闭", value: 1, cls: "btn-primary" }],

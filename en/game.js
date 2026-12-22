@@ -23,7 +23,7 @@ const ROVR = () => Math.round(ovrOf(S.rival.stats, S.rival.pos));
 const talentMul = (stars) => .7 + stars * .15;
 const starStr = (n) => "★".repeat(n) + "☆".repeat(5 - n);
 function randomName(origin) {
-  return origin === "kr" ? pick(KR_GIVEN) + " " + pick(KR_SUR) : pick(EU_FIRST) + " " + pick(EU_LAST);
+  return origin === "kr" ? pick(KR_GIVEN) + " " + pick(KR_SUR) : NAME_POOL[origin] ? pick(NAME_POOL[origin][0]) + " " + pick(NAME_POOL[origin][1]) : pick(EU_FIRST) + " " + pick(EU_LAST);
 }
 function rollStats(pos) {
   const st = {}, tal = {};
@@ -265,7 +265,7 @@ function makeRival() {
   const type = pick(RIVAL_TYPES);
   return {
     name: randomName(origin), origin, pos, type: type.id, stats: r.stats, talent: r.talent,
-    look: { skin: randi(0, 4), hair: randi(0, 5), hairColor: randi(0, 6), number: pick([7, 9, 10, 17, 19, 23]), face: pick(FACE_IDS.filter((f) => f !== C.look.face && (origin === "kr" ? true : !["p01", "p02", "p14", "p18"].includes(f)))) },
+    look: { skin: randi(0, 4), hair: randi(0, 5), hairColor: randi(0, 6), number: pick([7, 9, 10, 17, 19, 23]), face: pick(FACE_IDS.filter((f) => f !== C.look.face && (origin === "kr" || origin === "jp" ? true : !["p01", "p02", "p14", "p18"].includes(f)))) },
     rel: 0, age: 16, league: null, club: null, season: { g: 0, a: 0, r: [], apps: 0 },
     career: { g: 0, a: 0, trophies: 0, ballon: 0, awards: [] }, hurt: 0,
   };
@@ -1238,7 +1238,7 @@ async function youthEnd() {
   news(`✍️ Rookie ${S.name} joins ${pick1.club} · Rival ${S.rival.name} heads to ${S.rival.club}`);
   S.pending = null; save();
   show("scr-main"); renderMain();
-  await tip("t-pro", `As a pro, each round is <b>1 training + 1 match</b>, with ${ROUNDS} rounds a season (home & away).<br/>1,920 players at 120 clubs in 12 leagues (top and second tiers of 6 countries) play real matches on the same engine every round. Follow the world in 📰 News, 🏆 League and 👥 Squad.<br/>Finish near the top and you play the <b>continental cup</b> next season. The <b>World Cup</b> comes every 4 seasons.`);
+  await tip("t-pro", `As a pro, each round is <b>1 training + 1 match</b>, with ${ROUNDS} rounds a season (home & away).<br/>3,040 players at 190 clubs in 19 leagues across 10 countries play real matches on the same engine every round. Follow the world in 📰 News, 🏆 League and 👥 Squad.<br/>Finish near the top and you play the <b>continental cup</b> next season. The <b>World Cup</b> comes every 4 seasons.`);
 }
 function joinClub(o) {
   const c = clubData(o.league, o.club);
@@ -1795,25 +1795,31 @@ async function seasonEnd() {
 /* ---------- 🌍 월드컵 ---------- */
 async function worldCup() {
   const { sq, field } = wcField();
-  if (field.length < 8) return;
-  S.cond = Math.max(S.cond, 85);
+  if (field.length < WC_N) return;
   const year = S.pro.season;
+  /* 치른 경기는 S.wcRun에 남겨요: 도중에 앱을 껐다 켜면 그 다음 경기부터 이어져요 (출전, 골, 명성이 두 번 쌓이지 않게) */
+  let run = S.wcRun && S.wcRun.season === year && S.wcRun.groups.flat().every((n) => sq[n]) ? S.wcRun : null;
+  const resumed = !!run;
+  if (!run) S.cond = Math.max(S.cond, 85);
   const kr = sq.kr;
-  const meIn = kr && [...kr.xi, ...kr.bench].some((p) => p.id === "me");
-  if (kr && !meIn && OVR() >= 66) pushSig("wcdropped");
-  const groups = [[], []];
-  [...field].sort((a, b) => sq[b].str - sq[a].str).forEach((n, i) => groups[[0, 1, 1, 0][i % 4]].push(n));
-  await modal({ emoji: "🌍", title: `Season ${year} World Cup kicks off`, wide: true, html: `<p>8 nations battle for the trophy.</p>
-    ${groups.map((g, i) => `<div class="aw-row"><b>Group ${"AB"[i]}</b> ${g.map((n) => `${NATIONS[n].flag} ${NATIONS[n].name} <small>(${Math.round(sq[n].str)})</small>`).join(" · ")}</div>`).join("")}
+  const meIn = run ? run.meIn : !!(kr && [...kr.xi, ...kr.bench].some((p) => p.id === "me"));
+  if (!resumed && kr && !meIn && OVR() >= 66) pushSig("wcdropped");
+  if (!run) { run = S.wcRun = { season: year, meIn, groups: wcDraw(sq, field), g: [], sc: {}, sn: {} }; save(); }
+  const groups = run.groups, ABC = "ABCD";
+  if (!run.g.length) await modal({ emoji: "🌍", title: `Season ${year} World Cup kicks off`, wide: true, html: `<p>16 nations in 4 groups battle for the trophy. The top 2 of each group reach the quarter-finals.</p>
+    ${groups.map((g, i) => `<div class="aw-row"><b>Group ${ABC[i]}</b> ${g.map((n) => `${NATIONS[n].flag} ${NATIONS[n].name} <small>(${Math.round(sq[n].str)})</small>`).join(" · ")}</div>`).join("")}
     <p class="small">${meIn ? `🇰🇷 <b>${esc(S.name)}</b> called up for South Korea! You're playing.` : kr ? `🇰🇷 You didn't make the South Korea squad. Just watch the results.` : "South Korea didn't qualify."}</p>`,
     buttons: [{ label: "Kick-off", value: 1, cls: "btn-primary" }] });
   const tableOf = (g) => Object.fromEntries(g.map((n) => [n, { pts: 0, gd: 0, gf: 0, ga: 0, w: 0, d: 0, l: 0, p: 0 }]));
   const grpSort = (t) => Object.entries(t).sort((x, y) => y[1].pts - x[1].pts || y[1].gd - x[1].gd || y[1].gf - x[1].gf);
-  const wcTable = (gi, done) => `<div class="wc-tb"><b>${"AB"[gi]}${T("조", " Group")}</b><table class="tbl"><tr><th>#</th><th></th><th>${T("경기", "P")}</th><th>${T("승", "W")}</th><th>${T("무", "D")}</th><th>${T("패", "L")}</th><th>${T("득실", "GD")}</th><th>${T("승점", "Pts")}</th></tr>${grpSort(TB[gi]).map(([n, x], i) => `<tr class="${n === "kr" ? "me" : ""} ${done && i < 2 ? "z-pro" : ""}"><td>${i + 1}</td><td>${NATIONS[n].flag} ${NATIONS[n].name}</td><td>${x.p}</td><td>${x.w}</td><td>${x.d}</td><td>${x.l}</td><td>${x.gd > 0 ? "+" : ""}${x.gd}</td><td><b>${x.pts}</b></td></tr>`).join("")}</table></div>`;
+  const wcTable = (gi, done) => `<div class="wc-tb"><b>${ABC[gi]}${T("조", " Group")}</b><table class="tbl"><tr><th>#</th><th></th><th>${T("경기", "P")}</th><th>${T("승", "W")}</th><th>${T("무", "D")}</th><th>${T("패", "L")}</th><th>${T("득실", "GD")}</th><th>${T("승점", "Pts")}</th></tr>${grpSort(TB[gi]).map(([n, x], i) => `<tr class="${n === "kr" ? "me" : ""} ${done && i < 2 ? "z-pro" : ""}"><td>${i + 1}</td><td>${NATIONS[n].flag} ${NATIONS[n].name}</td><td>${x.p}</td><td>${x.w}</td><td>${x.d}</td><td>${x.l}</td><td>${x.gd > 0 ? "+" : ""}${x.gd}</td><td><b>${x.pts}</b></td></tr>`).join("")}</table></div>`;
   const recG = (gi, m) => { const t = TB[gi], A = t[m.a], B = t[m.b]; A.p++; B.p++; A.gf += m.hg; B.gf += m.ag; A.ga += m.ag; B.ga += m.hg; A.gd += m.hg - m.ag; B.gd += m.ag - m.hg; if (m.hg > m.ag) { A.pts += 3; A.w++; B.l++; } else if (m.hg < m.ag) { B.pts += 3; B.w++; A.l++; } else { A.pts++; B.pts++; A.d++; B.d++; } };
   const TB = groups.map(tableOf);
-  const scorer = {};
-  const play = async (a, b, stage, mustWin, gi) => {
+  const scorer = run.sc;
+  let at = 0;
+  const rec = (res, m) => { for (const g of res.goals) { scorer[g.sh.id] = (scorer[g.sh.id] || 0) + 1; run.sn[g.sh.id] = g.sh.n; } run.g.push(m); save(); };
+  const play = async (...a) => { const k = at++; return k < run.g.length ? run.g[k] : playOne(...a); };
+  const playOne = async (a, b, stage, mustWin, gi) => {
     const A = natTeam(sq, a), B = natTeam(sq, b);
     const mine = (a === "kr" || b === "kr") && meIn;
     let res, r = null, mm = null;
@@ -1821,7 +1827,6 @@ async function worldCup() {
     if (mine) {
       ({ res, r, m: mm } = await matchFlow({ title: `🌍 World Cup ${stage}`, sub: `${NATIONS[a].flag} ${NATIONS[a].name} vs ${NATIONS[b].flag} ${NATIONS[b].name}`, mine: krIsA ? A : B, opp: krIsA ? B : A, mySide: krIsA ? "home" : "away" }));
     } else { res = playAI(A, B); mm = res.m; }
-    for (const g of res.goals) scorer[g.sh.id] = (scorer[g.sh.id] || 0) + 1, scorer[g.sh.id + "_p"] = g.sh;
     let win = res.hg > res.ag ? a : res.ag > res.hg ? b : null, pk = "";
     if (!win && mustWin) {
       const hOn = onAt90(mm.H), aOn = onAt90(mm.A);
@@ -1830,40 +1835,54 @@ async function worldCup() {
       else so = shootoutAuto(hOn, aOn);
       win = so.aWin ? a : b; pk = ` (Penalties ${so.a}:${so.b})`;
     }
+    const out = { a, b, hg: res.hg, ag: res.ag, win, pk };
     if (mine) {
       S.career.caps = (S.career.caps || 0) + (r.played ? 1 : 0);
       S.career.wcG = (S.career.wcG || 0) + r.goals;
       const lines = applyMatch(r, { prestige: 3, big: 2 });
       lines.push(win === "kr" ? "🇰🇷 South Korea wins!" : win ? "💧 Defeat" : "🤝 Draw");
-      if (gi != null) { recG(gi, { a, b, hg: res.hg, ag: res.ag }); lines.push(wcTable(gi)); }
+      rec(res, out);
+      if (gi != null) { const was = TB[gi]; TB[gi] = JSON.parse(JSON.stringify(was)); recG(gi, out); lines.push(wcTable(gi)); TB[gi] = was; }
       await showResult(r, lines, "Continue");
-      if (gi != null) return { a, b, hg: res.hg, ag: res.ag, win, pk, counted: true };
-    }
-    return { a, b, hg: res.hg, ag: res.ag, win, pk };
+    } else rec(res, out);
+    return out;
   };
   const log = [];
-  for (let gi = 0; gi < 2; gi++) {
+  for (let gi = 0; gi < 4; gi++) {
     const g = groups[gi];
     for (const [i, j] of [[0, 1], [2, 3], [0, 2], [1, 3], [0, 3], [1, 2]]) {
-      const m = await play(g[i], g[j], `Group ${"AB"[gi]}`, false, gi);
-      if (!m.counted) recG(gi, m);
-      log.push(`Group ${"AB"[gi]} ${NATIONS[m.a].flag} ${m.hg}:${m.ag} ${NATIONS[m.b].flag}`);
+      const m = await play(g[i], g[j], `Group ${ABC[gi]}`, false, gi);
+      recG(gi, m);
+      log.push(`Group ${ABC[gi]} ${NATIONS[m.a].flag} ${m.hg}:${m.ag} ${NATIONS[m.b].flag}`);
     }
   }
   const adv = TB.map((t) => grpSort(t).slice(0, 2).map((x) => x[0]));
-  const krOut = field.includes("kr") ? (adv.flat().includes("kr") ? T("🇰🇷 대한민국 4강 진출!", "🇰🇷 Korea reach the semi-finals!") : T("🇰🇷 대한민국 조별리그 탈락", "🇰🇷 Korea out in the group stage")) : "";
-  await modal({ emoji: "🌍", title: T(`${year}시즌 월드컵 조별리그 결과`, `Season ${year} World Cup group stage`), wide: true, html: `${wcTable(0, true)}${wcTable(1, true)}<p class="small">${T("조 1·2위가 4강에 올라가요 (초록 줄)", "Top 2 of each group go to the semis (green)")}${krOut ? " · " + krOut : ""}</p>`, buttons: [{ label: T("4강으로", "To the semis"), value: 1, cls: "btn-primary" }] });
-  const sf1 = await play(adv[0][0], adv[1][1], "Semi-final", true), sf2 = await play(adv[1][0], adv[0][1], "Semi-final", true);
-  log.push(`Semi-final ${NATIONS[sf1.a].flag} ${sf1.hg}:${sf1.ag} ${NATIONS[sf1.b].flag}${sf1.pk}`, `Semi-final ${NATIONS[sf2.a].flag} ${sf2.hg}:${sf2.ag} ${NATIONS[sf2.b].flag}${sf2.pk}`);
+  const krQ = adv.flat().includes("kr"), koRow = ([a, b], m) => `<div class="aw-row ${a === "kr" || b === "kr" ? "wc-me" : ""}">${NATIONS[a].flag} ${NATIONS[a].name} <b>${m ? `${m.hg} : ${m.ag}` : "vs"}</b> ${NATIONS[b].flag} ${NATIONS[b].name}${m && m.pk ? `<small>${m.pk}</small>` : ""}</div>`;
+  const krOut = groups.flat().includes("kr") ? (krQ ? T("🇰🇷 대한민국 8강 진출!", "🇰🇷 Korea reach the quarter-finals!") : T("🇰🇷 대한민국 조별리그 탈락", "🇰🇷 Korea out in the group stage")) : "";
+  // 8강 대진: 같은 조 두 나라는 결승에서만 다시 만나요
+  const QF = [[adv[0][0], adv[1][1]], [adv[2][0], adv[3][1]], [adv[1][0], adv[0][1]], [adv[3][0], adv[2][1]]];
+  const koFrom = groups.length * 6;
+  if (run.g.length <= koFrom) {
+    await modal({ emoji: "🌍", title: T(`${year}시즌 월드컵 조별리그 결과`, `Season ${year} World Cup group stage`), wide: true, html: `${groups.map((_, i) => wcTable(i, true)).join("")}<p class="small">${T("조 2위까지 8강에 올라가요 (초록 줄)", "Top 2 of each group reach the quarter-finals (green)")}${krOut ? "<br/>" + krOut : ""}</p>`, buttons: [{ label: T("8강 대진 보기", "See the quarter-finals"), value: 1, cls: "btn-primary" }] });
+    await modal({ emoji: "🌍", title: T(`${year}시즌 월드컵 8강 대진`, `Season ${year} World Cup quarter-finals`), wide: true, html: `${QF.map((x) => koRow(x)).join("")}${krQ ? `<p class="small">${krOut}</p>` : ""}`, buttons: [{ label: T("8강 시작", "Start the quarter-finals"), value: 1, cls: "btn-primary" }] });
+  }
+  const koLog = (nm, m) => log.push(`${nm} ${NATIONS[m.a].flag} ${m.hg}:${m.ag} ${NATIONS[m.b].flag}${m.pk}`);
+  const qf = [];
+  for (const [a, b] of QF) { const m = await play(a, b, "Quarter-final", true); qf.push(m); koLog("Quarter-final", m); }
+  const SF = [[qf[0].win, qf[1].win], [qf[2].win, qf[3].win]], krS = SF.flat().includes("kr");
+  if (run.g.length <= koFrom + 4) await modal({ emoji: "🌍", title: T(`${year}시즌 월드컵 8강 결과`, `Season ${year} World Cup quarter-final results`), wide: true, html: `${qf.map((m) => koRow([m.a, m.b], m)).join("")}<p class="label">${T("4강 대진", "Semi-final fixtures")}</p>${SF.map((x) => koRow(x)).join("")}${krQ ? `<p class="small">${krS ? T("🇰🇷 대한민국 4강 진출!", "🇰🇷 Korea reach the semi-finals!") : T("🇰🇷 대한민국 8강 탈락", "🇰🇷 Korea out in the quarter-finals")}</p>` : ""}`, buttons: [{ label: T("4강으로", "To the semis"), value: 1, cls: "btn-primary" }] });
+  const sf1 = await play(...SF[0], "Semi-final", true), sf2 = await play(...SF[1], "Semi-final", true);
+  koLog("Semi-final", sf1); koLog("Semi-final", sf2);
   const fin = await play(sf1.win, sf2.win, "Final", true);
   log.push(`Final ${NATIONS[fin.a].flag} ${fin.hg}:${fin.ag} ${NATIONS[fin.b].flag}${fin.pk}`);
   const champ = fin.win;
-  const wcGoals = {}; for (const k of Object.keys(scorer)) if (!k.endsWith("_p") && scorer[k] > 0) wcGoals[k] = scorer[k];
+  const wcGoals = { ...scorer };
   S.wcWinner = { nat: champ, runner: champ === fin.a ? fin.b : fin.a, season: year + 1, goals: wcGoals };
-  const topId = Object.keys(scorer).filter((k) => !k.endsWith("_p")).sort((x, y) => scorer[y] - scorer[x])[0];
-  const boot = topId ? scorer[topId + "_p"] : null;
+  delete S.wcRun;
+  const topId = Object.keys(scorer).sort((x, y) => scorer[y] - scorer[x])[0];
+  const boot = topId ? { id: topId, n: run.sn[topId] } : null;
   news(`🌍 World Cup winner: ${NATIONS[champ].flag} ${NATIONS[champ].name}! Golden Boot ${boot ? boot.n + " " + scorer[topId] + " goals" : "-"}`);
-  const krRes = adv.flat().includes("kr") ? ([sf1, sf2].some((m) => (m.a === "kr" || m.b === "kr") && m.win === "kr") ? (champ === "kr" ? "🏆 Champions" : "🥈 Runner-up") : "Semi-final") : field.includes("kr") ? "Group stage exit" : "Did not qualify";
+  const krRes = krQ ? (krS ? ([sf1, sf2].some((m) => (m.a === "kr" || m.b === "kr") && m.win === "kr") ? (champ === "kr" ? "🏆 Champions" : "🥈 Runner-up") : "Semi-final") : "Quarter-final") : groups.flat().includes("kr") ? "Group stage exit" : "Did not qualify";
   if (meIn) {
     S.career.wc = (S.career.wc || []).concat([`Season ${year} ${krRes}`]);
     if (champ === "kr") { S.career.trophies.push(`Season ${year} World Cup`); S.career.awards.push(`Season ${year} 🌍 World Cup winner`); S.career.awardScore = (S.career.awardScore || 0) + 60; S.fame += 60; }
@@ -2232,7 +2251,7 @@ function openHelp() {
         <li><b>🥅 Penalty · Penalty shoot-out</b>: If you're the team's best shooter, you take it. Drawn cup games and Finals go to a Penalty shoot-out.</li>
       </ul>
       <p>Higher stats mean wider success zones and slower gauges. Turn on 🤖 Auto and it's calculated with the same odds as AI players.</p>
-      <p><b>🌍 Football world</b><br/>1,920 players at 120 clubs in 12 leagues (top and second tiers of Korea, Japan, Netherlands, Portugal, Spain and England) really play every round. At season end the bottom 2 of each top tier swap places with the top 2 of the second tier. Every match uses the same engine: midfield battles create chances, and the real stats of shooters, passers, defenders and keepers decide the outcome. Players age, grow, transfer and retire.</p>
+      <p><b>🌍 Football world</b><br/>3,040 players at 190 clubs in 19 leagues across 10 countries really play every round. At season end the bottom 2 of each top tier swap places with the top 2 of the second tier. Every match uses the same engine: midfield battles create chances, and the real stats of shooters, passers, defenders and keepers decide the outcome. Players age, grow, transfer and retire.</p>
       <p><b>📅 Pro</b><br/>${ROUNDS} rounds a season (home & away). You start only if you beat teammates in your position. Finish high in the league to play next season's continental cup (Champions Cup · Asian Champions Cup), and there's a World Cup every 4 seasons. You can retire from age 31, and the season you turn 36 is your last.</p>
       <p><b>🎚️ Difficulty</b><br/>Easy, Normal and Hard change growth speed, injuries, how tough your Rival is, transfer offers and shooting minigame difficulty.</p></div>`,
     buttons: [{ label: "Close", value: 1, cls: "btn-primary" }],
