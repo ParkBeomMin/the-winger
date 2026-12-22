@@ -437,7 +437,8 @@ function genMatch(H, A) {
   const sH = STYLES[H.style] || STYLES.bal, sA = STYLES[A.style] || STYLES.bal;
   const posH = clamp(.5 + (uH.mid - uA.mid) / 90 + (H.adv || 0) * .01, .35, .65);
   const lam = (pos, u1, u2) => clamp(6.3 * (pos / .5) * Math.exp((u1.att - u2.def) / 30), 1.5, 14);
-  const nH = poisson(lam(posH, uH, uA) * sH.self * sA.opp), nA = poisson(lam(1 - posH, uA, uH) * sA.self * sH.opp);
+  const lk = H.lk || 1;   // 가벼운 계산(playAILite)일 때 찬스 수를 줄여 득점 분포를 기본 엔진에 맞춰요
+  const nH = poisson(lam(posH, uH, uA) * sH.self * sA.opp * lk), nA = poisson(lam(1 - posH, uA, uH) * sA.self * sH.opp * lk);
   // 반칙·부상 먼저 — 나간 선수는 그 뒤 찬스에 못 끼고, 사람이 적은 팀은 찬스가 줄어요
   const inc = [];
   for (const [T, side] of [[H, "home"], [A, "away"]]) {
@@ -647,7 +648,8 @@ function teamFor(club, opts = {}) {
 }
 /* 내 리그가 아닌 2부·걸프는 가벼운 계산(genMatch)으로 돌려요. 확장 후 라운드 시간 +25% 안에 넣기 */
 function liteLg(lg) { return (lg.div === 2 || lg.gulf) && !(S.pro && lg.id === S.pro.league); }
-function playAILite(H, A) { const m = genMatch(H, A), r = finishMatch(m); r.m = m; return r; }
+const LITE_K = .65;
+function playAILite(H, A) { H.lk = LITE_K; const m = genMatch(H, A), r = finishMatch(m); r.m = m; return r; }
 function playAI(H, A) { const m = typeof ENG5 !== "undefined" && ENG5.on ? runSim(H, A) : genMatch(H, A), r = finishMatch(m); r.m = m; return r; }
 
 /* ---------- 리그 일정 / 순위 ---------- */
