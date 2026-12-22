@@ -483,6 +483,8 @@ body.ad-on #toast{bottom:84px}.ad-ph{width:320px;height:50px;border:1px dashed #
 .h5-extra{display:flex;flex-direction:column;gap:6px;margin-top:8px;grid-column:1/-1}.h5-extra .btn small{display:block;font-size:.72rem;opacity:.8}
 .result #b-h5-pay{margin:8px 0 6px}.result #b-h5-pay small{display:block;font-size:.72rem;opacity:.8}.result #b-h5-pay.done{opacity:.75}
 #snow{position:fixed;inset:0;pointer-events:none;z-index:5;overflow:hidden}#snow i{position:absolute;top:-20px;color:#fff;opacity:.55;font-style:normal;animation:snowfall linear infinite}@keyframes snowfall{0%{transform:translate(0,-20px)}50%{transform:translate(14px,50vh)}100%{transform:translate(-6px,105vh)}}
+/* 상단 메뉴 9칸(이벤트 버튼 포함): Career, Notices가 잘리지 않게 */
+.hud-btns button{font-size:.58rem;letter-spacing:-.04em}
 </style>
 <script>(function(){var m=/[?&]lang=(zh|en|ja|ko)(?=&|$)/i.exec(location.search);if(!m)return;var want=m[1].toLowerCase(),cur=window.W2_LANG||"ko";if(want===cur)return;var root=location.pathname.replace(/(?:en|zh|ja)\/(?:index\.html)?$/,"").replace(/index\.html$/,"");var q=location.search.replace(/([?&])lang=(zh|en|ja|ko)(&|$)/i,function(_,a,b,c){return c?a:""}).replace(/^&/,"?");location.replace(root+(want==="ko"?"":want+"/")+(q==="?"?"":q)+location.hash);})();</script>
 </head>

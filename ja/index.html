@@ -492,6 +492,9 @@ h1,h2,h3,h4,b,.btn,button{font-family:"Jua","Hiragino Maru Gothic ProN","Hiragin
 .title-box .hero-txt h1{font-size:min(40px,10.5vw);white-space:nowrap}
 /* 상단 메뉴 8칸: 가나 4글자가 잘리지 않게 */
 .hud-btns button{font-size:.55rem;letter-spacing:-.05em}
+/* 이벤트 버튼까지 9칸이면 두 줄로 */
+.hud-btns:has(button:nth-child(9)){grid-template-columns:repeat(5,1fr)}
+.hud-btns:has(button:nth-child(9)) button{font-size:.66rem;letter-spacing:0}
 </style>
 <script>(function(){var m=/[?&]lang=(zh|en|ja|ko)(?=&|$)/i.exec(location.search);if(!m)return;var want=m[1].toLowerCase(),cur=window.W2_LANG||"ko";if(want===cur)return;var root=location.pathname.replace(/(?:en|zh|ja)\/(?:index\.html)?$/,"").replace(/index\.html$/,"");var q=location.search.replace(/([?&])lang=(zh|en|ja|ko)(&|$)/i,function(_,a,b,c){return c?a:""}).replace(/^&/,"?");location.replace(root+(want==="ko"?"":want+"/")+(q==="?"?"":q)+location.hash);})();</script>
 </head>
