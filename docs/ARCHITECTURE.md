@@ -39,7 +39,7 @@ REST(Firestore `:commit`, `:runQuery`)로 직접 호출한다. 로그인은 익�
 
 - 세계 명예의 전당: `hofTop(50)`이 score 내림차순으로 서버에서 가져오고, 화면에서 난이도 배율(쉬움 0.8, 보통 1, 어려움 1.2)을 곱해 다시 정렬한다. v2.7.3에서 50명씩 더보기, 주간 랭킹 탭(`hofWeek`, 필드 `t` 기준)을 넣었다.
 - 주간 랭킹 보상 테마는 주 번호 해시로 정해 모든 사용자에게 같다 (8개 테마, 1위/2~3위/4~10위 구간). 보상은 다음 주에 앱을 열면 지난주 기준으로 새 선수에게 들어간다.
-- 문서 필드 예(w2hof): uid, name, pos, origin, diff, score, grade, peak, apps, g, a, ballon, trophies, club, rival, face, kit0, v, d, t.
+- 문서 필드 예(w2hof): uid, name, pos, origin, nat(v2.13.0부터, 없으면 d.nat → 한국), diff, score, grade, peak, apps, g, a, ballon, trophies, club, rival, face, kit0, v, d, t.
 - 보안 규칙 원문은 Firebase 콘솔 Firestore > 규칙에 있다. 이 레포에는 없다.
 
 ## 운영 페이지 (admin.html, admin.js)
