@@ -237,6 +237,14 @@ const anySeason = (f) => ssn().some(f);
 const lgWon = (id) => anySeason((s) => s.league === id && s.rank === 1);
 const euWon = () => [4, 5, 12, 13, 14].filter(lgWon).length;
 const lgNats = () => { const l = ssn().filter((s) => s.apps > 0).map((s) => s.league); if (curS() && curS().apps > 0) l.push(S.pro.league); return new Set(l.filter((i) => LEAGUES[i]).map((i) => LEAGUES[i].nat)).size; };
+/* 나라별 대표 칭호: 조건과 효과는 태극전사(taeguk)와 같고, id는 nt_나라예요 */
+const NAT_TITLES = [
+  ["jp", "青きサムライ", "Blue Samurai"], ["br", "サンバの鼓動", "Heart of Samba"], ["ar", "タンゴのマエストロ", "Tango Maestro"], ["es", "赤き闘牛士", "Red Matador"],
+  ["pt", "大航海の船長", "Master Navigator"], ["en", "スリーライオンズの騎士", "Three Lions Knight"], ["fr", "青き雄鶏", "Blue Rooster"], ["de", "鋼鉄の重戦車", "Steel Machine"],
+  ["nl", "オレンジの嵐", "Orange Storm"], ["it", "蒼き盾", "Azure Shield"], ["us", "星条旗のキャプテン", "Star-Spangled Captain"], ["mx", "アステカの鷲", "Aztec Eagle"],
+  ["sa", "緑の鷹", "Green Falcon"], ["ma", "アトラスの獅子", "Atlas Lion"], ["ng", "スーパーイーグル", "Super Eagle"],
+];
+const titleNat = (id) => id === "taeguk" ? "kr" : id.startsWith("nt_") ? id.slice(3) : null;
 const TITLES = [
   ["sniper", "⚽", ["ゴールハンター", "Goal Hunter"], ["リーグ1シーズン20ゴール", "20 league goals in a season"], () => (curS() && curS().g >= 20) || anySeason((s) => s.g >= 20)],
   ["hatmac", "🎩", ["ハットトリックマシーン", "Hat-trick Machine"], ["ハットトリック5回", "5 hat-tricks"], () => (S.career.hat || 0) >= 5],
@@ -251,7 +259,7 @@ const TITLES = [
   ["treble", "🥇", ["ダブルクラウン", "Double Crown"], ["1シーズンでリーグと大陸カップを同時制覇", "League and continental cup in one season"], () => { const t = S.career.trophies || []; const by = {}; for (const x of t) { const k = x.split(" ")[0]; (by[k] = by[k] || []).push(x); } return Object.values(by).some((a) => a.some((x) => /컵|Cup|カップ/.test(x)) && a.some((x) => !/컵|Cup|カップ/.test(x))); }],
   ["wchero", "🌍", ["ワールドカップの英雄", "World Cup Hero"], ["ワールドカップ優勝", "Win the World Cup"], () => (S.career.wc || []).some((x) => /🏆/.test(x))],
   ["taeguk", "🇰🇷", ["代表の戦士", "Taegeuk Warrior"], ["韓国代表で国際Aマッチ50試合", "50 caps for South Korea"], () => myNat() === "kr" && (S.career.caps || 0) >= 50],
-  ["nathero", "🦸", ["国の英雄", "National Hero"], ["韓国以外の代表で国際Aマッチ50試合", "50 caps for a nation other than South Korea"], () => myNat() !== "kr" && (S.career.caps || 0) >= 50],
+  ...NAT_TITLES.map(([n, nm, en]) => ["nt_" + n, NATIONS[n].flag, [nm, en], [`${NATIONS[n].name}代表で国際Aマッチ50試合`, `50 caps for ${n === "us" || n === "nl" ? "the " : ""}${NATIONS[n].name}`], () => myNat() === n && (S.career.caps || 0) >= 50]),
   ["underdog", "🐺", ["アンダードッグの奇跡", "Underdog Miracle"], ["アメリカ、メキシコ、サウジ、モロッコ、ナイジェリア代表でワールドカップ優勝", "Win the World Cup with the USA, Mexico, Saudi Arabia, Morocco or Nigeria"], () => ["us", "mx", "sa", "ma", "ng"].includes(myNat()) && (S.career.wc || []).some((x) => /🏆/.test(x))],
   ["conqueror", "🏰", ["ヨーロッパの征服者", "Conqueror of Europe"], ["スペイン、イングランド、ドイツ、イタリア、フランスの1部のうち3か国で優勝", "Win the top tier in 3 of Spain, England, Germany, Italy and France"], () => euWon() >= 3],
   ["globe", "🗺️", ["世界一周", "Around the World"], ["5か国のリーグでプレー（1部と2部は同じ国）", "Play in the leagues of 5 countries (both tiers count as one)"], () => lgNats() >= 5],
@@ -283,8 +291,9 @@ const TITLE_FX = {
   machine: { money: .1 }, maker: { money: .1 }, treble: { money: .1 }, h5partner: { money: .1 },
   iron: { inj: -.25 }, oneclub: { trust: -.5 }, perfect: { trust: -.5 }, journey: { offer: 1 }, bottom: { offer: 1 },
   rvkill: { rvRt: .2 }, rival: { rvRt: .2 }, beyond: { mast: .1 }, late: { mast: .1 }, fever: { fever: .2 },
-  bad: { fame: .15, trust: .5 }, hatmac: { goalFame: 1 }, holiday: { money: .1 }, dynasty: { fame: .1 }, nathero: { fame: .1 }, underdog: { fame: .1 }, conqueror: { money: .1 }, globe: { offer: 1 }, desert: { money: .1 }, natural: { trust: -.5 }, lny: { money: .1 }, santa: { mast: .1 },
+  bad: { fame: .15, trust: .5 }, hatmac: { goalFame: 1 }, holiday: { money: .1 }, dynasty: { fame: .1 }, underdog: { fame: .1 }, conqueror: { money: .1 }, globe: { offer: 1 }, desert: { money: .1 }, natural: { trust: -.5 }, lny: { money: .1 }, santa: { mast: .1 },
 };
+for (const [n] of NAT_TITLES) TITLE_FX["nt_" + n] = { fame: .1 };
 let _tfxC = { id: null, t: 0, v: {} };
 function titleFx() { if (typeof S === "undefined" || !S || !S.title) return {}; const now = Date.now(); if (_tfxC.id === S.title && now - _tfxC.t < 2000) return _tfxC.v; const got = achRd(TITLE_KEY, {}); _tfxC = { id: S.title, t: now, v: got[S.title] ? (TITLE_FX[S.title] || {}) : {} }; return _tfxC.v; }
 const tfx = (k) => titleFx()[k] || 0;
@@ -311,7 +320,7 @@ const TITLE_PROG = {
   tackle: () => [maxSeason("tc", meS().tc), 35], dribble: () => [meS().dc || 0, 45],
   biggame: () => [ssn().reduce((x, s) => x + ((s.cup && s.cup.g) || 0), 0) + ((S.pro && S.pro.cup && S.pro.cup.g) || 0), 10],
   ucl: () => [(S.career.trophies || []).filter((t) => t.endsWith(" " + CUPS.eu.name) && !t.includes(CUPS.as.name)).length, 2],
-  taeguk: () => [myNat() === "kr" ? S.career.caps || 0 : 0, 50], nathero: () => [myNat() === "kr" ? 0 : S.career.caps || 0, 50],
+  taeguk: () => [myNat() === "kr" ? S.career.caps || 0 : 0, 50],
   conqueror: () => [euWon(), 3], globe: () => [lgNats(), 5], journey: () => [new Set(S.career.clubs || []).size, 6], rvkill: () => [(S.h2h && S.h2h.w) || 0, 20],
   oneclub: () => { const c = {}; ssn().forEach((x) => (c[x.club] = (c[x.club] || 0) + 1)); return [Math.max(0, ...Object.values(c)), 10]; },
   rival: () => [ssn().filter((s) => s.ballon && s.ballon <= 3 && s.rv && s.rv.b && s.rv.b <= 3).length, 3], king: () => [S.career.ballon || 0, 3],
@@ -320,8 +329,10 @@ const TITLE_PROG = {
   lny: () => [(S.flags && S.flags.lny && S.flags.lny.n) || 0, 3],
   santa: () => [(S.flags && S.flags.xmas && S.flags.xmas.n) || 0, 5],
 };
+for (const [n] of NAT_TITLES) TITLE_PROG["nt_" + n] = () => [myNat() === n ? S.career.caps || 0 : 0, 50];
 const TITLE_NEW = ACH_PFX + "titles-new";
-const shownTitles = got => TITLES.filter(([id]) => id !== "h5partner" || got[id] || (typeof W2Reward !== "undefined" && W2Reward.sponsorVisible()));
+/* 나라 칭호는 지금 선수의 나라와 이미 딴 것만 보여요 */
+const shownTitles = got => TITLES.filter(([id]) => { const n = titleNat(id); return !n || got[id] || n === myNat(); }).filter(([id]) => id !== "h5partner" || got[id] || (typeof W2Reward !== "undefined" && W2Reward.sponsorVisible()));
 function titleName(id) { const t = TITLES.find((x) => x[0] === id); return t ? `${t[1]} ${T(t[2][0], t[2][1])}` : ""; }
 function titleTag() {
   if (!S) return "";
