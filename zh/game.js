@@ -1143,6 +1143,7 @@ function offerList(score, opts = {}) {
   let LO = score - 12, HI = score + 3;
   if (LO > TOPSTR - 6) { LO = TOPSTR - 6; HI = Infinity; }
   for (const lg of LEAGUES) for (const c of lg.clubs) {
+    if (lg.gulf) continue;   // 海湾之星联赛只在下方条件满足时单独报价
     const str = clubStr(lg.id, c[0]);
     if (opts.exclude && c[0] === opts.exclude) continue;
     if (str <= HI && str >= LO) out.push({ league: lg.id, club: c[0], str, kit: [c[2], c[3]] });
@@ -1155,6 +1156,12 @@ function offerList(score, opts = {}) {
   if (!list.length && !opts.transfer) {
     const all = LEAGUES.filter((l) => l.tier === 1).flatMap((l) => l.clubs.map((c) => ({ league: l.id, club: c[0], str: clubStr(l.id, c[0]), kit: [c[2], c[3]] })));
     list.push(all.sort((a, b) => a.str - b.str)[0]);
+  }
+  // 海湾之星联赛(v2.13.0): 29岁以上、OVR 75以上时，转会窗口会有一支球队开出高薪报价
+  const GULF = LEAGUES.find((l) => l.gulf);
+  if (GULF && opts.transfer && S.age >= 29 && OVR() >= 75 && !(S.pro && S.pro.league === GULF.id)) {
+    const c = pick(GULF.clubs.slice(0, 5));
+    if (c[0] !== opts.exclude) list.push({ league: GULF.id, club: c[0], str: clubStr(GULF.id, c[0]), kit: [c[2], c[3]], gulf: true });
   }
   return list;
 }
@@ -1273,6 +1280,7 @@ function offerScreen({ title, hint, offers, stay }) {
         ${S.contract && S.pro && S.phase === "pro" && S.contract.club === S.pro.club && S.contract.years > 0 && o.club !== S.pro.club ? `<span>✍️ ${esc(S.pro.club)} 同意转会概率 <em class="${releaseChance(o) >= .6 ? "up" : releaseChance(o) < .35 ? "dn" : ""}">${Math.round(releaseChance(o) * 100)}%</em></span>` : ""}
         <span class="coach">${coachLine(o.club)}${FORMS[formOf(o.club)].roles.includes(S.pos) ? "" : ` · ⚠️ 没有${ROLE_KO[S.pos]}位置`}</span>
         <span class="race">${ROLE_KO[S.pos]} 竞争对手: ${others.slice(0, 3).map((x) => `${esc(x.n)}${x.id === "rv" ? "⚔️" : ""} ${Math.round(pOvr(x))}`).join(" · ")}</span>
+        ${LEAGUES[o.league].gulf ? `<span class="gulf">💰 ${T("年薪翻倍以上，但金球奖评分不利", "2x+ salary, but a weaker Ballon d'Or score")}</span>` : ""}
         ${rv ? `<span class="rv">⚔️ 宿敌 ${esc(S.rival.name)}的球队${S.rival.pos === S.pos ? " (同位置首发竞争!)" : " (同队效力)"}</span>` : ""}</div></button>`;
       } catch (e) { console.warn(e); return `<button class="offer" data-i="${i}"><div class="of-mid"><b>${esc(o.club)}</b><span>${LEAGUES[o.league] ? LEAGUES[o.league].flag + " " + LEAGUES[o.league].name : ""} · 实力 ${Math.round(o.str)}</span></div></button>`; }
     }).join("") || `<p class="hint">这次没有邀约。</p>`;
@@ -1904,7 +1912,7 @@ async function offseason() {
   const rvMoved = oldRv !== S.rival.club;
   if (rvMoved) news(`🔁 宿敌 ${S.rival.name}, ${oldRv} → ${S.rival.club}`);
   const score = OVR() + (myAvg - 6.7) * 3 + Math.min(S.fame / 150, 4) + DIFF[S.diff || "normal"].offer;
-  const offers = offerList(score + (S.flags.wantMove ? 1.5 : 0), { exclude: P.club, agent: G("agent") > 0, transfer: true }).filter((o) => o.str >= clubStr(P.league, P.club) - 2 || P.lastBench);
+  const offers = offerList(score + (S.flags.wantMove ? 1.5 : 0), { exclude: P.club, agent: G("agent") > 0, transfer: true }).filter((o) => o.gulf || o.str >= clubStr(P.league, P.club) - 2 || P.lastBench);
   if (S.rival.club !== P.club && !offers.find((o) => o.club === S.rival.club) && Math.abs(clubStr(S.rival.league, S.rival.club) - score) < 7 && Math.random() < .6) {
     const c = clubData(S.rival.league, S.rival.club); offers.push({ league: S.rival.league, club: c[0], str: clubStr(S.rival.league, c[0]), kit: [c[2], c[3]] });
   }
@@ -1942,10 +1950,10 @@ function bindPlayerLinks(root) {
 }
 /* 순위표 승강권: 1부 하위 2팀 강등, 2부 상위 2팀 승격 */
 function zoneCls(lgId, i) { const l = LEAGUES[lgId], n = l.clubs.length; return l.down != null && i >= n - 2 ? "z-rel" : l.up != null && i < 2 ? "z-pro" : ""; }
-function zoneLegend(lgId) { const l = LEAGUES[lgId]; return `<p class="small zone-lg">${l.down != null ? `<i class="z-rel"></i> 降级区 (${LEAGUES[l.down].name})` : `<i class="z-pro"></i> 升级区 (${LEAGUES[l.up].name})`}</p>`; }
+function zoneLegend(lgId) { const l = LEAGUES[lgId]; if (l.down == null && l.up == null) return `<p class="small zone-lg">${T("无升降级，年薪最高，金球奖评分不利", "No promotion or relegation · top pay, low Ballon d'Or score")}</p>`; return `<p class="small zone-lg">${l.down != null ? `<i class="z-rel"></i> 降级区 (${LEAGUES[l.down].name})` : `<i class="z-pro"></i> 升级区 (${LEAGUES[l.up].name})`}</p>`; }
 function openLeague(lgId = S.pro.league, tab = "table") {
   const cur = LEAGUES[lgId], top = cur.div === 2 ? LEAGUES[cur.up] : cur;
-  const lgBtns = TOP_LEAGUES.map((l) => { const t = cur.div === 2 ? LEAGUES[l.down] : l; return `<button class="${l.id === top.id ? "on" : ""}" data-lg="${t.id}">${t.flag} ${t.name}</button>`; }).join("");
+  const lgBtns = TOP_LEAGUES.map((l) => { const t = cur.div === 2 && l.down != null ? LEAGUES[l.down] : l; return `<button class="${l.id === top.id ? "on" : ""}" data-lg="${t.id}">${t.flag} ${t.name}</button>`; }).join("");
   const divBtns = top.down != null ? `<div class="seg lg-div"><button class="${cur.div === 1 ? "on" : ""}" data-lg="${top.id}">一级联赛</button><button class="${cur.div === 2 ? "on" : ""}" data-lg="${top.down}">二级联赛</button></div>` : "";
   const tabs = [["table", "排名"], ["res", "结果"], ["g", "进球"], ["a", "助攻"], ["rt", "评分"], ["kp", "关键传球"], ["pp", "传球%"], ["tc", "抢断"], ["cup", "洲际杯"]].map(([k, n]) => `<button class="${k === tab ? "on" : ""}" data-tab="${k}">${n}</button>`).join("");
   let body;

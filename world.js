@@ -942,8 +942,8 @@ function wcField() {
   const field = [...asia, ...rest];
   return { sq, field };
 }
-const NAT_FORM = { kr: "4-2-3-1", jp: "4-2-3-1", br: "4-3-3", ar: "4-4-2", es: "4-3-3", pt: "4-3-3", en: "4-2-3-1", fr: "4-3-3", de: "4-2-3-1", nl: "4-3-3", it: "3-5-2" };
-const NAT_STYLE = { kr: "prs", jp: "pos", br: "bal", ar: "cnt", es: "pos", pt: "bal", en: "prs", fr: "cnt", de: "prs", nl: "pos", it: "def" };
+const NAT_FORM = { kr: "4-2-3-1", jp: "4-2-3-1", br: "4-3-3", ar: "4-4-2", es: "4-3-3", pt: "4-3-3", en: "4-2-3-1", fr: "4-3-3", de: "4-2-3-1", nl: "4-3-3", it: "3-5-2", us: "4-4-2", mx: "4-3-3", sa: "4-2-3-1" };
+const NAT_STYLE = { kr: "prs", jp: "pos", br: "bal", ar: "cnt", es: "pos", pt: "bal", en: "prs", fr: "cnt", de: "prs", nl: "pos", it: "def", us: "prs", mx: "pos", sa: "cnt" };
 function natTeam(sq, nat) {
   const ps = [...sq[nat].xi, ...sq[nat].bench], xi = bestXI(ps, true, NAT_FORM[nat] || "4-3-3");
   const bench = benchOf(ps, xi);

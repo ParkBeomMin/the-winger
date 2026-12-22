@@ -50,19 +50,19 @@ const LEAGUES = [
     clubs: [["横滨蓝风", 69, "#1c3f94", "#fff"], ["川崎先锋", 68, "#2c9fd6", "#111"], ["大阪樱花FC", 65, "#e05a8a", "#fff"],
             ["名古屋鲸石", 64, "#d6202a", "#ffd23f"], ["鹿岛鹿角", 66, "#8a1c2b", "#fff"], ["浦和红钻", 67, "#c8102e", "#111"],
             ["札幌白雪", 60, "#222", "#e03030"], ["福冈海浪", 61, "#1a4ea0", "#c0c0c0"], ["仙台金", 58, "#f2c21b", "#1c3f94"], ["京都紫曦", 62, "#5a2a82", "#fff"]] },
-  { id: 2, name: "荷兰联赛", flag: "🇳🇱", nat: "nl", tier: 2, pay: 80, prestige: 2, mix: [["nl", 55], ["br", 8], ["de", 8], ["fr", 6], ["kr", 4], ["jp", 5], ["ar", 4], ["es", 4], ["en", 6]],
+  { id: 2, name: "荷兰联赛", flag: "🇳🇱", nat: "nl", tier: 2, pay: 80, prestige: 2, mix: [["nl", 55], ["br", 8], ["de", 8], ["fr", 6], ["kr", 4], ["jp", 5], ["ar", 4], ["es", 4], ["en", 6], ["us", 2], ["mx", 1]],
     clubs: [["艾恩德FC", 77, "#d6202a", "#fff"], ["哈勒姆之星", 75, "#ffffff", "#c22"], ["兹沃勒联", 70, "#2457b7", "#fff"],
             ["莱顿SV", 69, "#1f8a4c", "#fff"], ["布雷达国王", 68, "#f6d23a", "#222"], ["蒂尔堡FC", 66, "#5a2a82", "#fff"],
             ["阿纳姆流浪者", 67, "#111", "#ffd23f"], ["马斯特里赫特VV", 64, "#e4572e", "#fff"], ["乌得勒支SC", 72, "#c8102e", "#fff"], ["代尔夫特09", 63, "#0e6e8c", "#fff"]] },
-  { id: 3, name: "葡萄牙联赛", flag: "🇵🇹", nat: "pt", tier: 2, pay: 85, prestige: 2, mix: [["pt", 50], ["br", 22], ["ar", 8], ["es", 6], ["fr", 5], ["jp", 3], ["kr", 3], ["nl", 3]],
+  { id: 3, name: "葡萄牙联赛", flag: "🇵🇹", nat: "pt", tier: 2, pay: 85, prestige: 2, mix: [["pt", 50], ["br", 22], ["ar", 8], ["es", 6], ["fr", 5], ["jp", 3], ["kr", 3], ["nl", 3], ["mx", 1]],
     clubs: [["里斯本之鹰", 78, "#c8102e", "#fff"], ["波尔图之龙", 77, "#1c3f94", "#fff"], ["布拉加勇士", 72, "#e03030", "#fff"],
             ["里斯本之狮", 75, "#16733a", "#fff"], ["吉马良斯FC", 68, "#fff", "#111"], ["科英布拉学院", 64, "#111", "#fff"],
             ["法鲁海洋", 62, "#2c9fd6", "#fff"], ["马德拉SC", 63, "#1f8a4c", "#ffd23f"], ["阿威罗FC", 65, "#1a4ea0", "#ffd23f"], ["塞图巴尔胜利", 66, "#222", "#1f8a4c"]] },
-  { id: 4, name: "西班牙联赛", flag: "🇪🇸", nat: "es", tier: 3, pay: 210, prestige: 3, mix: [["es", 48], ["ar", 10], ["br", 10], ["fr", 9], ["pt", 5], ["de", 4], ["en", 4], ["nl", 4], ["kr", 3], ["jp", 3]],
+  { id: 4, name: "西班牙联赛", flag: "🇪🇸", nat: "es", tier: 3, pay: 210, prestige: 3, mix: [["es", 48], ["ar", 10], ["br", 10], ["fr", 9], ["pt", 5], ["de", 4], ["en", 4], ["nl", 4], ["kr", 3], ["jp", 3], ["mx", 3], ["us", 1]],
     clubs: [["马德里皇家", 86, "#ffffff", "#d4af37"], ["巴塞罗蓝红", 85, "#1c3f94", "#a50044"], ["马德里竞技", 81, "#c8102e", "#fff"],
             ["塞维利亚之星", 77, "#fff", "#d6202a"], ["瓦伦西亚橙", 75, "#111", "#ff8c3a"], ["毕尔巴鄂雄狮", 76, "#e03030", "#fff"],
             ["比利亚黄", 74, "#f6d23a", "#1c3f94"], ["索西埃达蓝", 75, "#2c9fd6", "#fff"], ["贝蒂卡绿", 74, "#1f8a4c", "#fff"], ["塞尔塔天空", 71, "#9fd3ff", "#c8102e"]] },
-  { id: 5, name: "超级组", flag: "🇬🇧", nat: "en", tier: 3, pay: 220, prestige: 3, mix: [["en", 40], ["fr", 9], ["br", 8], ["es", 7], ["pt", 6], ["ar", 6], ["nl", 6], ["de", 6], ["kr", 4], ["jp", 3], ["it", 5]],
+  { id: 5, name: "超级组", flag: "🇬🇧", nat: "en", tier: 3, pay: 220, prestige: 3, mix: [["en", 40], ["fr", 9], ["br", 8], ["es", 7], ["pt", 6], ["ar", 6], ["nl", 6], ["de", 6], ["kr", 4], ["jp", 3], ["it", 5], ["us", 3], ["mx", 1]],
     clubs: [["金斯布里奇联", 86, "#c8102e", "#fff"], ["诺斯波特城", 85, "#7fc4ee", "#123"], ["米尔本流浪者", 82, "#1b3f94", "#fff"],
             ["港城FC", 80, "#1c1c1c", "#ffd23f"], ["石门", 78, "#6a0d34", "#9ed0f0"], ["红磨坊FC", 77, "#e03030", "#111"],
             ["灰烬原", 75, "#f5f5f5", "#122"], ["明水", 74, "#2d7ad6", "#fff"], ["西霍尔姆", 73, "#7a2b4a", "#9fd3ff"], ["皇冠公园", 71, "#0b5b3a", "#fff"]] },
@@ -79,18 +79,55 @@ const LEAGUES = [
     clubs: [["赫罗宁FC", 62, "#1f8a4c", "#fff"], ["阿尔克马尔CS", 61, "#c8102e", "#fff"], ["海伦SC", 60, "#1c3f94", "#fff"],
             ["奈梅亨城", 59, "#c8102e", "#111"], ["卡特韦克之星", 57, "#f6d23a", "#1c3f94"], ["恩斯赫德红", 58, "#e03030", "#fff"],
             ["登博斯之龙", 56, "#ffffff", "#c8102e"], ["罗森达尔FC", 55, "#5a2a82", "#fff"], ["德芬特蓝", 57, "#2457b7", "#fff"], ["福伦丹橙", 54, "#ff8c3a", "#111"]] },
-  { id: 9, name: "葡萄牙乙级", flag: "🇵🇹", nat: "pt", tier: 1.5, pay: 38, prestige: 1.2, up: 3, mix: [["pt", 62], ["br", 20], ["ar", 6], ["es", 5], ["fr", 4], ["kr", 3]],
+  { id: 9, name: "葡萄牙乙级", flag: "🇵🇹", nat: "pt", tier: 1.5, pay: 38, prestige: 1.2, up: 3, mix: [["pt", 62], ["br", 20], ["ar", 6], ["es", 5], ["fr", 4], ["kr", 3], ["mx", 2]],
     clubs: [["波尔蒂芒海浪", 61, "#111", "#fff"], ["维泽拉红翼", 60, "#c8102e", "#fff"], ["沙维什之泉", 59, "#2c9fd6", "#c8102e"],
             ["托雷斯FC", 58, "#1f8a4c", "#fff"], ["佩纳菲尔绿", 57, "#16733a", "#ffd23f"], ["马夫拉海军", 56, "#14325c", "#ffd23f"],
             ["莱里亚城堡", 57, "#ffffff", "#111"], ["奥利维拉联", 55, "#1c3f94", "#e03030"], ["维塞乌学院", 54, "#111", "#ffd23f"], ["奥雷FC", 53, "#e4572e", "#fff"]] },
-  { id: 10, name: "西班牙乙级", flag: "🇪🇸", nat: "es", tier: 2.5, pay: 90, prestige: 1.8, up: 4, mix: [["es", 62], ["ar", 9], ["br", 7], ["fr", 6], ["pt", 5], ["kr", 4], ["jp", 3], ["nl", 4]],
+  { id: 10, name: "西班牙乙级", flag: "🇪🇸", nat: "es", tier: 2.5, pay: 90, prestige: 1.8, up: 4, mix: [["es", 62], ["ar", 9], ["br", 7], ["fr", 6], ["pt", 5], ["kr", 4], ["jp", 3], ["nl", 4], ["mx", 3]],
     clubs: [["萨拉戈萨雄狮", 69, "#1c3f94", "#fff"], ["希洪水手", 68, "#c8102e", "#fff"], ["奥维耶多蓝", 67, "#1a4ea0", "#fff"],
             ["马拉加海岸", 68, "#2c9fd6", "#fff"], ["拉科鲁尼亚大西洋", 66, "#1c3f94", "#ffffff"], ["桑坦德坎塔布里亚", 65, "#1f8a4c", "#fff"],
             ["埃尔切棕榈", 65, "#16733a", "#fff"], ["阿尔梅里亚太阳", 64, "#e03030", "#fff"], ["布尔戈斯卡斯蒂利亚", 63, "#111", "#fff"], ["加的斯黄", 62, "#f6d23a", "#1c3f94"]] },
-  { id: 11, name: "冠军组", flag: "🇬🇧", nat: "en", tier: 2.5, pay: 100, prestige: 1.8, up: 5, mix: [["en", 52], ["fr", 7], ["br", 6], ["es", 6], ["pt", 5], ["ar", 5], ["nl", 6], ["de", 6], ["kr", 4], ["jp", 3]],
+  { id: 11, name: "冠军组", flag: "🇬🇧", nat: "en", tier: 2.5, pay: 100, prestige: 1.8, up: 5, mix: [["en", 52], ["fr", 7], ["br", 6], ["es", 6], ["pt", 5], ["ar", 5], ["nl", 6], ["de", 6], ["kr", 4], ["jp", 3], ["us", 3]],
     clubs: [["里弗顿FC", 70, "#c8102e", "#fff"], ["奥克菲尔德联", 69, "#1c3f94", "#fff"], ["修道院门", 68, "#5a2a82", "#ffd23f"],
             ["银谷", 67, "#9aa3ad", "#111"], ["溪畔城", 66, "#2c9fd6", "#fff"], ["高地游骑兵", 65, "#16733a", "#fff"],
             ["波特威克镇", 64, "#e4572e", "#111"], ["北门", 65, "#111", "#ffd23f"], ["黑石谷", 63, "#222", "#c0c0c0"], ["东购物中心FC", 62, "#c8102e", "#1c3f94"]] },
+  // ---------- 五大联赛补全 (v2.13.0): 德国、意大利、法国的甲级和乙级 ----------
+  { id: 12, name: "德国联赛", flag: "🇩🇪", nat: "de", tier: 3, pay: 190, prestige: 2.8, mix: [["de", 50], ["fr", 7], ["nl", 5], ["br", 6], ["es", 4], ["en", 5], ["it", 3], ["pt", 3], ["ar", 3], ["kr", 4], ["jp", 5], ["us", 3], ["mx", 2]],
+    clubs: [["慕尼黑红石", 84, "#c8102e", "#fff"], ["多特黄闪电", 82, "#f6d23a", "#111"], ["莱比皇冠", 79, "#fff", "#d6202a"],
+            ["勒沃库闪电", 78, "#e03030", "#111"], ["法兰克雄鹰", 76, "#111", "#c8102e"], ["斯图特荒原", 75, "#fff", "#c8102e"],
+            ["沃尔夫绿林", 74, "#1f8a4c", "#fff"], ["门兴莱茵之隼", 72, "#16733a", "#fff"], ["不来梅海港", 71, "#2a9d5c", "#fff"],
+            ["弗莱黑衫", 70, "#c8102e", "#111"]] },
+  { id: 13, name: "意大利联赛", flag: "🇮🇹", nat: "it", tier: 3, pay: 175, prestige: 2.7, mix: [["it", 50], ["ar", 9], ["br", 8], ["fr", 7], ["es", 5], ["pt", 4], ["de", 4], ["nl", 3], ["en", 2], ["kr", 3], ["jp", 3], ["us", 1], ["mx", 1]],
+    clubs: [["米兰之星", 83, "#c8102e", "#111"], ["都灵尖塔", 82, "#fff", "#111"], ["米兰蔚蓝", 81, "#1c3f94", "#111"],
+            ["那不勒斯之海", 79, "#2c9fd6", "#fff"], ["贝尔加莫黑", 76, "#1c3f94", "#111"], ["罗马斗兽场", 77, "#8a1c2b", "#f6d23a"],
+            ["罗马台伯河", 75, "#9fd3ff", "#fff"], ["佛罗伦萨百合", 73, "#5a2a82", "#fff"], ["博洛尼亚塔楼", 71, "#c8102e", "#1c3f94"],
+            ["热那亚港湾", 70, "#14325c", "#c8102e"]] },
+  { id: 14, name: "法国联赛", flag: "🇫🇷", nat: "fr", tier: 2.5, pay: 140, prestige: 2.4, mix: [["fr", 55], ["br", 8], ["pt", 6], ["es", 5], ["ar", 5], ["it", 3], ["de", 3], ["nl", 3], ["en", 3], ["kr", 3], ["jp", 3], ["us", 2], ["mx", 1]],
+    clubs: [["巴黎之光", 82, "#1c3f94", "#c8102e"], ["马赛福西", 77, "#9fd3ff", "#fff"], ["摩纳岩石", 76, "#c8102e", "#fff"],
+            ["里昂罗讷", 75, "#fff", "#1c3f94"], ["里尔佛兰德", 74, "#c8102e", "#14325c"], ["雷恩布列塔尼", 72, "#c8102e", "#111"],
+            ["尼斯蔚蓝", 71, "#111", "#c8102e"], ["朗斯矿工", 70, "#f6d23a", "#c8102e"], ["南特卢瓦尔", 68, "#f6d23a", "#1f8a4c"],
+            ["波尔多葡萄园", 67, "#14325c", "#fff"]] },
+  { id: 15, name: "德国乙级", flag: "🇩🇪", nat: "de", tier: 2, pay: 70, prestige: 1.5, up: 12, mix: [["de", 72], ["nl", 4], ["fr", 4], ["br", 4], ["en", 3], ["kr", 4], ["jp", 5], ["us", 2], ["mx", 2]],
+    clubs: [["汉布汉萨", 67, "#1c3f94", "#fff"], ["科隆穹顶", 66, "#fff", "#c8102e"], ["汉诺威雄狮", 64, "#1f8a4c", "#111"],
+            ["杜塞尔莱茵", 63, "#c8102e", "#fff"], ["纽伦城堡", 63, "#8a1c2b", "#fff"], ["凯泽普法尔茨", 62, "#c8102e", "#111"],
+            ["卡尔斯巴登", 61, "#1c3f94", "#fff"], ["布劳恩之狮", 61, "#f6d23a", "#1c3f94"], ["罗斯托波罗的海", 60, "#2c9fd6", "#fff"],
+            ["比勒阿尔姆", 60, "#111", "#fff"]] },
+  { id: 16, name: "意大利乙级", flag: "🇮🇹", nat: "it", tier: 2, pay: 65, prestige: 1.5, up: 13, mix: [["it", 74], ["ar", 6], ["br", 6], ["fr", 4], ["es", 3], ["kr", 2], ["jp", 3], ["mx", 2]],
+    clubs: [["帕尔马十字", 66, "#f6d23a", "#1c3f94"], ["巴勒莫玫瑰", 64, "#e05a8a", "#111"], ["巴里小公鸡", 63, "#fff", "#c8102e"],
+            ["威尼斯泻湖", 63, "#ff8c3a", "#1f8a4c"], ["卡利亚里之岛", 62, "#c8102e", "#1c3f94"], ["布雷西亚山峰", 61, "#1c3f94", "#fff"],
+            ["摩德纳艾米利亚", 61, "#f6d23a", "#14325c"], ["佩鲁贾翁布里亚", 60, "#c8102e", "#fff"], ["切塞纳罗马涅", 60, "#fff", "#111"],
+            ["的里雅斯特布拉风", 59, "#8a1c2b", "#fff"]] },
+  { id: 17, name: "法国乙级", flag: "🇫🇷", nat: "fr", tier: 1.5, pay: 45, prestige: 1.2, up: 14, mix: [["fr", 76], ["br", 5], ["pt", 4], ["es", 3], ["it", 3], ["kr", 3], ["jp", 3], ["us", 2], ["mx", 1]],
+    clubs: [["圣埃蒂安矿山", 62, "#1f8a4c", "#fff"], ["梅斯洛林", 60, "#8a1c2b", "#fff"], ["卡昂诺曼底", 59, "#1c3f94", "#c8102e"],
+            ["勒阿弗尔海军", 58, "#2c9fd6", "#1c3f94"], ["索肖汝拉", 58, "#f6d23a", "#1c3f94"], ["格勒诺布尔阿尔卑斯", 57, "#14325c", "#fff"],
+            ["阿雅克肖科西嘉", 57, "#c8102e", "#fff"], ["亚眠索姆", 56, "#fff", "#111"], ["第戎勃艮第", 56, "#c8102e", "#f6d23a"],
+            ["尼姆加尔", 55, "#e4572e", "#fff"]] },
+  // ---------- 海湾之星联赛 (v2.13.0): 年薪最高，水平较低。无乙级，只向29岁以上、OVR 75以上的球员报价 ----------
+  { id: 18, name: "海湾之星联赛", flag: "🇸🇦", nat: "sa", tier: 1.5, pay: 400, prestige: 0.8, gulf: true, mix: [["sa", 45], ["br", 12], ["fr", 7], ["pt", 7], ["es", 6], ["ar", 6], ["en", 4], ["de", 4], ["it", 3], ["nl", 2], ["mx", 2], ["kr", 1], ["jp", 1]],
+    clubs: [["利雅得猎鹰", 72, "#1c3f94", "#fff"], ["吉达绿洲", 71, "#f6d23a", "#111"], ["多哈珍珠", 70, "#8a1c2b", "#fff"],
+            ["迪拜天际线", 70, "#c8102e", "#d4af37"], ["阿布扎比沙暴", 68, "#d4af37", "#111"], ["达曼海湾FC", 66, "#1f8a4c", "#fff"],
+            ["麦地那棕榈", 65, "#16733a", "#f6d23a"], ["马斯喀特海岸", 64, "#2457b7", "#fff"], ["科威特塔楼", 63, "#2c9fd6", "#fff"],
+            ["麦纳麦沙丘", 62, "#ff8c3a", "#111"]] },
 ];
 const TIER_OF = (lgId) => LEAGUES[lgId].tier;
 LEAGUES.forEach((l) => { l.div = l.up != null ? 2 : 1; if (l.up != null) LEAGUES[l.up].down = l.id; });
@@ -98,9 +135,13 @@ const TOP_LEAGUES = LEAGUES.filter((l) => l.div === 1);
 
 /* 대륙컵 — 지난 시즌 순위 상위 팀이 나가요. at: 그 리그 라운드가 끝난 뒤 열리는 단계 */
 const CUPS = {
-  eu: { name: "冠军杯", emoji: "🏆", leagues: [2, 3, 4, 5], spots: [1, 1, 3, 3], at: [6, 12, 17], prize: [150, 300, 800], weight: 3 },
-  as: { name: "亚洲冠军杯", emoji: "🌏", leagues: [0, 1], spots: [2, 2], at: [8, 16], prize: [60, 150], weight: 1.5 },
+  // 冠军杯8队: 西班牙2、英格兰2、德国、意大利、法国各1，最后1个名额由荷兰(偶数赛季)和葡萄牙(奇数赛季)轮流 (v2.13.0)
+  eu: { name: "冠军杯", emoji: "🏆", leagues: [4, 5, 12, 13, 14, [2, 3]], spots: [2, 2, 1, 1, 1, 1], at: [6, 12, 17], prize: [150, 300, 800], weight: 3 },
+  // 亚洲杯4队: 韩国1、日本1、海湾2 (v2.13.0)
+  as: { name: "亚洲冠军杯", emoji: "🌏", leagues: [0, 1, 18], spots: [1, 1, 2], at: [8, 16], prize: [60, 150], weight: 1.5 },
 };
+/* 洲际杯参赛联赛: [a, b] 每赛季轮换 (偶数赛季 a，奇数赛季 b) */
+const cupLg = (x, season) => Array.isArray(x) ? x[(season || 1) % 2 === 0 ? 0 : 1] : x;
 const CUP_STAGE = { 8: "8强", 4: "4强", 2: "决赛" };
 
 /* 국적 — 이름은 그 나라 말맛을 살린 가상 조합이에요 */
@@ -108,6 +149,7 @@ const NATIONS = {
   kr: { name: "韩国", flag: "🇰🇷" }, jp: { name: "日本", flag: "🇯🇵" }, br: { name: "巴西", flag: "🇧🇷" }, ar: { name: "阿根廷", flag: "🇦🇷" },
   es: { name: "西班牙", flag: "🇪🇸" }, pt: { name: "葡萄牙", flag: "🇵🇹" }, en: { name: "英格兰", flag: "🏴" }, fr: { name: "法国", flag: "🇫🇷" },
   de: { name: "德国", flag: "🇩🇪" }, nl: { name: "荷兰", flag: "🇳🇱" }, it: { name: "意大利", flag: "🇮🇹" },
+  us: { name: "美国", flag: "🇺🇸" }, mx: { name: "墨西哥", flag: "🇲🇽" }, sa: { name: "沙特阿拉伯", flag: "🇸🇦" },
 };
 NATIONS.en.flag = "🇬🇧";
 const NAME_POOL = {
@@ -121,6 +163,9 @@ const NAME_POOL = {
   de: [["Lucas", "Leon", "Finn", "Jonas", "Niklas", "球队", "Julian", "Kai", "Maxi", "Florian", "Yannick"], ["Müller", "Schmidt", "Schneider", "Fischer", "Weber", "Meyer", "Wagner", "Becker", "Hoffmann", "Schulz", "Koch"]],
   nl: [["Daan", "Sem", "Luca", "Memphis", "Frenkie", "Matthijs", "Steven", "Denny", "Jasper", "Timmy"], ["De Jong", "Jansen", "De Vries", "Van der Berg", "Bakker", "Visser", "Smit", "Meijer", "De Baar", "Bos"]],
   it: [["Marco", "Lorenzo", "Federico", "Alessandro", "Niccolò", "Davide", "Matteo", "Gianluca", "Andrea"], ["Rossi", "Russo", "Ferrari", "Esposito", "Bianchi", "Romano", "Colombo", "Ricci", "Marino", "Greco"]],
+  us: [["Tyler", "Christian", "Weston", "Josh", "Brandon", "Ryan", "Kevin", "Michael", "Jordan", "Austin", "Kyle", "Bryce"], ["Johnson", "Miller", "Davis", "Wilson", "Anderson", "Moore", "Jackson", "White", "Harris", "Thompson", "Young", "Allen"]],
+  mx: [["Santiago", "Hernán", "Raúl", "Irving", "Edson", "Jesús", "Orlando", "Uriel", "César", "Ruiz", "Diego"], ["Hernández", "Ramírez", "Guzmán", "Chávez", "Flores", "Reyes", "Montes", "Vega", "Salazar", "Castro", "Mendoza"]],
+  sa: [["Salem", "Fahad", "Abdullah", "Nawaf", "Yasser", "Mohammed", "Sultan", "Saud", "Hattan", "Ali", "Turki"], ["Al-Qahtani", "Al-Shahrani", "Al-Ghanamdi", "Al-Harbi", "Al-Ameri", "Al-Zahrani", "Al-Otaibi", "Al-Mutairi", "Al-Mahdi", "Al-Saqri"]],
 };
 NAME_POOL.nl[0][1] = "Sem";
 /* 세계 스타 (발롱도르 경쟁자) — 가상 인물 */
@@ -164,4 +209,4 @@ function josa(w, pair) {
 }
 
 /* Muse 엠블럼이 준비된 구단 (assets/crests/) */
-const CREST_READY = new Set(["crest_0_0","crest_0_1","crest_0_2","crest_0_3","crest_0_4","crest_0_5","crest_0_6","crest_0_7","crest_0_8","crest_0_9","crest_1_0","crest_1_1","crest_1_2","crest_1_3","crest_1_4","crest_1_5","crest_1_6","crest_1_7","crest_1_8","crest_1_9","crest_2_0","crest_2_1","crest_2_2","crest_2_3","crest_2_4","crest_2_5","crest_2_6","crest_2_7","crest_2_8","crest_2_9","crest_3_0","crest_3_1","crest_3_2","crest_3_3","crest_3_4","crest_3_5","crest_3_6","crest_3_7","crest_3_8","crest_3_9","crest_4_0","crest_4_1","crest_4_2","crest_4_3","crest_4_4","crest_4_5","crest_4_6","crest_4_7","crest_4_8","crest_4_9","crest_5_0","crest_5_1","crest_5_2","crest_5_3","crest_5_4","crest_5_5","crest_5_6","crest_5_7","crest_5_8","crest_5_9","crest_6_0","crest_6_1","crest_6_2","crest_6_3","crest_6_4","crest_6_5","crest_6_6","crest_6_7","crest_6_8","crest_6_9","crest_7_0","crest_7_1","crest_7_2","crest_7_3","crest_7_4","crest_7_5","crest_7_6","crest_7_7","crest_7_8","crest_7_9","crest_8_0","crest_8_1","crest_8_2","crest_8_3","crest_8_4","crest_8_5","crest_8_6","crest_8_7","crest_8_8","crest_8_9","crest_9_0","crest_9_1","crest_9_2","crest_9_3","crest_9_4","crest_9_5","crest_9_6","crest_9_7","crest_9_8","crest_9_9","crest_10_0","crest_10_1","crest_10_2","crest_10_3","crest_10_4","crest_10_5","crest_10_6","crest_10_7","crest_10_8","crest_10_9","crest_11_0","crest_11_1","crest_11_2","crest_11_3","crest_11_4","crest_11_5","crest_11_6","crest_11_7","crest_11_8","crest_11_9"]);
+const CREST_READY = new Set(["crest_0_0","crest_0_1","crest_0_2","crest_0_3","crest_0_4","crest_0_5","crest_0_6","crest_0_7","crest_0_8","crest_0_9","crest_1_0","crest_1_1","crest_1_2","crest_1_3","crest_1_4","crest_1_5","crest_1_6","crest_1_7","crest_1_8","crest_1_9","crest_2_0","crest_2_1","crest_2_2","crest_2_3","crest_2_4","crest_2_5","crest_2_6","crest_2_7","crest_2_8","crest_2_9","crest_3_0","crest_3_1","crest_3_2","crest_3_3","crest_3_4","crest_3_5","crest_3_6","crest_3_7","crest_3_8","crest_3_9","crest_4_0","crest_4_1","crest_4_2","crest_4_3","crest_4_4","crest_4_5","crest_4_6","crest_4_7","crest_4_8","crest_4_9","crest_5_0","crest_5_1","crest_5_2","crest_5_3","crest_5_4","crest_5_5","crest_5_6","crest_5_7","crest_5_8","crest_5_9","crest_6_0","crest_6_1","crest_6_2","crest_6_3","crest_6_4","crest_6_5","crest_6_6","crest_6_7","crest_6_8","crest_6_9","crest_7_0","crest_7_1","crest_7_2","crest_7_3","crest_7_4","crest_7_5","crest_7_6","crest_7_7","crest_7_8","crest_7_9","crest_8_0","crest_8_1","crest_8_2","crest_8_3","crest_8_4","crest_8_5","crest_8_6","crest_8_7","crest_8_8","crest_8_9","crest_9_0","crest_9_1","crest_9_2","crest_9_3","crest_9_4","crest_9_5","crest_9_6","crest_9_7","crest_9_8","crest_9_9","crest_10_0","crest_10_1","crest_10_2","crest_10_3","crest_10_4","crest_10_5","crest_10_6","crest_10_7","crest_10_8","crest_10_9","crest_11_0","crest_11_1","crest_11_2","crest_11_3","crest_11_4","crest_11_5","crest_11_6","crest_11_7","crest_11_8","crest_11_9","crest_12_0","crest_12_1","crest_12_2","crest_12_3","crest_12_4","crest_12_5","crest_12_6","crest_12_7","crest_12_8","crest_12_9","crest_13_0","crest_13_1","crest_13_2","crest_13_3","crest_13_4","crest_13_5","crest_13_6","crest_13_7","crest_13_8","crest_13_9","crest_14_0","crest_14_1","crest_14_2","crest_14_3","crest_14_4","crest_14_5","crest_14_6","crest_14_7","crest_14_8","crest_14_9","crest_15_0","crest_15_1","crest_15_2","crest_15_3","crest_15_4","crest_15_5","crest_15_6","crest_15_7","crest_15_8","crest_15_9","crest_16_0","crest_16_1","crest_16_2","crest_16_3","crest_16_4","crest_16_5","crest_16_6","crest_16_7","crest_16_8","crest_16_9","crest_17_0","crest_17_1","crest_17_2","crest_17_3","crest_17_4","crest_17_5","crest_17_6","crest_17_7","crest_17_8","crest_17_9","crest_18_0","crest_18_1","crest_18_2","crest_18_3","crest_18_4","crest_18_5","crest_18_6","crest_18_7","crest_18_8","crest_18_9"]);

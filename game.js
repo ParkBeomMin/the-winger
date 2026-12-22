@@ -1143,6 +1143,7 @@ function offerList(score, opts = {}) {
   let LO = score - 12, HI = score + 3;
   if (LO > TOPSTR - 6) { LO = TOPSTR - 6; HI = Infinity; }
   for (const lg of LEAGUES) for (const c of lg.clubs) {
+    if (lg.gulf) continue;   // 걸프 스타 리그는 아래에서 조건이 맞을 때만 따로 제안해요
     const str = clubStr(lg.id, c[0]);
     if (opts.exclude && c[0] === opts.exclude) continue;
     if (str <= HI && str >= LO) out.push({ league: lg.id, club: c[0], str, kit: [c[2], c[3]] });
@@ -1155,6 +1156,12 @@ function offerList(score, opts = {}) {
   if (!list.length && !opts.transfer) {
     const all = LEAGUES.filter((l) => l.tier === 1).flatMap((l) => l.clubs.map((c) => ({ league: l.id, club: c[0], str: clubStr(l.id, c[0]), kit: [c[2], c[3]] })));
     list.push(all.sort((a, b) => a.str - b.str)[0]);
+  }
+  // 걸프 스타 리그(v2.13.0): 29세 이상, OVR 75 이상일 때 이적 시장에서 한 팀이 큰 연봉으로 제안해요
+  const GULF = LEAGUES.find((l) => l.gulf);
+  if (GULF && opts.transfer && S.age >= 29 && OVR() >= 75 && !(S.pro && S.pro.league === GULF.id)) {
+    const c = pick(GULF.clubs.slice(0, 5));
+    if (c[0] !== opts.exclude) list.push({ league: GULF.id, club: c[0], str: clubStr(GULF.id, c[0]), kit: [c[2], c[3]], gulf: true });
   }
   return list;
 }
@@ -1273,6 +1280,7 @@ function offerScreen({ title, hint, offers, stay }) {
         ${S.contract && S.pro && S.phase === "pro" && S.contract.club === S.pro.club && S.contract.years > 0 && o.club !== S.pro.club ? `<span>✍️ ${esc(S.pro.club)} 이적 동의 확률 <em class="${releaseChance(o) >= .6 ? "up" : releaseChance(o) < .35 ? "dn" : ""}">${Math.round(releaseChance(o) * 100)}%</em></span>` : ""}
         <span class="coach">${coachLine(o.club)}${FORMS[formOf(o.club)].roles.includes(S.pos) ? "" : ` · ⚠️ ${ROLE_KO[S.pos]} 자리 없음`}</span>
         <span class="race">${ROLE_KO[S.pos]} 경쟁: ${others.slice(0, 3).map((x) => `${esc(x.n)}${x.id === "rv" ? "⚔️" : ""} ${Math.round(pOvr(x))}`).join(" · ")}</span>
+        ${LEAGUES[o.league].gulf ? `<span class="gulf">💰 ${T("연봉 2배 이상, 대신 발롱도르 점수는 불리", "2x+ salary, but a weaker Ballon d'Or score")}</span>` : ""}
         ${rv ? `<span class="rv">⚔️ 라이벌 ${esc(S.rival.name)}의 팀${S.rival.pos === S.pos ? " (같은 포지션 주전 경쟁!)" : " (한 팀에서 뛰어요)"}</span>` : ""}</div></button>`;
       } catch (e) { console.warn(e); return `<button class="offer" data-i="${i}"><div class="of-mid"><b>${esc(o.club)}</b><span>${LEAGUES[o.league] ? LEAGUES[o.league].flag + " " + LEAGUES[o.league].name : ""} · 전력 ${Math.round(o.str)}</span></div></button>`; }
     }).join("") || `<p class="hint">이번에는 제안이 없어요.</p>`;
@@ -1904,7 +1912,7 @@ async function offseason() {
   const rvMoved = oldRv !== S.rival.club;
   if (rvMoved) news(`🔁 라이벌 ${S.rival.name}, ${oldRv} → ${S.rival.club}`);
   const score = OVR() + (myAvg - 6.7) * 3 + Math.min(S.fame / 150, 4) + DIFF[S.diff || "normal"].offer;
-  const offers = offerList(score + (S.flags.wantMove ? 1.5 : 0), { exclude: P.club, agent: G("agent") > 0, transfer: true }).filter((o) => o.str >= clubStr(P.league, P.club) - 2 || P.lastBench);
+  const offers = offerList(score + (S.flags.wantMove ? 1.5 : 0), { exclude: P.club, agent: G("agent") > 0, transfer: true }).filter((o) => o.gulf || o.str >= clubStr(P.league, P.club) - 2 || P.lastBench);
   if (S.rival.club !== P.club && !offers.find((o) => o.club === S.rival.club) && Math.abs(clubStr(S.rival.league, S.rival.club) - score) < 7 && Math.random() < .6) {
     const c = clubData(S.rival.league, S.rival.club); offers.push({ league: S.rival.league, club: c[0], str: clubStr(S.rival.league, c[0]), kit: [c[2], c[3]] });
   }

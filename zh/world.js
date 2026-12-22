@@ -65,7 +65,8 @@ const D_W = { df: 3, mf: 1.4, wg: .35, fw: .2, gk: 0 };
 const KR_GIVEN2 = ["Jaehyun", "Seungwoo", "Minjae", "Kangin", "Heechan", "Junho", "Hyunwoo", "Woojin", "Jihoon", "Seongmin", "Donghyun", "Taeyang", "Hangyeol", "Daon", "Sion", "Doyun",
   "Jungwoo", "Yunho", "Sanghoon", "Gyumin", "Beomjun", "Chanyoung", "Sejin", "Hyungjun"];
 const NAT_KIT = { kr: ["#d6202a", "#1c3f94"], jp: ["#1c3f94", "#fff"], br: ["#f6d23a", "#1f8a4c"], ar: ["#8fc4ff", "#fff"], es: ["#c8102e", "#f6d23a"],
-  pt: ["#8a1c2b", "#1f8a4c"], en: ["#f2f2f2", "#1c3f94"], fr: ["#1c3f94", "#fff"], de: ["#f2f2f2", "#111"], nl: ["#ff8c3a", "#111"], it: ["#2c6fd6", "#fff"] };
+  pt: ["#8a1c2b", "#1f8a4c"], en: ["#f2f2f2", "#1c3f94"], fr: ["#1c3f94", "#fff"], de: ["#f2f2f2", "#111"], nl: ["#ff8c3a", "#111"], it: ["#2c6fd6", "#fff"],
+  us: ["#f2f2f2", "#1c3f94"], mx: ["#1f6b3a", "#fff"], sa: ["#1f8a4c", "#fff"] };
 
 let W = null;   // S.world
 
@@ -219,8 +220,9 @@ function promoPreview() {
     lg: lg.id, lo: lg.down, down: sortedTable(lg.id).map((x) => x[0]).slice(-2), up: sortedTable(lg.down).map((x) => x[0]).slice(0, 2) }));
 }
 /* 옛 세이브(2부 없던 때): 2부 팀과 선수를 만들고, 이번 시즌 지나간 라운드도 채워요 */
+/* 读取旧存档时，补上存档中没有的联赛(乙级，v2.13.0 德、意、法、海湾)的球队和积分榜 */
 function ensureDiv2() {
-  const miss = LEAGUES.filter((l) => l.div === 2 && l.clubs.some((c) => !W.c[c[0]]));
+  const miss = LEAGUES.filter((l) => l.clubs.some((c) => !W.c[c[0]]));
   if (!miss.length) return false;
   const used = new Set(Object.values(W.p).map((p) => p.n));
   for (const lg of miss) for (const c of lg.clubs) {
@@ -712,7 +714,9 @@ function initCups(prevTables) {
   S.cups = {};
   for (const [key, cup] of Object.entries(CUPS)) {
     const teams = [];
-    cup.leagues.forEach((lgId, i) => {
+    const season = S.pro && S.pro.season || 1;
+    cup.leagues.forEach((x, i) => {
+      const lgId = cupLg(x, season);
       const order = prevTables && prevTables[lgId] ? prevTables[lgId] : [...LEAGUES[lgId].clubs].sort((a, b) => b[1] - a[1]).map((c) => c[0]);
       teams.push(...order.slice(0, cup.spots[i]));
     });
@@ -938,8 +942,8 @@ function wcField() {
   const field = [...asia, ...rest];
   return { sq, field };
 }
-const NAT_FORM = { kr: "4-2-3-1", jp: "4-2-3-1", br: "4-3-3", ar: "4-4-2", es: "4-3-3", pt: "4-3-3", en: "4-2-3-1", fr: "4-3-3", de: "4-2-3-1", nl: "4-3-3", it: "3-5-2" };
-const NAT_STYLE = { kr: "prs", jp: "pos", br: "bal", ar: "cnt", es: "pos", pt: "bal", en: "prs", fr: "cnt", de: "prs", nl: "pos", it: "def" };
+const NAT_FORM = { kr: "4-2-3-1", jp: "4-2-3-1", br: "4-3-3", ar: "4-4-2", es: "4-3-3", pt: "4-3-3", en: "4-2-3-1", fr: "4-3-3", de: "4-2-3-1", nl: "4-3-3", it: "3-5-2", us: "4-4-2", mx: "4-3-3", sa: "4-2-3-1" };
+const NAT_STYLE = { kr: "prs", jp: "pos", br: "bal", ar: "cnt", es: "pos", pt: "bal", en: "prs", fr: "cnt", de: "prs", nl: "pos", it: "def", us: "prs", mx: "pos", sa: "cnt" };
 function natTeam(sq, nat) {
   const ps = [...sq[nat].xi, ...sq[nat].bench], xi = bestXI(ps, true, NAT_FORM[nat] || "4-3-3");
   const bench = benchOf(ps, xi);
