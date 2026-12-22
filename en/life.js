@@ -336,25 +336,25 @@ function contractLine() {
 /* ---------- 🇰🇷 A매치: 실제 국가대표 명단(세계 선수 풀에서 뽑은 베스트)으로 소집 · 실제 경기 ---------- */
 function callUp() {
   if (!W || S.injured > 0) return;
-  const sq = nationSquads(11), kr = sq.kr;
+  const nat = myNat(), fl = NATIONS[nat].flag, sq = nationSquads(11), kr = sq[nat];
   if (!kr) return;
   const inXI = kr.xi.some((p) => p.id === "me"), inBench = kr.bench.some((p) => p.id === "me");
-  const opps = Object.keys(sq).filter((n) => n !== "kr");
-  news(`🇰🇷 International squad announced · Captain ${[...kr.xi].sort((a, b) => pOvr(b) - pOvr(a))[0].n}${inXI || inBench ? ` · ${S.name} called up` : ""}`);
+  const opps = Object.keys(sq).filter((n) => n !== nat);
+  news(`${fl} International squad announced · Captain ${[...kr.xi].sort((a, b) => pOvr(b) - pOvr(a))[0].n}${inXI || inBench ? ` · ${S.name} called up` : ""}`);
   if (inXI || inBench) pushSig("national", { xi: inXI, opp: pick(opps) });
 }
 function aMatch(S, d) {
-  const sq = nationSquads(11);
-  if (!d || !sq.kr || !sq[d.opp]) return "The international match was canceled";
-  const A = natTeam(sq, "kr"), B = natTeam(sq, d.opp), m = typeof ENG5 !== "undefined" && ENG5.on ? runSim(A, B, { moments: true, auto: autoMoment }) : genMatch(A, B);
+  const nat = myNat(), fl = NATIONS[nat].flag, sq = nationSquads(11);
+  if (!d || !sq[nat] || !sq[d.opp]) return "The international match was canceled";
+  const A = natTeam(sq, nat), B = natTeam(sq, d.opp), m = typeof ENG5 !== "undefined" && ENG5.on ? runSim(A, B, { moments: true, auto: autoMoment }) : genMatch(A, B);
   if (!m.sim) resolveAuto(m);
   const res = finishMatch(m), x = [...res.all.values()].find((v) => v.p.id === "me");
-  const out = [`🇰🇷 South Korea ${res.hg}:${res.ag} ${NATIONS[d.opp].flag} ${NATIONS[d.opp].name}`];
+  const out = [`${natTag(nat)} ${res.hg}:${res.ag} ${NATIONS[d.opp].flag} ${NATIONS[d.opp].name}`];
   if (x) {
     S.career.caps = (S.career.caps || 0) + 1; S.career.ig = (S.career.ig || 0) + x.g;
     out.push(`${x.mins} mins played · Rating ${res.ratings.get(x.p)}${x.g ? ` · ⚽${x.g}` : ""}${x.a ? ` · 🅰️${x.a}` : ""} · ${S.career.caps} caps`);
     out.push(addFame(S, 8 + x.g * 6 + (res.mom === x.p ? 6 : 0)));
-    if (x.g) news(`🇰🇷 ${S.name} scores vs ${NATIONS[d.opp].name} in an international match!`);
+    if (x.g) news(`${fl} ${S.name} scores vs ${NATIONS[d.opp].name} in an international match!`);
   } else out.push("Watched from the bench · " + addFame(S, 3));
   out.push(addCond(S, -12));
   return out.join(" · ");

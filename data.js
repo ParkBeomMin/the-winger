@@ -164,6 +164,10 @@ const NATIONS = {
   us: { name: "미국", flag: "🇺🇸" }, mx: { name: "멕시코", flag: "🇲🇽" }, sa: { name: "사우디아라비아", flag: "🇸🇦" },
   ma: { name: "모로코", flag: "🇲🇦" }, ng: { name: "나이지리아", flag: "🇳🇬" },
 };
+/* 내 선수 국적 (v2.13.0). 값이 없는 옛 저장은 한국이에요 */
+const isNat = (n) => typeof n === "string" && Object.prototype.hasOwnProperty.call(NATIONS, n);
+const myNat = () => S && isNat(S.nat) ? S.nat : "kr";
+const natTag = (n) => `${NATIONS[n].flag} ${NATIONS[n].name}`;
 NATIONS.en.flag = "🇬🇧";
 const NAME_POOL = {
   jp: [["하루토", "소타", "유토", "렌", "다이키", "가이토", "히로", "료", "신지", "겐토", "아오이", "타쿠미", "유마", "고타"], ["사토", "스즈키", "다카하시", "다나카", "와타나베", "이토", "야마모토", "나카무라", "고바야시", "가토", "요시다", "모리", "이시카와", "마에다"]],

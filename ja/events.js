@@ -13,7 +13,7 @@ const addForm = (S, v) => { S.form = clamp(S.form + v, -3, 3); return `調子 ${
 const addMoney = (S, v) => { S.money = Math.max(0, S.money + v); return `💰 ${v > 0 ? "+" : ""}${v}万`; };
 const isPro = (S) => S.phase === "pro";
 /* 상황 도우미: 해외에서 뛰는 중인지 · 지금 팀에서 끝낸 시즌 수 */
-const abroadNow = (S) => isPro(S) && LEAGUES[S.pro.league] && ORIGINS[S.origin] && LEAGUES[S.pro.league].nat !== ORIGINS[S.origin].nat;
+const abroadNow = (S) => isPro(S) && LEAGUES[S.pro.league] && ORIGINS[S.origin] && LEAGUES[S.pro.league].nat !== (S.nat || ORIGINS[S.origin].nat);
 const clubSeasons = (S) => { let n = 0; const ss = (S.career && S.career.seasons) || []; for (let i = ss.length - 1; i >= 0 && ss[i].club === S.pro.club; i--) n++; return n; };
 
 const abroadCost = (S) => Math.round(Math.max(200, (S.contract && S.phase === "pro" ? S.contract.sal : 30) * 10));
@@ -198,7 +198,7 @@ const EVENTS = [
     text: (S) => (S.flags.hsClub = S.pro.club, T(`${LEAGUES[S.pro.league].flag} 異国での生活も数週間。毎晩ふるさとの料理が恋しくなって、一人で食べる夕食が長く感じます。`, `A few weeks into life in ${LEAGUES[S.pro.league].flag}. You miss food from home, and dinners alone feel long.`)),
     choices: [
       { label: T("✈️ 家族を呼ぶ", "✈️ Fly the family over"), hint: T("💰 · コンディション↑ 調子↑", "💰 · Cond↑ Form↑"), fx: (S) => [addMoney(S, -Math.max(80, Math.round((S.contract ? S.contract.sal : 50) * 2))), addCond(S, 14), addForm(S, 1)].join(" · ") },
-      { label: T("🍜 近所の韓国料理店の常連になる", "🍜 Find a local spot from home"), hint: T("コンディション↑", "Cond↑"), fx: (S) => addCond(S, 8) },
+      { label: T("🍜 近所の故郷料理店の常連になる", "🍜 Find a local spot from home"), hint: T("コンディション↑", "Cond↑"), fx: (S) => addCond(S, 8) },
       { label: T("📘 現地の言葉を勉強しはじめる", "📘 Start learning the language"), hint: T("監督の信頼↑", "Coach trust↑"), fx: (S) => tr(S, 6) },
     ] },
   { id: "language", emoji: "🗣️", title: T("通訳なしの戦術ミーティング", "Tactics meeting, no interpreter"), cd: 40,
@@ -436,7 +436,7 @@ const SIG_EVENTS = {
       { label: "🤝 残りたいと伝える", hint: "監督の信頼↑ · 契約更新に有利", fx: (S) => { S.flags.renewWill = true; return tr(S, 5); } },
       { label: "🌍 市場の反応を見る", hint: "シーズン末のオファー↑ · 信頼↓", fx: (S) => { S.flags.wantMove = true; return "代理人がほかのクラブに連絡しました · " + tr(S, -5); } },
     ] },
-  national: { emoji: "🇰🇷", title: "国際Aマッチ招集！", text: (S, d) => `韓国代表のメンバーに名前が入りました！（${d.xi ? "スタメン" : "ベンチ入り"}）相手は${NATIONS[d.opp].flag} ${NATIONS[d.opp].name}です。`,
+  national: { get emoji() { return NATIONS[myNat()].flag; }, title: "国際Aマッチ招集！", text: (S, d) => `${NATIONS[myNat()].name}代表のメンバーに名前が入りました！（${d.xi ? "スタメン" : "ベンチ入り"}）相手は${NATIONS[d.opp].flag} ${NATIONS[d.opp].name}です。`,
     choices: [
       { label: "🫡 応じる", hint: "国際Aマッチ出場 · 名声↑ · コンディション↓", fx: (S) => aMatch(S, S._d) },
       { label: "🩹 ケガのケアで辞退", hint: "コンディション↑ · 監督の信頼↑", fx: (S) => [addCond(S, 10), tr(S, 2)].join(" · ") },

@@ -13,7 +13,7 @@ const addForm = (S, v) => { S.form = clamp(S.form + v, -3, 3); return `手感 ${
 const addMoney = (S, v) => { S.money = Math.max(0, S.money + v); return `💰 ${v > 0 ? "+" : ""}${v}万`; };
 const isPro = (S) => S.phase === "pro";
 /* 상황 도우미: 해외에서 뛰는 중인지 · 지금 팀에서 끝낸 시즌 수 */
-const abroadNow = (S) => isPro(S) && LEAGUES[S.pro.league] && ORIGINS[S.origin] && LEAGUES[S.pro.league].nat !== ORIGINS[S.origin].nat;
+const abroadNow = (S) => isPro(S) && LEAGUES[S.pro.league] && ORIGINS[S.origin] && LEAGUES[S.pro.league].nat !== (S.nat || ORIGINS[S.origin].nat);
 const clubSeasons = (S) => { let n = 0; const ss = (S.career && S.career.seasons) || []; for (let i = ss.length - 1; i >= 0 && ss[i].club === S.pro.club; i--) n++; return n; };
 
 const abroadCost = (S) => Math.round(Math.max(200, (S.contract && S.phase === "pro" ? S.contract.sal : 30) * 10));
@@ -198,7 +198,7 @@ const EVENTS = [
     text: (S) => (S.flags.hsClub = S.pro.club, T(`在${LEAGUES[S.pro.league].flag}异乡生活已经几周了。每晚都想念家乡菜,一个人吃晚饭显得格外漫长。`, `A few weeks into life in ${LEAGUES[S.pro.league].flag}. You miss food from home, and dinners alone feel long.`)),
     choices: [
       { label: T("✈️ 邀请家人来", "✈️ Fly the family over"), hint: T("💰 · 状态↑ 手感↑", "💰 · Cond↑ Form↑"), fx: (S) => [addMoney(S, -Math.max(80, Math.round((S.contract ? S.contract.sal : 50) * 2))), addCond(S, 14), addForm(S, 1)].join(" · ") },
-      { label: T("🍜 成为当地韩餐馆的常客", "🍜 Find a local spot from home"), hint: T("状态↑", "Cond↑"), fx: (S) => addCond(S, 8) },
+      { label: T("🍜 成为当地家乡菜馆的常客", "🍜 Find a local spot from home"), hint: T("状态↑", "Cond↑"), fx: (S) => addCond(S, 8) },
       { label: T("📘 开始学当地语言", "📘 Start learning the language"), hint: T("教练信任↑", "Coach trust↑"), fx: (S) => tr(S, 6) },
     ] },
   { id: "language", emoji: "🗣️", title: T("没有翻译的战术会议", "Tactics meeting, no interpreter"), cd: 40,
@@ -436,7 +436,7 @@ const SIG_EVENTS = {
       { label: "🤝 表示想留下", hint: "教练信任↑ · 利于续约", fx: (S) => { S.flags.renewWill = true; return tr(S, 5); } },
       { label: "🌍 试探市场反应", hint: "赛季末报价↑ · 信任↓", fx: (S) => { S.flags.wantMove = true; return "经纪人联系了其他俱乐部 · " + tr(S, -5); } },
     ] },
-  national: { emoji: "🇰🇷", title: "国家队比赛征召!", text: (S, d) => `你入选了韩国国家队名单!(${d.xi ? "首发" : "替补名单"})对手是${NATIONS[d.opp].flag} ${NATIONS[d.opp].name}。`,
+  national: { get emoji() { return NATIONS[myNat()].flag; }, title: "国家队比赛征召!", text: (S, d) => `你入选了${NATIONS[myNat()].name}国家队名单!(${d.xi ? "首发" : "替补名单"})对手是${NATIONS[d.opp].flag} ${NATIONS[d.opp].name}。`,
     choices: [
       { label: "🫡 应召", hint: "出战国家队比赛 · 名气↑ · 状态↓", fx: (S) => aMatch(S, S._d) },
       { label: "🩹 因伤病管理而婉拒", hint: "状态↑ · 教练信任↑", fx: (S) => [addCond(S, 10), tr(S, 2)].join(" · ") },

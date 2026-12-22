@@ -4,7 +4,7 @@
 const $ = (id) => document.getElementById(id);
 const SAVE_KEY = "w2en-save-v1", HOF_KEY = "w2en-hof-v1", TIP_KEY = "w2en-tips";
 const SET = JSON.parse(localStorage.getItem("w2-set") || "{}");
-const saveSet = () => localStorage.setItem("w2-set", JSON.stringify(SET));
+const saveSet = () => { try { localStorage.setItem("w2-set", JSON.stringify(SET)); } catch {} };
 let S = null, busy = false;
 
 const YOUTH_OPP = [["Cheonghae Youth", "#2b7bd6", "#fff"], ["Bukhang Youth", "#222", "#ffd23f"], ["Donglim Academy", "#7a2b4a", "#fff"],
@@ -25,6 +25,10 @@ const starStr = (n) => "★".repeat(n) + "☆".repeat(5 - n);
 function randomName(origin) {
   return origin === "kr" ? pick(KR_GIVEN) + " " + pick(KR_SUR) : NAME_POOL[origin] ? pick(NAME_POOL[origin][0]) + " " + pick(NAME_POOL[origin][1]) : pick(EU_FIRST) + " " + pick(EU_LAST);
 }
+/* 내 선수 이름 추천: 고른 국적의 이름. 랭킹에 12자까지만 올라가서 그 안에서 골라요 */
+function myName(nat) { let b = randomName(nat); for (let i = 0; i < 60 && b.length > 12; i++) { const n = randomName(nat); if (n.length < b.length) b = n; } return b; }
+/* 국적을 바꿔요. 이름을 직접 정하지 않았으면 이름도 그 나라에 맞춰요 */
+function setNat(n) { C.nat = n; if (!C.nameSet) C.name = myName(n); }
 function rollStats(pos) {
   const st = {}, tal = {};
   for (const k of STAT_KEYS) { st[k] = randi(26, 36); tal[k] = rollTalent(); }
@@ -49,7 +53,19 @@ function clubData(lg, name) { return LEAGUES[lg].clubs.find((c) => c[0] === name
 /* 저장은 같은 순간에 여러 번 불려도 한 번만 써요(1MB 가까운 세이브라 폰에서 무거워요). 화면을 떠날 때는 바로 써요 */
 let saveTimer = 0;
 function save() { if (!S) return; S._ts = Date.now(); if (!saveTimer) saveTimer = setTimeout(flushSave, 0); }
-function flushSave() { clearTimeout(saveTimer); saveTimer = 0; if (!S) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch {} if (typeof cloudAuto === "function") cloudAuto(); }
+function flushSave() { clearTimeout(saveTimer); saveTimer = 0; if (!S) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); saveOk(); } catch (e) { saveFail(e); } if (typeof cloudAuto === "function") cloudAuto(); }
+/* 저장이 안 되면 조용히 넘기지 않고 알려요. 계속 실패해도 10분에 한 번만, 다시 저장되면 바로 사라져요 (v2.13.0) */
+let saveWarnAt = 0;
+function saveOk() { const b = saveWarnAt && document.getElementById("save-warn"); if (b) b.hidden = true; }
+function saveFail(e) {
+  const now = Date.now(); if (saveWarnAt && now - saveWarnAt < 6e5) return; saveWarnAt = now;
+  const full = e && (e.name === "QuotaExceededError" || e.name === "NS_ERROR_DOM_QUOTA_REACHED" || e.code === 22);
+  let b = document.getElementById("save-warn");
+  if (!b) { b = document.createElement("div"); b.id = "save-warn"; b.setAttribute("role", "alert"); document.body.appendChild(b); }
+  b.innerHTML = `<b>⚠️ ${T("저장하지 못했어요", "Could not save")}</b><p>${full ? T("브라우저 저장 공간이 꽉 찼어요. 창을 닫으면 마지막 저장 뒤의 진행은 사라져요. 다른 언어판에서 안 쓰는 커리어를 새로 시작하면 공간이 생겨요.", "Your browser storage is full. If you close the page, progress since the last save is lost. Starting over an unused career in another language version frees up space.") : T("브라우저가 저장을 막았어요. 창을 닫으면 마지막 저장 뒤의 진행은 사라져요. 시크릿 창이라면 일반 창에서 해 주세요.", "Your browser blocked saving. If you close the page, progress since the last save is lost. If this is a private window, use a normal one.")}</p><button class="btn btn-primary sm" type="button">${T("알겠어요", "Got it")}</button>`;
+  b.querySelector("button").onclick = () => { b.hidden = true; };
+  b.hidden = false;
+}
 addEventListener("pagehide", () => { if (saveTimer) flushSave(); });
 document.addEventListener("visibilitychange", () => { if (document.hidden && saveTimer) flushSave(); });
 function load() { try { return JSON.parse(localStorage.getItem(SAVE_KEY)); } catch { return null; } }
@@ -102,7 +118,7 @@ function toast(msg, ms = 2600) {
 function tip(id, text) {
   const seen = JSON.parse(localStorage.getItem(TIP_KEY) || "{}");
   if (seen[id]) return Promise.resolve();
-  seen[id] = 1; localStorage.setItem(TIP_KEY, JSON.stringify(seen));
+  seen[id] = 1; try { localStorage.setItem(TIP_KEY, JSON.stringify(seen)); } catch {}
   // 줄(<br/>)과 문장 끝마다 한 칸씩 나눠 카드 목록으로 보여줘요 (가운데 정렬 긴 문단은 폰에서 읽기 힘듦)
   const items = text.split(/<br\s*\/?>/).map(s => s.trim()).filter(Boolean)
     .flatMap(s => s.split(/(?<=[.!?。])\s+(?=\S)/)).map(s => s.trim()).filter(Boolean);
@@ -156,7 +172,15 @@ function drawTitleArt() {
  * 부모가 가장 잘했던 능력치 재능 별 +1, 명성(부모 점수의 5%, 최대 150), 지원금(부모 재산의 10%, 최대 2000만)을 받아요 */
 const HEIR_KEY = SAVE_KEY.replace("save-v1", "heir-v1");
 const heirRd = () => { try { return JSON.parse(localStorage.getItem(HEIR_KEY)); } catch { return null; } };
-function heirName(pn) {
+function heirName(pn, nat = "kr") {
+  if (nat !== "kr" && NAME_POOL[nat]) {   // 다른 나라: 그 나라 이름 + 부모의 성
+    const t = String(pn || "").trim().split(/\s+/), jp = nat === "jp" && window.W2_LANG === "ja";
+    if (t.length > 1) {   // 12자 안에 드는 이름부터 고르고, 성이 길어 없으면 가장 짧은 이름으로
+      const all = NAME_POOL[nat][0].map((g) => jp ? t[0] + " " + g : g + " " + t.slice(1).join(" ")), ok = all.filter((n) => n.length <= 12);
+      return ok.length ? pick(ok) : all.sort((a, b) => a.length - b.length)[0].slice(0, 12).trim();
+    }
+    return myName(nat);
+  }
   const toks = String(pn || "").trim().split(/\s+/);
   if (toks.length === 1 && KR_SUR.includes(pn.slice(0, 1))) return pn.slice(0, 1) + pick(KR_GIVEN);
   if (toks.length > 1 && KR_SUR.includes(toks[toks.length - 1])) return pick(KR_GIVEN) + " " + toks[toks.length - 1];
@@ -174,16 +198,16 @@ function heirBanner(h) {
 function startHeir() {
   const h = heirRd(); if (!h) return startCreate();
   startCreate();
-  C.heir = h; C.name = heirName(h.name); C.pos = h.pos || "wg"; C.roll = rollStats(C.pos);
+  C.heir = h; C.nat = isNat(h.nat) ? h.nat : "kr"; C.natSet = C.nameSet = true; C.name = heirName(h.name, C.nat); C.pos = h.pos || "wg"; C.roll = rollStats(C.pos);
   C.look = { ...C.look, skin: h.look ? h.look.skin : C.look.skin, number: h.look ? h.look.number : 11 };
   if (typeof track === "function") track("heir_start", { gen: (h.gen || 1) + 1 });
   renderCreate();
 }
 
 /* ---------- 선수 만들기 ---------- */
-const C = { step: 1, diff: "normal", name: "", pos: "wg", foot: "R", look: { skin: 1, hair: 0, hairColor: 0, number: 11 }, origin: null, roll: null };
+const C = { step: 1, diff: "normal", name: "", pos: "wg", foot: "R", look: { skin: 1, hair: 0, hairColor: 0, number: 11 }, origin: null, roll: null, nat: "kr", natSet: false, nameSet: false };
 function startCreate() {
-  C.heir = null; C.step = 1; C.name = randomName("kr"); C.pos = "wg"; C.foot = "R";
+  C.heir = null; C.step = 1; C.natSet = C.nameSet = false; setNat("kr"); C.pos = "wg"; C.foot = "R";
   C.look = { skin: randi(0, 3), hair: randi(0, 4), hairColor: randi(0, 2), number: 11, face: pick(FACE_IDS.slice(0, 6)) };
   C.origin = null; C.roll = rollStats(C.pos);
   renderCreate(); show("scr-create");
@@ -195,7 +219,7 @@ function renderCreate() {
     el.innerHTML = `
       <h2>✏️ Player Registration</h2>
       ${C.heir ? heirBanner(C.heir) : ""}
-      <div class="name-row"><input id="in-name" maxlength="8" value="${esc(C.name)}" placeholder="Name"/><button class="btn btn-ghost sm" id="b-rname">🎲</button></div>
+      <div class="name-row"><input id="in-name" maxlength="12" value="${esc(C.name)}" placeholder="Name"/><button class="btn btn-ghost sm" id="b-rname">🎲</button></div>
       <p class="label">Position</p>
       <div class="pos-grid">${Object.entries(POS).map(([k, p]) => `<button class="card ${C.pos === k ? "on" : ""}" data-pos="${k}"><b>${p.emoji} ${p.name}</b><small>${p.desc}</small></button>`).join("")}</div>
       <p class="label">Strong foot</p>
@@ -207,8 +231,8 @@ function renderCreate() {
       <div class="roll">${STATS.map((s) => `<div><span>${s.emoji} ${s.name}</span><b>${C.roll.stats[s.key]}</b><i class="${C.roll.talent[s.key] === 5 ? "t5" : ""}">${starStr(C.roll.talent[s.key])}</i></div>`).join("")}</div>
       <button class="btn btn-ghost" id="b-reroll">🎲 Reroll Talent</button>
       <button class="btn btn-primary" id="b-next">Next: Customize Look →</button>`;
-    $("in-name").oninput = (e) => (C.name = e.target.value.trim());
-    $("b-rname").onclick = () => { C.name = randomName("kr"); renderCreate(); };
+    $("in-name").oninput = (e) => { C.name = e.target.value.trim(); C.nameSet = true; };
+    $("b-rname").onclick = () => { C.name = myName(C.nat); C.nameSet = true; renderCreate(); };
     el.querySelectorAll("[data-pos]").forEach((b) => b.onclick = () => { C.pos = b.dataset.pos; C.roll = rollStats(C.pos); renderCreate(); });
     el.querySelectorAll("[data-foot]").forEach((b) => b.onclick = () => { C.foot = b.dataset.foot; renderCreate(); });
     el.querySelectorAll("[data-diff]").forEach((b) => b.onclick = () => { C.diff = b.dataset.diff; renderCreate(); });
@@ -238,13 +262,21 @@ function renderCreate() {
         const best = Object.entries(o.mul).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([s]) => STAT_NAME[s]).join("·");
         return `<button class="card org ${C.origin === k ? "on" : ""}" data-org="${k}"><span class="flag">${o.flag}</span><b>${o.name}</b><em>${o.tag}</em><small>${o.desc}</small><i>Grows fast: ${best}</i></button>`;
       }).join("")}</div>
+      <p class="label">${T("국적", "Nationality")} <small>(${T("A매치와 월드컵에 이 나라로 나가요", "You play internationals and World Cups for this country")})</small></p>
+      <div class="nat-grid">${Object.entries(NATIONS).map(([k, n]) => `<button class="nat ${C.nat === k && (C.origin || C.natSet) ? "on" : ""}" data-nat="${k}"><span>${n.flag}</span>${n.name}</button>`).join("")}</div>
+      <p class="label">${T("이름", "Name")}</p>
+      <div class="name-row"><input id="in-name" maxlength="12" value="${esc(C.name)}" placeholder="Name"/><button class="btn btn-ghost sm" id="b-rname">🎲</button></div>
       <button class="btn btn-primary" id="b-next" ${C.origin ? "" : "disabled"}>Join ⚽</button>
       <button class="btn btn-ghost" id="b-back">← Back</button>`;
-    el.querySelectorAll("[data-org]").forEach((b) => b.onclick = () => { C.origin = b.dataset.org; renderCreate(); });
+    el.querySelectorAll("[data-org]").forEach((b) => b.onclick = () => { C.origin = b.dataset.org; if (!C.natSet) setNat(ORIGINS[C.origin].nat); renderCreate(); });
+    el.querySelectorAll("[data-nat]").forEach((b) => b.onclick = () => { C.natSet = true; setNat(b.dataset.nat); Sfx.tap(); renderCreate(); });
+    $("in-name").oninput = (e) => { C.name = e.target.value.trim(); C.nameSet = true; };
+    $("b-rname").onclick = () => { C.name = myName(C.nat); C.nameSet = true; renderCreate(); };
     // 유스를 안 고르고 누르면 이유를 알려주고 카드를 강조해요 (예전엔 흐린 버튼이라 아무 반응이 없었어요)
     const bn = $("b-next");
     if (!C.origin) { bn.disabled = false; bn.classList.add("soft"); }
     bn.onclick = () => {
+      if (!C.name) { toast("Please enter a name"); return; }
       if (C.origin) return newGame();
       const grid = el.querySelector(".org-grid");
       let hint = el.querySelector(".need-org");
@@ -273,16 +305,16 @@ function makeRival() {
 
 /* ⚡ 빠른 시작: 윙어 · 보통 난이도 · 유스는 무작위, 이름·얼굴 자동 */
 function quickStart() {
-  C.step = 3; C.diff = "normal"; C.pos = "wg"; C.foot = Math.random() < .3 ? "L" : "R"; C.name = randomName("kr");
+  C.step = 3; C.diff = "normal"; C.pos = "wg"; C.foot = Math.random() < .3 ? "L" : "R";
   C.look = { skin: randi(0, 3), hair: randi(0, 4), hairColor: randi(0, 2), number: 11, face: pick(FACE_IDS.slice(0, 6)) };
-  C.origin = pick(Object.keys(ORIGINS)); C.roll = rollStats(C.pos); C.quick = true;
+  C.origin = pick(Object.keys(ORIGINS)); C.natSet = C.nameSet = false; setNat(ORIGINS[C.origin].nat); C.roll = rollStats(C.pos); C.quick = true;
   if (typeof track === "function") track("quick_start", { origin: C.origin });
   newGame();
 }
 function newGame() {
   applyMem(null);
   S = {
-    v: 4, diff: C.diff, name: C.name, pos: C.pos, foot: C.foot, look: { ...C.look }, origin: C.origin,
+    v: 4, diff: C.diff, name: C.name, pos: C.pos, foot: C.foot, look: { ...C.look }, origin: C.origin, nat: C.nat,
     stats: { ...C.roll.stats }, talent: { ...C.roll.talent },
     cond: 85, form: 0, fame: 0, money: 0, age: 16, phase: "youth", year: 1, month: 1, turn: 0,
     buff: 1, injured: 0, gear: Object.fromEntries(SHOP2.map((x) => [x.id, 0])), shopOpen: false, trust: 50,
@@ -305,7 +337,7 @@ function newGame() {
   W = null;
   addLog(`⚽ Joined ${ORIGINS[S.origin].name}! ${S.name}'s football journey begins.`);
   if (S.parent) addLog(T(`👨‍👦 ${esc(S.parent.name)} 가문의 ${S.gen}세대 선수예요. 부모의 재능을 물려받았어요`, `👨‍👦 Generation ${S.gen} of the ${esc(S.parent.name)} family. You inherited your parent’s talent`));
-  if (typeof track === "function") track("game_start", { pos: S.pos, origin: S.origin, diff: S.diff });
+  if (typeof track === "function") track("game_start", { pos: S.pos, origin: S.origin, nat: S.nat, diff: S.diff });
   const lg0 = typeof applyLegacy === "function" ? applyLegacy() : null;   // 🎁 주간 랭킹 보상
   save();
   if (lg0) toast(`🎁 ${lg0.nm} ${T("보상 적용", "reward applied")}: ${lg0.txt}`, 5000);
@@ -1801,18 +1833,18 @@ async function worldCup() {
   let run = S.wcRun && S.wcRun.season === year && S.wcRun.groups.flat().every((n) => sq[n]) ? S.wcRun : null;
   const resumed = !!run;
   if (!run) S.cond = Math.max(S.cond, 85);
-  const kr = sq.kr;
+  const MN = myNat(), MF = NATIONS[MN].flag, MT = natTag(MN), kr = sq[MN];   // 내 국적: 출전, 강조, 결과가 모두 이 나라를 따라요
   const meIn = run ? run.meIn : !!(kr && [...kr.xi, ...kr.bench].some((p) => p.id === "me"));
   if (!resumed && kr && !meIn && OVR() >= 66) pushSig("wcdropped");
   if (!run) { run = S.wcRun = { season: year, meIn, groups: wcDraw(sq, field), g: [], sc: {}, sn: {} }; save(); }
   const groups = run.groups, ABC = "ABCD";
   if (!run.g.length) await modal({ emoji: "🌍", title: `Season ${year} World Cup kicks off`, wide: true, html: `<p>16 nations in 4 groups battle for the trophy. The top 2 of each group reach the quarter-finals.</p>
     ${groups.map((g, i) => `<div class="aw-row"><b>Group ${ABC[i]}</b> ${g.map((n) => `${NATIONS[n].flag} ${NATIONS[n].name} <small>(${Math.round(sq[n].str)})</small>`).join(" · ")}</div>`).join("")}
-    <p class="small">${meIn ? `🇰🇷 <b>${esc(S.name)}</b> called up for South Korea! You're playing.` : kr ? `🇰🇷 You didn't make the South Korea squad. Just watch the results.` : "South Korea didn't qualify."}</p>`,
+    <p class="small">${meIn ? `${MF} <b>${esc(S.name)}</b> called up for ${NATIONS[MN].name}! You're playing.` : kr ? `${MF} You didn't make the ${NATIONS[MN].name} squad. Just watch the results.` : `${NATIONS[MN].name} didn't qualify.`}</p>`,
     buttons: [{ label: "Kick-off", value: 1, cls: "btn-primary" }] });
   const tableOf = (g) => Object.fromEntries(g.map((n) => [n, { pts: 0, gd: 0, gf: 0, ga: 0, w: 0, d: 0, l: 0, p: 0 }]));
   const grpSort = (t) => Object.entries(t).sort((x, y) => y[1].pts - x[1].pts || y[1].gd - x[1].gd || y[1].gf - x[1].gf);
-  const wcTable = (gi, done) => `<div class="wc-tb"><b>${ABC[gi]}${T("조", " Group")}</b><table class="tbl"><tr><th>#</th><th></th><th>${T("경기", "P")}</th><th>${T("승", "W")}</th><th>${T("무", "D")}</th><th>${T("패", "L")}</th><th>${T("득실", "GD")}</th><th>${T("승점", "Pts")}</th></tr>${grpSort(TB[gi]).map(([n, x], i) => `<tr class="${n === "kr" ? "me" : ""} ${done && i < 2 ? "z-pro" : ""}"><td>${i + 1}</td><td>${NATIONS[n].flag} ${NATIONS[n].name}</td><td>${x.p}</td><td>${x.w}</td><td>${x.d}</td><td>${x.l}</td><td>${x.gd > 0 ? "+" : ""}${x.gd}</td><td><b>${x.pts}</b></td></tr>`).join("")}</table></div>`;
+  const wcTable = (gi, done) => `<div class="wc-tb"><b>${ABC[gi]}${T("조", " Group")}</b><table class="tbl"><tr><th>#</th><th></th><th>${T("경기", "P")}</th><th>${T("승", "W")}</th><th>${T("무", "D")}</th><th>${T("패", "L")}</th><th>${T("득실", "GD")}</th><th>${T("승점", "Pts")}</th></tr>${grpSort(TB[gi]).map(([n, x], i) => `<tr class="${n === MN ? "me" : ""} ${done && i < 2 ? "z-pro" : ""}"><td>${i + 1}</td><td>${NATIONS[n].flag} ${NATIONS[n].name}</td><td>${x.p}</td><td>${x.w}</td><td>${x.d}</td><td>${x.l}</td><td>${x.gd > 0 ? "+" : ""}${x.gd}</td><td><b>${x.pts}</b></td></tr>`).join("")}</table></div>`;
   const recG = (gi, m) => { const t = TB[gi], A = t[m.a], B = t[m.b]; A.p++; B.p++; A.gf += m.hg; B.gf += m.ag; A.ga += m.ag; B.ga += m.hg; A.gd += m.hg - m.ag; B.gd += m.ag - m.hg; if (m.hg > m.ag) { A.pts += 3; A.w++; B.l++; } else if (m.hg < m.ag) { B.pts += 3; B.w++; A.l++; } else { A.pts++; B.pts++; A.d++; B.d++; } };
   const TB = groups.map(tableOf);
   const scorer = run.sc;
@@ -1821,9 +1853,9 @@ async function worldCup() {
   const play = async (...a) => { const k = at++; return k < run.g.length ? run.g[k] : playOne(...a); };
   const playOne = async (a, b, stage, mustWin, gi) => {
     const A = natTeam(sq, a), B = natTeam(sq, b);
-    const mine = (a === "kr" || b === "kr") && meIn;
+    const mine = (a === MN || b === MN) && meIn;
     let res, r = null, mm = null;
-    const krIsA = a === "kr";
+    const krIsA = a === MN;
     if (mine) {
       ({ res, r, m: mm } = await matchFlow({ title: `🌍 World Cup ${stage}`, sub: `${NATIONS[a].flag} ${NATIONS[a].name} vs ${NATIONS[b].flag} ${NATIONS[b].name}`, mine: krIsA ? A : B, opp: krIsA ? B : A, mySide: krIsA ? "home" : "away" }));
     } else { res = playAI(A, B); mm = res.m; }
@@ -1831,7 +1863,7 @@ async function worldCup() {
     if (!win && mustWin) {
       const hOn = onAt90(mm.H), aOn = onAt90(mm.A);
       let so;
-      if (mine) { const s = await shootoutUI(krIsA ? hOn : aOn, krIsA ? aOn : hOn, NATIONS.kr.name, NATIONS[krIsA ? b : a].name); so = krIsA ? s : { aWin: !s.aWin, a: s.b, b: s.a }; }
+      if (mine) { const s = await shootoutUI(krIsA ? hOn : aOn, krIsA ? aOn : hOn, NATIONS[MN].name, NATIONS[krIsA ? b : a].name); so = krIsA ? s : { aWin: !s.aWin, a: s.b, b: s.a }; }
       else so = shootoutAuto(hOn, aOn);
       win = so.aWin ? a : b; pk = ` (Penalties ${so.a}:${so.b})`;
     }
@@ -1840,7 +1872,7 @@ async function worldCup() {
       S.career.caps = (S.career.caps || 0) + (r.played ? 1 : 0);
       S.career.wcG = (S.career.wcG || 0) + r.goals;
       const lines = applyMatch(r, { prestige: 3, big: 2 });
-      lines.push(win === "kr" ? "🇰🇷 South Korea wins!" : win ? "💧 Defeat" : "🤝 Draw");
+      lines.push(win === MN ? `${MT} wins!` : win ? "💧 Defeat" : "🤝 Draw");
       rec(res, out);
       if (gi != null) { const was = TB[gi]; TB[gi] = JSON.parse(JSON.stringify(was)); recG(gi, out); lines.push(wcTable(gi)); TB[gi] = was; }
       await showResult(r, lines, "Continue");
@@ -1857,8 +1889,8 @@ async function worldCup() {
     }
   }
   const adv = TB.map((t) => grpSort(t).slice(0, 2).map((x) => x[0]));
-  const krQ = adv.flat().includes("kr"), koRow = ([a, b], m) => `<div class="aw-row ${a === "kr" || b === "kr" ? "wc-me" : ""}">${NATIONS[a].flag} ${NATIONS[a].name} <b>${m ? `${m.hg} : ${m.ag}` : "vs"}</b> ${NATIONS[b].flag} ${NATIONS[b].name}${m && m.pk ? `<small>${m.pk}</small>` : ""}</div>`;
-  const krOut = groups.flat().includes("kr") ? (krQ ? T("🇰🇷 대한민국 8강 진출!", "🇰🇷 Korea reach the quarter-finals!") : T("🇰🇷 대한민국 조별리그 탈락", "🇰🇷 Korea out in the group stage")) : "";
+  const krQ = adv.flat().includes(MN), koRow = ([a, b], m) => `<div class="aw-row ${a === MN || b === MN ? "wc-me" : ""}">${NATIONS[a].flag} ${NATIONS[a].name} <b>${m ? `${m.hg} : ${m.ag}` : "vs"}</b> ${NATIONS[b].flag} ${NATIONS[b].name}${m && m.pk ? `<small>${m.pk}</small>` : ""}</div>`;
+  const krOut = groups.flat().includes(MN) ? (krQ ? T(`${MT} 8강 진출!`, `${MT} reach the quarter-finals!`) : T(`${MT} 조별리그 탈락`, `${MT} out in the group stage`)) : "";
   // 8강 대진: 같은 조 두 나라는 결승에서만 다시 만나요
   const QF = [[adv[0][0], adv[1][1]], [adv[2][0], adv[3][1]], [adv[1][0], adv[0][1]], [adv[3][0], adv[2][1]]];
   const koFrom = groups.length * 6;
@@ -1869,8 +1901,8 @@ async function worldCup() {
   const koLog = (nm, m) => log.push(`${nm} ${NATIONS[m.a].flag} ${m.hg}:${m.ag} ${NATIONS[m.b].flag}${m.pk}`);
   const qf = [];
   for (const [a, b] of QF) { const m = await play(a, b, "Quarter-final", true); qf.push(m); koLog("Quarter-final", m); }
-  const SF = [[qf[0].win, qf[1].win], [qf[2].win, qf[3].win]], krS = SF.flat().includes("kr");
-  if (run.g.length <= koFrom + 4) await modal({ emoji: "🌍", title: T(`${year}시즌 월드컵 8강 결과`, `Season ${year} World Cup quarter-final results`), wide: true, html: `${qf.map((m) => koRow([m.a, m.b], m)).join("")}<p class="label">${T("4강 대진", "Semi-final fixtures")}</p>${SF.map((x) => koRow(x)).join("")}${krQ ? `<p class="small">${krS ? T("🇰🇷 대한민국 4강 진출!", "🇰🇷 Korea reach the semi-finals!") : T("🇰🇷 대한민국 8강 탈락", "🇰🇷 Korea out in the quarter-finals")}</p>` : ""}`, buttons: [{ label: T("4강으로", "To the semis"), value: 1, cls: "btn-primary" }] });
+  const SF = [[qf[0].win, qf[1].win], [qf[2].win, qf[3].win]], krS = SF.flat().includes(MN);
+  if (run.g.length <= koFrom + 4) await modal({ emoji: "🌍", title: T(`${year}시즌 월드컵 8강 결과`, `Season ${year} World Cup quarter-final results`), wide: true, html: `${qf.map((m) => koRow([m.a, m.b], m)).join("")}<p class="label">${T("4강 대진", "Semi-final fixtures")}</p>${SF.map((x) => koRow(x)).join("")}${krQ ? `<p class="small">${krS ? T(`${MT} 4강 진출!`, `${MT} reach the semi-finals!`) : T(`${MT} 8강 탈락`, `${MT} out in the quarter-finals`)}</p>` : ""}`, buttons: [{ label: T("4강으로", "To the semis"), value: 1, cls: "btn-primary" }] });
   const sf1 = await play(...SF[0], "Semi-final", true), sf2 = await play(...SF[1], "Semi-final", true);
   koLog("Semi-final", sf1); koLog("Semi-final", sf2);
   const fin = await play(sf1.win, sf2.win, "Final", true);
@@ -1882,15 +1914,15 @@ async function worldCup() {
   const topId = Object.keys(scorer).sort((x, y) => scorer[y] - scorer[x])[0];
   const boot = topId ? { id: topId, n: run.sn[topId] } : null;
   news(`🌍 World Cup winner: ${NATIONS[champ].flag} ${NATIONS[champ].name}! Golden Boot ${boot ? boot.n + " " + scorer[topId] + " goals" : "-"}`);
-  const krRes = krQ ? (krS ? ([sf1, sf2].some((m) => (m.a === "kr" || m.b === "kr") && m.win === "kr") ? (champ === "kr" ? "🏆 Champions" : "🥈 Runner-up") : "Semi-final") : "Quarter-final") : groups.flat().includes("kr") ? "Group stage exit" : "Did not qualify";
+  const krRes = krQ ? (krS ? ([sf1, sf2].some((m) => (m.a === MN || m.b === MN) && m.win === MN) ? (champ === MN ? "🏆 Champions" : "🥈 Runner-up") : "Semi-final") : "Quarter-final") : groups.flat().includes(MN) ? "Group stage exit" : "Did not qualify";
   if (meIn) {
     S.career.wc = (S.career.wc || []).concat([`Season ${year} ${krRes}`]);
-    if (champ === "kr") { S.career.trophies.push(`Season ${year} World Cup`); S.career.awards.push(`Season ${year} 🌍 World Cup winner`); S.career.awardScore = (S.career.awardScore || 0) + 60; S.fame += 60; }
+    if (champ === MN) { S.career.trophies.push(`Season ${year} World Cup`); S.career.awards.push(`Season ${year} 🌍 World Cup winner`); S.career.awardScore = (S.career.awardScore || 0) + 60; S.fame += 60; }
     if (boot && boot.id === "me") { S.career.awards.push(`Season ${year} 🌍 World Cup Golden Boot`); S.career.awardScore = (S.career.awardScore || 0) + 20; }
-    addLog(`🌍 World Cup South Korea: ${krRes}`);
+    addLog(`🌍 World Cup ${NATIONS[MN].name}: ${krRes}`);
   }
   await modal({ emoji: "🌍", title: `World Cup winner: ${NATIONS[champ].flag} ${NATIONS[champ].name}`, wide: true, img: "assets/ceremony.webp",
-    html: `<p>🇰🇷 South Korea: <b>${krRes}</b>${boot ? ` · 👟 Golden Boot ${esc(boot.n)} ${scorer[topId]} goals` : ""}</p><div class="wc-log">${log.map((l) => `<div>${l}</div>`).join("")}</div>`,
+    html: `<p>${MT}: <b>${krRes}</b>${boot ? ` · 👟 Golden Boot ${esc(boot.n)} ${scorer[topId]} goals` : ""}</p><div class="wc-log">${log.map((l) => `<div>${l}</div>`).join("")}</div>`,
     buttons: [{ label: "To the transfer window", value: 1, cls: "btn-primary" }] });
 }
 
@@ -2065,11 +2097,11 @@ async function retire() {
   S.phase = "retired"; S.pending = null;
   const entry = { name: S.name, pos: S.pos, look: S.look, kit: S.pro.kit, grade, score: sc, peak: S.career.peakOvr, apps: S.career.apps, g: S.career.g, a: S.career.a,
     ballon: S.career.ballon, trophies: S.career.trophies.length, rival: S.rival.name, h2h: { ...S.h2h }, date: new Date().toISOString().slice(0, 10), diff: S.diff || "normal", ttl: S.title && typeof titleName === "function" ? titleName(S.title) : "", d: hofDetailData() };
-  const hof = JSON.parse(localStorage.getItem(HOF_KEY) || "[]"); hof.push(entry); hof.sort((a, b) => b.score - a.score); localStorage.setItem(HOF_KEY, JSON.stringify(hof.slice(0, 30)));
+  const hof = JSON.parse(localStorage.getItem(HOF_KEY) || "[]"); hof.push(entry); hof.sort((a, b) => b.score - a.score); try { localStorage.setItem(HOF_KEY, JSON.stringify(hof.slice(0, 30))); } catch (e) { saveFail(e); }
   if (typeof hofSubmit === "function") hofSubmit(entry).then((ok) => ok && toast("🌍 Inducted into the World Hall of Fame!", 3000));
   if (Sfx.fanfare) Sfx.fanfare();
   { const top = STAT_KEYS.slice().sort((a, b) => S.stats[b] - S.stats[a])[0];
-    try { localStorage.setItem(HEIR_KEY, JSON.stringify({ name: S.name, score: sc, grade, pos: S.pos, look: S.look, top, money: Math.round(S.money || 0), ballon: S.career.ballon, gen: S.gen || 1, date: entry.date })); } catch {} }
+    try { localStorage.setItem(HEIR_KEY, JSON.stringify({ name: S.name, nat: myNat(), score: sc, grade, pos: S.pos, look: S.look, top, money: Math.round(S.money || 0), ballon: S.career.ballon, gen: S.gen || 1, date: entry.date })); } catch {} }
   save();
   show("scr-end");
   if (!$("b-heir")) { const b = document.createElement("button"); b.id = "b-heir"; b.className = "btn btn-primary"; $("b-again").parentNode.insertBefore(b, $("b-again")); b.onclick = startHeir; }
@@ -2261,7 +2293,7 @@ function openHelp() {
 function hofDetailData() {
   const c = S.career, cut = (x, n) => String(x == null ? "" : x).slice(0, n);
   const d = {
-    adj: 1, ttl: S.title && typeof titleName === "function" ? titleName(S.title) : "", ag: S.age, org: S.origin, mom: c.mom | 0, caps: c.caps | 0, ig: ((c.ig || 0) + (c.wcG || 0)) | 0, fame: cut(fameGrade(S.fame).name, 16),
+    adj: 1, ttl: S.title && typeof titleName === "function" ? titleName(S.title) : "", ag: S.age, org: S.origin, nat: myNat(), mom: c.mom | 0, caps: c.caps | 0, ig: ((c.ig || 0) + (c.wcG || 0)) | 0, fame: cut(fameGrade(S.fame).name, 16),
     y: S.youth ? [S.youth.apps | 0, S.youth.g | 0, S.youth.a | 0, S.youth.trophies | 0] : null,
     s: c.seasons.slice(-25).map((s) => [s.season | 0, cut(s.club, 16), s.league | 0, s.rank | 0, s.apps | 0, s.g | 0, s.a | 0, Math.round((s.avg || 0) * 100), s.ballon | 0, s.tc | 0, s.ic | 0, s.cs | 0, s.sv | 0]),
     tr: c.trophies.slice(-20).map((t) => cut(t, 28)), aw: c.awards.slice(-20).map((t) => cut(t, 28)), wc: (c.wc || []).slice(0, 6).map((t) => cut(t, 20)),
@@ -2277,7 +2309,7 @@ function openHofDetail(e, rank) {
   const N = (x) => Number.isFinite(+x) ? Math.round(+x) : 0, A = (x) => Array.isArray(x) ? x : [];
   const h2h = e.h2h ? [e.h2h.w, e.h2h.d, e.h2h.l] : d && A(d.rv).length === 3 ? d.rv : null;
   const org = (d && d.org) || e.origin;
-  const head = `<div class="hd-head"><div class="hav" id="hd-av"></div><div><b>${esc(e.name)}</b>${hofTtl(e) ? `<i class="ttl">${esc(hofTtl(e))}</i>` : ""}<small>${POS[e.pos] ? POS[e.pos].name : ""}${ORIGINS[org] ? " · " + ORIGINS[org].flag + " " + ORIGINS[org].name : ""}${d && d.ag ? ` · retired at ${N(d.ag)}` : ""}</small><span>${esc(gradeOf(hofAdj(e)))}</span></div><em>${rank ? "#" + rank + "<br/>" : ""}${hofAdj(e)} pts</em></div>`;
+  const head = `<div class="hd-head"><div class="hav" id="hd-av"></div><div><b>${esc(e.name)}</b>${hofTtl(e) ? `<i class="ttl">${esc(hofTtl(e))}</i>` : ""}<small>${POS[e.pos] ? POS[e.pos].name : ""}${d && isNat(d.nat) ? " · " + natTag(d.nat) : ""}${ORIGINS[org] ? " · " + ORIGINS[org].flag + " " + ORIGINS[org].name : ""}${d && d.ag ? ` · retired at ${N(d.ag)}` : ""}</small><span>${esc(gradeOf(hofAdj(e)))}</span></div><em>${rank ? "#" + rank + "<br/>" : ""}${hofAdj(e)} pts</em></div>`;
   const chips = [["Apps", N(e.apps)], ["⚽ Goals", N(e.g)], ["🅰️ Assists", N(e.a)], ["Peak rating", N(e.peak)], ["🏆 Champions", N(e.trophies)], ["🏅 Ballon d'Or", N(e.ballon)]];
   if (d) chips.push(["⭐ MOM", N(d.mom)], [`Caps · ${N(d.ig)} goals`, N(d.caps)]);
   const isDef = e.pos === "df" || e.pos === "gk", dfT = d && A(d.df).length === 5 ? d.df : null;

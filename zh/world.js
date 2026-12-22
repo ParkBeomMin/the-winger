@@ -264,7 +264,7 @@ function initWorld() {
     W.c[c[0]] = { l: lg.id, base: c[1], kit: [c[2], c[3]], ids };
     anchorClub(c[0], 1);
   }
-  W.p.me = { id: "me", n: S.name, nat: "kr", r: S.pos, c: null, l: null, s: blankS(), cs: blankS(), h: [], inj: 0, fm: 0 };
+  W.p.me = { id: "me", n: S.name, nat: myNat(), r: S.pos, c: null, l: null, s: blankS(), cs: blankS(), h: [], inj: 0, fm: 0 };
   W.p.rv = { id: "rv", n: S.rival.name, nat: ORIGINS[S.rival.origin].nat, r: S.rival.pos, c: null, l: null, s: blankS(), cs: blankS(), h: [], inj: 0, fm: 0 };
   S.lgs = {}; S.news = S.news || []; S.cups = {};
   ensureCoaches();

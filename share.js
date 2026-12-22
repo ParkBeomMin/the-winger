@@ -34,7 +34,7 @@ async function shareGame(text) {
 function seasonBrag() {
   const P = S.pro, last = S.career.seasons[S.career.seasons.length - 1];
   if (!last) return null;
-  const lg = LEAGUES[last.league], nat = NATIONS[ORIGINS[S.origin].nat];
+  const lg = LEAGUES[last.league], nat = NATIONS[myNat()];
   const ms = (typeof W !== "undefined" && W.p && W.p.me && W.p.me.s) || {};
   const aw = [...(last.awards || [])];
   for (const [k, c] of Object.entries(S.cups || {})) if (c.winner === last.club && CUPS[k]) aw.push(T(`${CUPS[k].emoji} ${CUPS[k].name} 우승`, `${CUPS[k].emoji} ${CUPS[k].name} winner`));
