@@ -1952,7 +1952,8 @@ function bindPlayerLinks(root) {
 /* 순위표 승강권: 1부 하위 2팀 강등, 2부 상위 2팀 승격 */
 function zoneCls(lgId, i) { const l = LEAGUES[lgId], n = l.clubs.length; return l.down != null && i >= n - 2 ? "z-rel" : l.up != null && i < 2 ? "z-pro" : ""; }
 function zoneLegend(lgId) { const l = LEAGUES[lgId]; if (l.down == null && l.up == null) return `<p class="small zone-lg">${T("승강 없음 · 연봉은 최고, 발롱도르 점수는 불리", "No promotion or relegation · top pay, low Ballon d'Or score")}</p>`; return `<p class="small zone-lg">${l.down != null ? `<i class="z-rel"></i> Relegation zone (${LEAGUES[l.down].name})` : `<i class="z-pro"></i> Promotion zone (${LEAGUES[l.up].name})`}</p>`; }
-function openLeague(lgId = S.pro.league, tab = "table") {
+function openLeague(lgId = S.pro && S.pro.league, tab = "table") {
+  if (!S.lgs || !S.lgs[lgId]) return;   // 프로 데뷔 전(유스) 저장에는 리그 표가 없어요
   const cur = LEAGUES[lgId], top = cur.div === 2 ? LEAGUES[cur.up] : cur;
   const lgBtns = TOP_LEAGUES.map((l) => { const t = cur.div === 2 && l.down != null ? LEAGUES[l.down] : l; return `<button class="${l.id === top.id ? "on" : ""}" data-lg="${t.id}">${t.flag} ${t.name}</button>`; }).join("");
   const divBtns = top.down != null ? `<div class="seg lg-div"><button class="${cur.div === 1 ? "on" : ""}" data-lg="${top.id}">Tier 1</button><button class="${cur.div === 2 ? "on" : ""}" data-lg="${top.down}">Tier 2</button></div>` : "";
