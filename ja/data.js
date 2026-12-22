@@ -221,6 +221,7 @@ const CAREER_GRADES = [
 
 /* 받침에 맞는 조사 — josa("마테오", "이/가") → "마테오가" */
 function josa(w, pair) {
+  if (window.W2_LANG) return String(w);   // 영어·일본어·중국어판은 조사를 붙이지 않아요
   const c = String(w).charCodeAt(String(w).length - 1);
   const has = c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 !== 0;
   const [a, b] = pair.split("/");
