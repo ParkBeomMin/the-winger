@@ -31,6 +31,7 @@ const W2Xmas = (() => {
   const wr = (o) => { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch {} };
   const ev = (name, p = {}) => { if (typeof track === "function") track(name, { lang: LANG, ...p }); };
   const sfx = (k) => { try { if (typeof Sfx !== "undefined" && Sfx[k]) Sfx[k](); } catch {} };
+  const ICO = (a) => `<button class="btn btn-ghost xm-ic" data-a="${a}" aria-label="${escH(T_[a])}" title="${escH(T_[a])}">${a === "share" ? "📤" : "🖼️"}</button>`; // T_ 는 호출 시점에 정의돼 있음
   const escH = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]));
 
   /* ---------- 욕설·스팸 필터 ---------- */
@@ -250,7 +251,7 @@ const W2Xmas = (() => {
   const T_ = {
     title: L("🎄 크리스마스 소원 슛", "🎄 Christmas Wish Kick", "🎄 圣诞许愿射门", "🎄 クリスマス願いシュート"),
     sub: L("소원을 적은 공을 차서 모두의 트리에 걸어요", "Write a wish on a ball and kick it onto everyone's tree", "把愿望写在球上，踢到大家的圣诞树上", "願いを書いたボールを蹴って、みんなのツリーに飾ろう"),
-    go: L("🎄 소원 공 차기", "🎄 Kick a wish ball", "🎄 踢许愿球", "🎄 願いボールを蹴る"),
+    go: L("🎄 소원 공 차기", "🎄 Kick a wish ball", "🎄 踢许愿球", "🎄 願いを蹴る"),
     write: L("소원을 적어 주세요 (40자)", "Write your wish (40 chars)", "写下你的愿望（40字）", "願いを書いてね（40文字）"),
     ph: L("예: 내년엔 발롱도르!", "e.g. Ballon d'Or next year!", "例：明年拿金球奖！", "例：来年こそバロンドール！"),
     pick: L("공 무늬", "Ball design", "球的图案", "ボールの柄"),
@@ -261,7 +262,8 @@ const W2Xmas = (() => {
     assist: L("바람이 멎었어요. 점선을 길게 보여 드릴게요", "The wind has died down. Longer aim line now", "风停了。瞄准线变长了", "風がやみました。ガイドを長く表示します"),
     hung: L("🎉 트리에 걸렸어요!", "🎉 It's on the tree!", "🎉 挂上圣诞树了！", "🎉 ツリーに飾れた！"),
     done: L("오늘 소원을 걸었어요 ✨ 내일 또 걸 수 있어요", "Wish hung for today ✨ Come back tomorrow for another", "今天的愿望已挂上 ✨ 明天可以再挂一个", "今日の願いは飾りました ✨ 明日もう一つ飾れます"),
-    share: L("📤 친구 초대", "📤 Invite friends", "📤 邀请好友", "📤 友だちを誘う"),
+    share: L("📤 친구 초대", "📤 Invite", "📤 邀请好友", "📤 招待する"),
+    save: L("🖼️ 카드 저장", "🖼️ Save card", "🖼️ 保存卡片", "🖼️ カード保存"),
     tree: L("🌲 트리 보기", "🌲 View tree", "🌲 看圣诞树", "🌲 ツリーを見る"),
     close: L("닫기", "Close", "关闭", "閉じる"),
     wind: L("바람", "Wind", "风", "風"),
@@ -294,7 +296,8 @@ const W2Xmas = (() => {
 #xm canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 #xm .xm-bot{flex:none;padding:8px 12px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(#06121f00,#06121f 18%);display:flex;flex-direction:column;gap:7px}
 #xm .xm-row{display:flex;gap:8px}
-#xm .xm-row .btn{flex:1;margin:0}
+#xm .xm-row .btn{flex:1;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;padding-left:8px;padding-right:8px}
+#xm .xm-row .btn.xm-ic{flex:0 0 46px;padding:0;font-size:1.15rem}
 #xm .xm-msg{font-size:.8rem;text-align:center;color:#cfe3d6;line-height:1.4;min-height:1.1em}
 #xm .xm-msg.warn{color:#ffb4b4}
 #xm textarea{width:100%;box-sizing:border-box;resize:none;height:52px;padding:8px 10px;border-radius:12px;border:1.5px solid #2a5a3c;background:#12291c;color:#eef6f0;font-size:16px;font-family:inherit;user-select:text;-webkit-user-select:text;touch-action:auto}
@@ -383,7 +386,7 @@ const W2Xmas = (() => {
     if (m === "tree") {
       const done = hungToday();
       bot.innerHTML = `<div class="xm-msg ${warn ? "warn" : ""}">${msg || (done ? T_.done : T_.sub)}</div>
-        <div class="xm-row">${done ? `<button class="btn btn-ghost" data-a="share">${T_.share}</button>` : `<button class="btn btn-primary" data-a="write" style="flex:2">${T_.go}</button><button class="btn btn-ghost" data-a="share" style="flex:0 0 46px" aria-label="${escH(T_.share)}">📤</button>`}<button class="btn btn-ghost" data-a="close">${T_.close}</button></div>${LIVE ? "" : `<button class="xm-reset" data-a="reset">${T_.reset}</button>`}`;
+        <div class="xm-row">${done ? `<button class="btn btn-primary" data-a="share">${T_.share}</button>` : `<button class="btn btn-primary" data-a="write">${T_.go}</button>${ICO("share")}`}${ICO("save")}<button class="btn btn-ghost xm-ic" data-a="close" aria-label="${escH(T_.close)}" title="${escH(T_.close)}">✕</button></div>${LIVE ? "" : `<button class="xm-reset" data-a="reset">${T_.reset}</button>`}`;
     } else if (m === "write") {
       bot.innerHTML = `<div class="xm-lbl"><span>${T_.write}</span><span class="xm-n">0/${MAXLEN}</span></div>
         <textarea maxlength="${MAXLEN}" placeholder="${escH(T_.ph)}">${escH(draft.wish)}</textarea>
@@ -400,7 +403,7 @@ const W2Xmas = (() => {
     } else if (m === "shoot") {
       bot.innerHTML = `<div class="xm-msg ${warn ? "warn" : ""}">${msg || T_.hint}</div><div class="xm-row"><button class="btn btn-ghost" data-a="write">${T_.edit}</button></div>`;
     } else if (m === "hung") {
-      bot.innerHTML = `<div class="xm-msg ${warn ? "warn" : ""}">${msg || T_.hung}</div><div class="xm-row"><button class="btn btn-primary" data-a="share">${T_.share}</button><button class="btn btn-ghost" data-a="tree">${T_.tree}</button></div>`;
+      bot.innerHTML = `<div class="xm-msg ${warn ? "warn" : ""}">${msg || T_.hung}</div><div class="xm-row"><button class="btn btn-primary" data-a="share">${T_.share}</button>${ICO("save")}<button class="btn btn-ghost xm-ic" data-a="tree" aria-label="${escH(T_.tree)}" title="${escH(T_.tree)}">🌲</button></div>`;
     }
     bot.querySelectorAll("[data-a]").forEach((b) => b.onclick = () => act(b.dataset.a));
     navUI(); draw();
@@ -424,7 +427,8 @@ const W2Xmas = (() => {
       if (!w) return setMode("write", T_.empty, true);
       if (badWish(w)) return setMode("write", T_.bad, true);
       toShoot();
-    } else if (a === "share") shareCard();
+    } else if (a === "share") shareLink();
+    else if (a === "save") saveCard();
   }
 
   /* ---------- 조작: 끌었다 놓기 ---------- */
@@ -631,20 +635,28 @@ const W2Xmas = (() => {
     const gu = GAME_URL.replace("https://", ""); x.font = "30px sans-serif"; const gw = x.measureText(gu).width + 44; x.fillStyle = "rgba(6,18,31,.82)"; rr(x, W / 2 - gw / 2, H - 92, gw, 56, 28); x.fill(); x.fillStyle = "#cfe3d6"; x.fillText(gu, W / 2, H - 53);
     return c;
   }
-  async function shareCard() {
-    const me = rd(), last = me.last || Object.values(me.days || {}).pop();
-    const c = makeCard(last || null); // 아직 안 건 사람도 초대 카드는 만들 수 있다
-    const url = GAME_URL + "?" + UTM + "&xmas=open";
+  // 공유는 링크만 (v2.12.6). 이미지를 같이 보내면 카톡·인스타가 글과 링크를 버리는 경우가 많다.
+  // 링크는 이벤트 미리보기 주소 xmas.html (og 그림·문구가 크리스마스용, 열면 게임 ?…&xmas=open 으로 넘어감)
+  const SHARE_URL = GAME_URL + "xmas.html?" + UTM;
+  async function shareLink() {
+    const url = SHARE_URL;
     const text = L("🎄 더 윙어 2 크리스마스 소원 슛!\n너도 소원 공 차서 트리에 걸어 봐 (12/31까지)", "🎄 The Winger 2 Christmas Wish Kick!\nKick your own wish ball onto the tree (until Dec 31)", "🎄 边锋2 圣诞许愿射门！\n你也来把许愿球踢上圣诞树吧（12/31截止）", "🎄 ザ・ウインガー2 クリスマス願いシュート！\nきみも願いボールを蹴ってツリーに飾ろう（12/31まで）");
-    ev("xmas_share", { lang: LANG });
+    ev("xmas_share", { lang: LANG, method: "link" });
+    if (navigator.share) { try { await navigator.share({ title: T_.title, text, url }); } catch {} return; } // 취소해도 조용히
+    let ok = false;
+    try { await navigator.clipboard.writeText(text + "\n" + url); ok = true; } catch {}
+    if (!ok) { try { const t = document.createElement("textarea"); t.value = text + "\n" + url; t.style.cssText = "position:fixed;opacity:0"; document.body.appendChild(t); t.select(); ok = document.execCommand("copy"); t.remove(); } catch {} }
+    if (typeof toast === "function") toast(ok ? L("🔗 초대 링크를 복사했어요", "🔗 Invite link copied", "🔗 已复制邀请链接", "🔗 招待リンクをコピーしました") : url);
+  }
+  // 카드 이미지는 저장만 (링크 복사 없음). 인스타 스토리용.
+  async function saveCard() {
+    const me = rd(), last = me.last || Object.values(me.days || {}).pop();
+    const c = makeCard(last || null); // 아직 안 건 사람은 내 공 표시 없이 초대 카드만
+    ev("xmas_share", { lang: LANG, method: "image" });
     try {
       const blob = await new Promise((r) => c.toBlob(r, "image/png"));
-      const file = new File([blob], "the-winger-xmas.png", { type: "image/png" });
-      if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text: text + "\n" + url }); return; }
-      if (navigator.share) { await navigator.share({ title: T_.title, text, url }); return; }
-      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "the-winger-xmas.png"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-      try { await navigator.clipboard.writeText(text + "\n" + url); } catch {}
-      if (typeof toast === "function") toast(L("🖼️ 카드를 저장하고 링크를 복사했어요", "🖼️ Card saved and link copied", "🖼️ 已保存卡片并复制链接", "🖼️ カードを保存してリンクをコピーしました"));
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "the-winger-xmas.png"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      if (typeof toast === "function") toast(L("🖼️ 카드를 저장했어요", "🖼️ Card saved", "🖼️ 已保存卡片", "🖼️ カードを保存しました"));
     } catch {}
   }
   function rr(x, a, b, w, h, r) { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); }
