@@ -125,20 +125,30 @@ const ACH = [
   ["poker", "🃏", ["4ゴール達成", "Haul of four"], ["1試合4ゴール以上", "4+ goals in one match"], 3, (c) => c.r && c.r.goals >= 4],
   ["ten", "💯", ["採点10.0", "Perfect 10"], ["1試合で採点10.0", "A 10.0 match rating"], 2, (c) => c.r && c.r.rating >= 9.95],
   ["mom10", "⭐", ["MOM10回", "10 MOM awards"], ["プロでMOM10回", "10 pro Man of the Match"], 2, () => cMom() >= 10],
+  ["mom50", "🌠", ["MOM 50回", "50 MOM awards"], ["プロでMOM 50回", "50 pro Man of the Match"], 3, () => cMom() >= 50],
   ["g50", "🥅", ["通算50ゴール", "50 goals"], ["ユース含め通算50ゴール", "50 career goals"], 2, () => cG() >= 50],
   ["g100", "💥", ["通算100ゴール", "100 goals"], ["ユース含め通算100ゴール", "100 career goals"], 3, () => cG() >= 100],
+  ["g200", "🚀", ["通算200ゴール", "200 goals"], ["ユースを含む通算200ゴール", "200 career goals"], 3, () => cG() >= 200],
+  ["g300", "☄️", ["通算300ゴール", "300 goals"], ["ユースを含む通算300ゴール", "300 career goals"], 3, () => cG() >= 300],
   ["a50", "🎯", ["通算50アシスト", "50 assists"], ["ユース含め通算50アシスト", "50 career assists"], 2, () => cA() >= 50],
+  ["a100", "🎁", ["通算100アシスト", "100 assists"], ["ユースを含む通算100アシスト", "100 career assists"], 3, () => cA() >= 100],
   ["apps100", "👟", ["100試合", "100 games"], ["プロで100試合出場", "100 pro appearances"], 1, () => cApps() >= 100],
   ["apps300", "🦿", ["300試合", "300 games"], ["プロで300試合出場", "300 pro appearances"], 3, () => cApps() >= 300],
+  ["apps500", "🏟️", ["500試合", "500 games"], ["プロ500試合出場", "500 pro appearances"], 3, () => cApps() >= 500],
   ["ycup", "🏆", ["ユース王者", "Youth champion"], ["ユース大会で優勝", "Win a youth tournament"], 1, () => S.youth && S.youth.trophies >= 1],
   ["debut", "✍️", ["プロデビュー", "Pro debut"], ["初めてのプロ契約", "Sign your first pro contract"], 1, () => S.phase === "pro" || S.career.seasons.length > 0],
-  ["big", "🌍", ["ビッグリーグ参戦", "Big league"], ["スペイン・イングランドの1部でプレー", "Play in Spain or England's top tier"], 2, () => S.phase === "pro" && LEAGUES[S.pro.league].tier >= 3],
+  ["big", "🌍", ["ビッグリーグ参戦", "Big league"], ["スペイン、イングランド、ドイツ、イタリアの1部でプレー", "Play in the top tier of Spain, England, Germany or Italy"], 2, () => S.phase === "pro" && LEAGUES[S.pro.league].tier >= 3],
   ["title", "🏆", ["リーグ優勝", "League champion"], ["リーグ優勝", "Win a league title"], 2, () => (S.career.trophies || []).some((t) => !/컵|Cup|カップ/i.test(t))],
+  ["winde", "🇩🇪", ["ドイツ制覇", "Kings of Germany"], ["ドイツ1部で優勝", "Win Germany's top tier"], 3, () => lgWon(12)],
+  ["winit", "🇮🇹", ["イタリア制覇", "Kings of Italy"], ["イタリア1部で優勝", "Win Italy's top tier"], 3, () => lgWon(13)],
+  ["winfr", "🇫🇷", ["フランス制覇", "Kings of France"], ["フランス1部で優勝", "Win France's top tier"], 3, () => lgWon(14)],
+  ["wingulf", "🌴", ["ガルフ制覇", "Kings of the Gulf"], ["ガルフ・スターリーグで優勝", "Win the Gulf Star League"], 2, () => lgWon(18)],
   ["cup", "🏅", ["大陸制覇", "Continental glory"], ["大陸カップ優勝", "Win a continental cup"], 3, () => (S.career.trophies || []).some((t) => /컵|Cup|カップ/i.test(t))],
   ["boot", "👟", ["得点王", "Golden Boot"], ["リーグ得点王", "League top scorer"], 2, () => hasAw(/👟/)],
   ["mvp", "👑", ["リーグMVP", "League MVP"], ["リーグMVP受賞", "League MVP award"], 3, () => hasAw(/👑/)],
   ["top3", "🥉", ["バロンドール候補", "Ballon d'Or podium"], ["バロンドール3位以内", "Top 3 in the Ballon d'Or"], 3, () => (S.career.ballonTop3 || 0) + (S.career.ballon || 0) >= 1],
   ["ballon", "🏅", ["バロンドール", "Ballon d'Or"], ["バロンドール受賞", "Win the Ballon d'Or"], 3, () => (S.career.ballon || 0) >= 1],
+  ["ballon3", "💎", ["バロンドール3回", "3 Ballon d'Ors"], ["バロンドールを3回受賞", "Win the Ballon d'Or 3 times"], 3, () => (S.career.ballon || 0) >= 3],
   ["promo", "⬆️", ["昇格の喜び", "Promoted"], ["チームが1部に昇格", "Get promoted with your club"], 2, () => S.flags && S.flags.achPro],
   ["relg", "⬇️", ["苦い味", "Bitter taste"], ["チームが2部に降格", "Get relegated with your club"], 1, () => S.flags && S.flags.achRel],
   ["rv5", "⚔️", ["ライバルキラー", "Rival slayer"], ["ライバル相手に5勝", "Beat your rival 5 times"], 2, () => S.h2h && S.h2h.w >= 5],
@@ -146,7 +156,7 @@ const ACH = [
   ["star5", "🌟", ["才能★5", "Talent ★5"], ["能力値ひとつを才能★5に", "Raise a stat to ★5 talent"], 1, () => Object.values(S.talent || {}).some((t) => t >= 5)],
   ["trans", "🌌", ["超越", "Transcend"], ["能力値ひとつが超越Ⅰに到達", "Reach Transcend I on a stat"], 2, () => Object.values(S.trans || {}).some((t) => t >= 1)],
   ["trans3", "♾️", ["超越Ⅲ", "Transcend III"], ["能力値ひとつが超越Ⅲに到達", "Reach Transcend III on a stat"], 3, () => Object.values(S.trans || {}).some((t) => t >= 3)],
-  ["caps20", "🇰🇷", ["代表選手", "International"], ["国際Aマッチ20試合", "20 international caps"], 2, () => (S.career.caps || 0) >= 20],
+  ["caps20", "🎽", ["代表選手", "International"], ["国際Aマッチ20試合", "20 international caps"], 2, () => (S.career.caps || 0) >= 20],
   ["wc", "🌐", ["ワールドカップの舞台", "World Cup stage"], ["ワールドカップ出場", "Play at a World Cup"], 2, () => (S.career.wc || []).length > 0],
   ["wcwin", "🏆", ["ワールドカップ優勝", "World champion"], ["ワールドカップ優勝", "Win the World Cup"], 3, () => (S.career.wc || []).some((x) => /🏆/.test(x))],
   ["goals3", "🎯", ["完璧なシーズン", "Perfect season"], ["監督の目標をすべて達成", "Clear all coach goals in a season"], 2, () => (S.career.goalsAll || 0) >= 1],
@@ -176,9 +186,20 @@ function achCheck(ctx = {}) {
 }
 function achToast(ctx) { const o = achCheck(ctx); o.forEach((m, i) => setTimeout(() => toast(m, 3200), i * 1800)); o.forEach((m) => addLog(m)); return o; }
 function achAfterMatch(r) { if (r && r.goals >= 3 && S.career) S.career.hat = (S.career.hat || 0) + 1; return [...goalsAfterMatch(), ...achCheck({ r })]; }
+/* 못 딴 업적의 진행도 [지금, 목표] */
+const ACH_PROG = {
+  mom10: () => [cMom(), 10], mom50: () => [cMom(), 50], g50: () => [cG(), 50], g100: () => [cG(), 100], g200: () => [cG(), 200], g300: () => [cG(), 300],
+  a50: () => [cA(), 50], a100: () => [cA(), 100], apps100: () => [cApps(), 100], apps300: () => [cApps(), 300], apps500: () => [cApps(), 500],
+  ballon3: () => [S.career.ballon || 0, 3], caps20: () => [S.career.caps || 0, 20], rv5: () => [(S.h2h && S.h2h.w) || 0, 5], rv15: () => [(S.h2h && S.h2h.w) || 0, 15],
+};
+function progBar(f) {
+  if (!f || !S || !S.career) return "";
+  let v; try { v = f(); } catch { return ""; }
+  const [c, t] = v; return `<span class="ttl-pg"><i style="width:${Math.min(100, Math.round(c / t * 100))}%"></i></span><small class="ttl-pn">${Math.min(c, t)} / ${t}</small>`;
+}
 function openAch() {
   const got = achAll(), n = ACH.filter((a) => got[a[0]]).length;
-  const rows = ACH.map(([id, e, nm, ds, tier]) => `<div class="ach ${got[id] ? "on" : ""}"><i>${got[id] ? e : "🔒"}</i><div><b>${T(nm[0], nm[1])}</b><small>${T(ds[0], ds[1])}</small></div><em>${got[id] ? got[id].slice(5).replace("-", "/") : "★".repeat(tier)}</em></div>`).join("");
+  const rows = ACH.map(([id, e, nm, ds, tier]) => `<div class="ach ${got[id] ? "on" : ""}"><i>${got[id] ? e : "🔒"}</i><div><b>${T(nm[0], nm[1])}</b><small>${T(ds[0], ds[1])}</small>${got[id] ? "" : progBar(ACH_PROG[id])}</div><em>${got[id] ? got[id].slice(5).replace("-", "/") : "★".repeat(tier)}</em></div>`).join("");
   modal({ title: `🏅 ${T("実績", "Achievements")} ${n}/${ACH.length}`, wide: true,
     html: `<p class="small">${T("端末に残る記録なので、新しい選手でも引き継がれます。初めて達成したとき、今の選手に報酬が入ります。", "Saved on this device across careers. Rewards go to your current player the first time.")}</p><div class="ach-list">${rows}</div>`,
     buttons: [{ label: T("閉じる", "Close"), value: 1, cls: "btn-primary" }] });
@@ -212,6 +233,10 @@ const ssn = () => (S.career && S.career.seasons) || [];
 const curS = () => (S.phase === "pro" && S.pro && S.pro.s) || null;
 const meS = () => (S.phase === "pro" && typeof W !== "undefined" && W && W.p && W.p.me && W.p.me.s) || {};
 const anySeason = (f) => ssn().some(f);
+/* 리그 우승과 뛴 나라는 시즌 기록(리그 번호, 순위)으로 세요 → 언어와 상관없고 예전 저장의 우승도 그대로 인정돼요 */
+const lgWon = (id) => anySeason((s) => s.league === id && s.rank === 1);
+const euWon = () => [4, 5, 12, 13, 14].filter(lgWon).length;
+const lgNats = () => { const l = ssn().filter((s) => s.apps > 0).map((s) => s.league); if (curS() && curS().apps > 0) l.push(S.pro.league); return new Set(l.filter((i) => LEAGUES[i]).map((i) => LEAGUES[i].nat)).size; };
 const TITLES = [
   ["sniper", "⚽", ["ゴールハンター", "Goal Hunter"], ["リーグ1シーズン20ゴール", "20 league goals in a season"], () => (curS() && curS().g >= 20) || anySeason((s) => s.g >= 20)],
   ["hatmac", "🎩", ["ハットトリックマシーン", "Hat-trick Machine"], ["ハットトリック5回", "5 hat-tricks"], () => (S.career.hat || 0) >= 5],
@@ -225,7 +250,13 @@ const TITLES = [
   ["ucl", "🏆", ["チャンピオンズの男", "Mr. Champions"], ["チャンピオンズカップ2回優勝", "Win the Champions Cup twice"], () => (S.career.trophies || []).filter((t) => t.endsWith(" " + CUPS.eu.name) && !t.includes(CUPS.as.name)).length >= 2],
   ["treble", "🥇", ["ダブルクラウン", "Double Crown"], ["1シーズンでリーグと大陸カップを同時制覇", "League and continental cup in one season"], () => { const t = S.career.trophies || []; const by = {}; for (const x of t) { const k = x.split(" ")[0]; (by[k] = by[k] || []).push(x); } return Object.values(by).some((a) => a.some((x) => /컵|Cup|カップ/.test(x)) && a.some((x) => !/컵|Cup|カップ/.test(x))); }],
   ["wchero", "🌍", ["ワールドカップの英雄", "World Cup Hero"], ["ワールドカップ優勝", "Win the World Cup"], () => (S.career.wc || []).some((x) => /🏆/.test(x))],
-  ["taeguk", "🇰🇷", ["代表の戦士", "Taegeuk Warrior"], ["国際Aマッチ50試合", "50 international caps"], () => (S.career.caps || 0) >= 50],
+  ["taeguk", "🇰🇷", ["代表の戦士", "Taegeuk Warrior"], ["韓国代表で国際Aマッチ50試合", "50 caps for South Korea"], () => myNat() === "kr" && (S.career.caps || 0) >= 50],
+  ["nathero", "🦸", ["国の英雄", "National Hero"], ["韓国以外の代表で国際Aマッチ50試合", "50 caps for a nation other than South Korea"], () => myNat() !== "kr" && (S.career.caps || 0) >= 50],
+  ["underdog", "🐺", ["アンダードッグの奇跡", "Underdog Miracle"], ["アメリカ、メキシコ、サウジ、モロッコ、ナイジェリア代表でワールドカップ優勝", "Win the World Cup with the USA, Mexico, Saudi Arabia, Morocco or Nigeria"], () => ["us", "mx", "sa", "ma", "ng"].includes(myNat()) && (S.career.wc || []).some((x) => /🏆/.test(x))],
+  ["conqueror", "🏰", ["ヨーロッパの征服者", "Conqueror of Europe"], ["スペイン、イングランド、ドイツ、イタリア、フランスの1部のうち3か国で優勝", "Win the top tier in 3 of Spain, England, Germany, Italy and France"], () => euWon() >= 3],
+  ["globe", "🗺️", ["世界一周", "Around the World"], ["5か国のリーグでプレー（1部と2部は同じ国）", "Play in the leagues of 5 countries (both tiers count as one)"], () => lgNats() >= 5],
+  ["desert", "🏜️", ["砂漠の王", "King of the Desert"], ["ガルフ・スターリーグで優勝", "Win the Gulf Star League"], () => lgWon(18)],
+  ["natural", "🛂", ["帰化選手", "Naturalized"], ["ユースと違う国の代表でワールドカップ出場", "Play at a World Cup for a nation other than your youth country"], () => !!ORIGINS[S.origin] && ORIGINS[S.origin].nat !== myNat() && (S.career.wc || []).length > 0],
   ["oneclub", "💙", ["ワンクラブマン", "One-Club Man"], ["ひとつのチームで10シーズン", "10 seasons at one club"], () => { const s = ssn(); if (s.length < 10) return false; const c = {}; s.forEach((x) => (c[x.club] = (c[x.club] || 0) + 1)); return Math.max(...Object.values(c)) >= 10; }],
   ["journey", "✈️", ["ジャーニーマン", "Journeyman"], ["6チーム以上でプレー", "Play for 6+ clubs"], () => new Set(S.career.clubs || []).size >= 6],
   ["bottom", "🪜", ["どん底から", "From the Bottom"], ["2部から始めてビッグリーグ優勝", "Start in a second tier, win a big-league title"], () => { const s = ssn(); return s.length && LEAGUES[s[0].league] && LEAGUES[s[0].league].div === 2 && s.some((x) => x.rank === 1 && LEAGUES[x.league] && LEAGUES[x.league].tier >= 3); }],
@@ -252,7 +283,7 @@ const TITLE_FX = {
   machine: { money: .1 }, maker: { money: .1 }, treble: { money: .1 }, h5partner: { money: .1 },
   iron: { inj: -.25 }, oneclub: { trust: -.5 }, perfect: { trust: -.5 }, journey: { offer: 1 }, bottom: { offer: 1 },
   rvkill: { rvRt: .2 }, rival: { rvRt: .2 }, beyond: { mast: .1 }, late: { mast: .1 }, fever: { fever: .2 },
-  bad: { fame: .15, trust: .5 }, hatmac: { goalFame: 1 }, holiday: { money: .1 }, dynasty: { fame: .1 }, lny: { money: .1 }, santa: { mast: .1 },
+  bad: { fame: .15, trust: .5 }, hatmac: { goalFame: 1 }, holiday: { money: .1 }, dynasty: { fame: .1 }, nathero: { fame: .1 }, underdog: { fame: .1 }, conqueror: { money: .1 }, globe: { offer: 1 }, desert: { money: .1 }, natural: { trust: -.5 }, lny: { money: .1 }, santa: { mast: .1 },
 };
 let _tfxC = { id: null, t: 0, v: {} };
 function titleFx() { if (typeof S === "undefined" || !S || !S.title) return {}; const now = Date.now(); if (_tfxC.id === S.title && now - _tfxC.t < 2000) return _tfxC.v; const got = achRd(TITLE_KEY, {}); _tfxC = { id: S.title, t: now, v: got[S.title] ? (TITLE_FX[S.title] || {}) : {} }; return _tfxC.v; }
@@ -280,7 +311,8 @@ const TITLE_PROG = {
   tackle: () => [maxSeason("tc", meS().tc), 35], dribble: () => [meS().dc || 0, 45],
   biggame: () => [ssn().reduce((x, s) => x + ((s.cup && s.cup.g) || 0), 0) + ((S.pro && S.pro.cup && S.pro.cup.g) || 0), 10],
   ucl: () => [(S.career.trophies || []).filter((t) => t.endsWith(" " + CUPS.eu.name) && !t.includes(CUPS.as.name)).length, 2],
-  taeguk: () => [S.career.caps || 0, 50], journey: () => [new Set(S.career.clubs || []).size, 6], rvkill: () => [(S.h2h && S.h2h.w) || 0, 20],
+  taeguk: () => [myNat() === "kr" ? S.career.caps || 0 : 0, 50], nathero: () => [myNat() === "kr" ? 0 : S.career.caps || 0, 50],
+  conqueror: () => [euWon(), 3], globe: () => [lgNats(), 5], journey: () => [new Set(S.career.clubs || []).size, 6], rvkill: () => [(S.h2h && S.h2h.w) || 0, 20],
   oneclub: () => { const c = {}; ssn().forEach((x) => (c[x.club] = (c[x.club] || 0) + 1)); return [Math.max(0, ...Object.values(c)), 10]; },
   rival: () => [ssn().filter((s) => s.ballon && s.ballon <= 3 && s.rv && s.rv.b && s.rv.b <= 3).length, 3], king: () => [S.career.ballon || 0, 3],
   iron: () => [cApps(), 400], perfect: () => [S.career.goalsAll || 0, 5], beyond: () => [Object.values(S.trans || {}).filter((t) => t >= 3).length, 2], bad: () => [meS().rc || 0, 3],
@@ -325,7 +357,7 @@ function openTitles() {
   if (typeof W2Reward !== "undefined" && W2Reward.sponsorCount() >= 100 && titleCheck({ only: "h5partner" }).length) save();
   localStorage.removeItem(TITLE_NEW);
   const got = achRd(TITLE_KEY, {}), list = shownTitles(got), n = list.filter((t) => got[t[0]]).length;
-  const prog = (id) => { const f = TITLE_PROG[id]; if (!f || !S || !S.career) return ""; let v; try { v = f(); } catch { return ""; } const [c, t] = v; return `<span class="ttl-pg"><i style="width:${Math.min(100, Math.round(c / t * 100))}%"></i></span><small class="ttl-pn">${Math.min(c, t)} / ${t}</small>`; };
+  const prog = (id) => progBar(TITLE_PROG[id]);
   const rows = list.map(([id, e, nm, ds]) => `<button class="ach ttl-row ${got[id] ? "on" : ""} ${S && S.title === id ? "eq" : ""}" data-ttl="${got[id] ? id : ""}"><i>${got[id] ? e : "🔒"}</i><div><b>${T(nm[0], nm[1])}</b><small>${T(ds[0], ds[1])}</small><small class="ttl-fx">✨ ${titleFxText(id)}</small>${got[id] ? "" : prog(id)}</div><em>${S && S.title === id ? T("装備中", "Equipped") : got[id] ? T("つける", "Equip") : ""}</em></button>`).join("");
   modal({ title: `🎖️ ${T("称号", "Titles")} ${n}/${list.length}`, wide: true,
     html: `<p class="small">${T("解放された称号をタップすると選手につけられます。つけている称号ひとつの効果（✨）が適用されます。メイン画面と殿堂に表示され、称号は端末に残るので新しい選手でも使えます。", "Tap an unlocked title to equip it. Only the equipped title's effect (✨) applies. It shows on the main screen and in the Hall of Fame, and titles stay on this device for future players.")}</p><div class="ach-list">${rows}</div>`,

@@ -125,16 +125,20 @@ async function hofSubmit(e) {
   try {
     const a = await fbAuth();
     const doc = {
-      uid: a.uid, name: String(e.name).slice(0, 12), pos: e.pos, origin: S.origin, diff: S.diff || "normal",
+      uid: a.uid, name: String(e.name).slice(0, 12), pos: e.pos, origin: S.origin, nat: myNat(), diff: S.diff || "normal",
       score: Math.round(e.score), grade: String(e.grade).slice(0, 30), peak: Math.round(e.peak), apps: e.apps | 0, g: e.g | 0, a: e.a | 0,
       ballon: e.ballon | 0, trophies: e.trophies | 0, club: String((S.career.clubs || []).slice(-1)[0] || "").slice(0, 20),
       rival: String(e.rival).slice(0, 12), face: String(S.look.face || ""), kit0: String((e.kit || [])[0] || "#3b7fd6").slice(0, 9), v: VERSION,
     };
     try { if (e.d) { const ds = JSON.stringify(e.d); if (ds.length <= 6000) doc.d = ds; } } catch { /* 상세 없이 */ }
     const id = `${a.uid.slice(0, 10)}_${Date.now().toString(36)}`;
-    const w = fsDoc(`w2hof/${id}`, doc); w.currentDocument = { exists: false };
-    let r = await fbCommit([w], a.tok);
-    if (!r.ok && doc.d) { delete doc.d; const w2 = fsDoc(`w2hof/${id}`, doc); w2.currentDocument = { exists: false }; r = await fbCommit([w2], a.tok); }
+    // 거부되면 상세(d) 빼고 → 국적(nat) 빼고 → 둘 다 빼고 다시 보내요 (서버 규칙이 nat을 받기 전에도 등록은 되게)
+    const drop = (...ks) => Object.fromEntries(Object.entries(doc).filter(([k]) => !ks.includes(k)));
+    let r;
+    for (const x of [doc, ...(doc.d ? [drop("d")] : []), drop("nat"), ...(doc.d ? [drop("d", "nat")] : [])]) {
+      const w = fsDoc(`w2hof/${id}`, x); w.currentDocument = { exists: false };
+      r = await fbCommit([w], a.tok); if (r.ok) break;
+    }
     if (r.ok) { const s = rdj(HOF_SENT) || []; s.push(id); wrj(HOF_SENT, s); }
     return r.ok;
   } catch { return false; }
@@ -158,7 +162,23 @@ const tsv = (ms) => ({ timestampValue: new Date(ms).toISOString() });
 /* 주간: 한국 시간 월요일 0시 ~ 다음 월요일 0시 */
 function weekStart(ms = Date.now()) { const k = new Date(ms + 9 * 3600e3); const dow = (k.getUTCDay() + 6) % 7; return Date.UTC(k.getUTCFullYear(), k.getUTCMonth(), k.getUTCDate() - dow) - 9 * 3600e3; }
 const weekId = (ws) => new Date(ws + 9 * 3600e3).toISOString().slice(0, 10);
-async function hofWeek(ws) { return (await hofQ({ where: { compositeFilter: { op: "AND", filters: [{ fieldFilter: { field: { fieldPath: "t" }, op: "GREATER_THAN_OR_EQUAL", value: tsv(ws) } }, { fieldFilter: { field: { fieldPath: "t" }, op: "LESS_THAN", value: tsv(ws + 7 * 864e5) } }] } }, orderBy: [{ field: { fieldPath: "t" }, direction: "DESCENDING" }], limit: 400 })).sort((a, b) => b.sc - a.sc); }
+/* 나라별 순위: 한국이 아닌 나라는 서버에 nat으로 따로 물어요. 한국은 nat이 없는 예전 기록도 한국이라서
+ * (없는 필드는 서버에서 못 찾아요) 높은 순으로 끝까지 넘겨 가며 한국 기록만 모아요. */
+let HOF_NAT = "";   // "" = 모든 나라
+const ff = (f, op, value) => ({ fieldFilter: { field: { fieldPath: f }, op, value } });
+const allOf = (...filters) => ({ compositeFilter: { op: "AND", filters } });
+const natEq = (n) => ff("nat", "EQUAL", { stringValue: n });
+const byDesc = (f) => [{ field: { fieldPath: f }, direction: "DESCENDING" }, { field: { fieldPath: "__name__" }, direction: "DESCENDING" }];
+const curAt = (e, f) => ({ values: [{ integerValue: String(e[f]) }, { referenceValue: e._ref }], before: false });
+async function hofWeek(ws, nat = "") {
+  const N = 400, get = (end) => hofQ({ where: allOf(...(nat && nat !== "kr" ? [natEq(nat)] : []), ff("t", "GREATER_THAN_OR_EQUAL", tsv(ws)), ff("t", "LESS_THAN", tsv(end))), orderBy: [{ field: { fieldPath: "t" }, direction: "DESCENDING" }], limit: N });
+  let page = await get(ws + 7 * 864e5); const by = new Map(page.map((e) => [e.id, e]));
+  while (nat === "kr" && page.length === N) {   // 한국만 고르면 400명 밖의 기록도 이어서 확인
+    const at = new Date(page[N - 1].t).getTime(), n = by.size; if (!at) break;
+    page = await get(at + 1); page.forEach((e) => by.set(e.id, e)); if (by.size === n) break;
+  }
+  return [...by.values()].filter((e) => !nat || natOf(e) === nat).sort((a, b) => b.sc - a.sc);
+}
 /* 주간 랭킹 보상: 매주 테마가 바뀌어요 (주 번호로 정해서 모두에게 같은 보상) — 다음에 새로 키우는 선수에게 */
 const LEGACY = "w2-legacy", WK_CLAIM = "w2-wk-claim";
 const WK_TIER = [{ upto: 1, emoji: "🏆" }, { upto: 3, emoji: "🥈" }, { upto: 10, emoji: "🎖️" }];
@@ -234,6 +254,29 @@ async function hwPage() {
 }
 /* 점수 순서가 확실한 데까지만 (아직 안 가져온 쪽에 더 높은 점수가 없게) */
 function hwReady() { const cut = HW.end ? -1 : (HW.cursor ? Math.round(+HW.cursor.score) : Infinity); return [...HW.byId.values()].filter((e) => HW.end || e.sc >= cut).sort((a, b) => b.sc - a.sc); }
+/* 나라별 목록 (모양은 전체 목록과 같아요: 50명씩, 5분 동안 다시 안 불러와요) */
+const NW = {};
+async function natSrc(nat) {
+  if (!nat || nat === "kr") { await hwInit(); return { end: () => HW.end, page: hwPage, all: () => [...HW.byId.values()].filter((e) => !nat || natOf(e) === nat), ready: () => hwReady().filter((e) => !nat || natOf(e) === nat) }; }
+  let q = NW[nat]; if (!q || Date.now() - q.at > 5 * 60e3) q = NW[nat] = { at: Date.now(), rows: [], cur: null, end: false };
+  return { end: () => q.end, all: () => q.rows, page: async () => {
+    const pg = await hofQ({ where: natEq(nat), orderBy: byDesc("score"), limit: HOF_PAGE, ...(q.cur ? { startAt: curAt(q.cur, "score") } : {}) });
+    q.rows.push(...pg); if (pg.length < HOF_PAGE) q.end = true; else q.cur = pg[pg.length - 1];
+  }, ready: () => q.rows.filter((e) => q.end || e.sc >= Math.round(+q.cur.score)).sort((a, b) => b.sc - a.sc) };
+}
+/* 득점, 도움 순위 */
+async function natTop(f, nat) {
+  if (!nat) return hofQ({ orderBy: [{ field: { fieldPath: f }, direction: "DESCENDING" }], limit: STAT_TOP });
+  if (nat !== "kr") return hofQ({ where: natEq(nat), orderBy: byDesc(f), limit: STAT_TOP });
+  const out = []; let cur = null;
+  for (;;) {
+    const pg = await hofQ({ orderBy: byDesc(f), limit: HOF_PAGE, ...(cur ? { startAt: curAt(cur, f) } : {}) });
+    out.push(...pg.filter((e) => natOf(e) === nat)); cur = pg[pg.length - 1];
+    if (pg.length < HOF_PAGE || out.length >= STAT_TOP || !(+cur[f] > 0)) return out;
+  }
+}
+const natPick = () => `<select class="hof-nat" id="hof-nat" aria-label="${T("选择国家", "Choose a country")}"><option value="">${T("🌐 所有国家", "🌐 All countries")}</option>${Object.keys(NATIONS).map((n) => `<option value="${n}"${n === HOF_NAT ? " selected" : ""}>${natTag(n)}</option>`).join("")}</select>`;
+const natNone = (nat) => T(`${natTag(nat)}还没有球员记录。来当第一位主角吧！`, `No records for ${natTag(nat)} yet. Be the first!`);
 
 /* ---------- ⭐ 베스트 11 (v2.12.0) ----------
  * 명예의 전당 은퇴 기록에서 포지션마다 점수가 높은 순으로 뽑아요. 이 게임은 골키퍼를 키울 수 없어서
@@ -295,22 +338,23 @@ function defPts(e) {
   return (e._df = f ? { tc: f[0] | 0, ic: f[1] | 0, cs: f[3] | 0, v: (f[0] | 0) + (f[1] | 0) + (f[3] | 0) } : null);
 }
 async function statRank(mode, box, tok, head, bind, mine, N) {
-  const v = RK_VIEW;
+  const v = RK_VIEW, nat = HOF_NAT;
   try {
     let rows;
-    if (mode === "week") rows = await hofWeek(weekStart());
-    else if (v === "d") rows = await hofQ({ where: { fieldFilter: { field: { fieldPath: "pos" }, op: "EQUAL", value: { stringValue: "df" } } }, limit: 500 });
-    else rows = await hofQ({ orderBy: [{ field: { fieldPath: v }, direction: "DESCENDING" }], limit: STAT_TOP });
+    if (mode === "week") rows = await hofWeek(weekStart(), nat);
+    else if (v === "d") { const df = ff("pos", "EQUAL", { stringValue: "df" }); rows = await hofQ({ where: nat && nat !== "kr" ? allOf(df, natEq(nat)) : df, limit: 500 }); }
+    else rows = await natTop(v, nat);
+    if (nat) rows = rows.filter((e) => natOf(e) === nat);
     if (tok !== openHofWorld.tok || !box.querySelector("[data-rv]")) return;
     const val = (e) => v === "d" ? (defPts(e) ? defPts(e).v : -1) : N(e[v]);
     if (v === "d") rows = rows.filter((e) => e.pos === "df");
     rows = rows.filter((e) => val(e) > 0).sort((a, b) => val(b) - val(a) || b.sc - a.sc).slice(0, STAT_TOP);
     const sub = (e) => v === "d" ? `${T("抢断", "Tackles")} ${defPts(e).tc}, ${T("拦截", "Int.")} ${defPts(e).ic}, ${T("零封", "Clean sheets")} ${defPts(e).cs}`
       : `${N(e.apps)}${T("场", " apps")}, ${v === "g" ? `🅰️ ${N(e.a)}` : `⚽ ${N(e.g)}`}`;
-    const row = (e, i) => `<div class="hof-row xi-sr${mine.has(e.id) ? " me" : ""}" data-sr="${i}"><span>${i < 3 ? ["🥇", "🥈", "🥉"][i] : i + 1}</span><div class="hav"></div><div><b>${esc(e.name)} <small>${POS[e.pos] ? POS[e.pos].short : ""}</small></b><small>${sub(e)}</small></div><em>${val(e)}</em></div>`;
+    const row = (e, i) => `<div class="hof-row xi-sr${mine.has(e.id) ? " me" : ""}" data-sr="${i}"><span>${i < 3 ? ["🥇", "🥈", "🥉"][i] : i + 1}</span><div class="hav"></div><div><b>${NATIONS[natOf(e)].flag} ${esc(e.name)} <small>${POS[e.pos] ? POS[e.pos].short : ""}</small></b><small>${sub(e)}</small></div><em>${val(e)}</em></div>`;
     const ttl = v === "g" ? T("⚽ 进球榜", "⚽ Top scorers") : v === "a" ? T("🅰️ 助攻榜", "🅰️ Top assists") : T("🛡️ 防守榜", "🛡️ Top defenders");
     const rule = v === "d" ? `<li>${T("仅限后卫：抢断 + 拦截 + 零封 合计", "Defenders only: tackles + interceptions + clean sheets")}</li><li>${T("防守数据保存之前退役的球员不在榜内", "Players retired before defense stats were saved are not listed")}</li>` : `<li>${v === "g" ? T("退役时的生涯进球", "Career goals at retirement") : T("退役时的生涯助攻", "Career assists at retirement")}</li>`;
-    box.innerHTML = head + `<p class="xi-st">${ttl} TOP ${STAT_TOP}</p>` + (rows.length ? rows.map(row).join("") : `<p class="hint">${T("还没有记录。", "No records yet.")}</p>`)
+    box.innerHTML = head + `<p class="xi-st">${ttl} TOP ${STAT_TOP}</p>` + (rows.length ? rows.map(row).join("") : `<p class="hint">${nat ? natNone(nat) : T("还没有记录。", "No records yet.")}</p>`)
       + `<p class="small xi-hint">${T("👆 点击球员可查看生涯", "👆 Tap a player to see the career.")}</p><details class="xi-rule"><summary>${T("ⓘ 排名规则", "ⓘ How it's ranked")}</summary><ul>${mode === "week" ? `<li>${T("仅限本周（周一起）退役的球员", "This week's retirees only (from Monday)")}</li>` : ""}${rule}<li>${T("相同时名人堂分数高者在前", "Ties go to the higher Hall of Fame score")}</li></ul></details>`;
     bind();
     box.querySelectorAll("[data-sr]").forEach((r) => {
@@ -321,17 +365,17 @@ async function statRank(mode, box, tok, head, bind, mine, N) {
 }
 async function openHofWorld(mode = "all", view = RK_VIEW) {
   RK_VIEW = view;
-  const box = $("hof-list"), tok = (openHofWorld.tok = (openHofWorld.tok || 0) + 1), views = rkViews();
-  const bindV = () => box.querySelectorAll("[data-rv]").forEach((b) => b.onclick = () => { if (b.dataset.rv !== RK_VIEW) openHofWorld(mode, b.dataset.rv); });
+  const box = $("hof-list"), tok = (openHofWorld.tok = (openHofWorld.tok || 0) + 1), views = natPick() + rkViews(), nat = HOF_NAT;
+  const bindV = () => { box.querySelectorAll("[data-rv]").forEach((b) => b.onclick = () => { if (b.dataset.rv !== RK_VIEW) openHofWorld(mode, b.dataset.rv); }); $("hof-nat").onchange = (ev) => { HOF_NAT = ev.target.value; openHofWorld(mode, RK_VIEW); }; };
   box.innerHTML = views + `<p class="hint">${T("加载中…", "Loading…")}</p>`;
   const mine = new Set(rdj(HOF_SENT) || []);
   const N = (x) => Number.isFinite(+x) ? Math.round(+x) : 0;
   bindV();
   if (view !== "sum") { if (typeof track === "function") track("hof_rank_open", { mode, view }); return statRank(mode, box, tok, views, bindV, mine, N); }
-  const row = (e, i) => `<div class="hof-row ${mine.has(e.id) ? "me" : ""}"><span>${i + 1}</span><div class="hav" data-w="${i}"></div><div><b>${esc(e.name)} ${hofTtl(e) ? `<i class="ttl">${esc(hofTtl(e))}</i> ` : ""}<small>${POS[e.pos] ? POS[e.pos].short : ""} · ${ORIGINS[e.origin] ? ORIGINS[e.origin].flag : ""} · ${T("最高", "peak")} ${N(e.peak)}${DIFF[e.diff] && e.diff !== "normal" ? ` · ${DIFF[e.diff].name}&nbsp;×${DIFF[e.diff].mult}` : ""}</small></b><span>${esc(gradeOf(e.sc))}</span><small>⚽${N(e.g)} 🅰️${N(e.a)} 🏆${N(e.trophies)} 🏅${N(e.ballon)} · ${esc(e.club)}</small></div><em>${N(e.sc)}</em></div>`;
+  const row = (e, i) => `<div class="hof-row ${mine.has(e.id) ? "me" : ""}"><span>${i + 1}</span><div class="hav" data-w="${i}"></div><div><b>${NATIONS[natOf(e)].flag} ${esc(e.name)} ${hofTtl(e) ? `<i class="ttl">${esc(hofTtl(e))}</i> ` : ""}<small>${POS[e.pos] ? POS[e.pos].short : ""} · ${T("最高", "peak")} ${N(e.peak)}${DIFF[e.diff] && e.diff !== "normal" ? ` · ${DIFF[e.diff].name}&nbsp;×${DIFF[e.diff].mult}` : ""}</small></b><span>${esc(gradeOf(e.sc))}</span><small>⚽${N(e.g)} 🅰️${N(e.a)} 🏆${N(e.trophies)} 🏅${N(e.ballon)} · ${esc(e.club)}</small></div><em>${N(e.sc)}</em></div>`;
   const draw = (rows, head, more, foot) => {
     if (tok !== openHofWorld.tok) return;
-    box.innerHTML = views + head + (rows.length ? rows.map(row).join("") : `<p class="hint">${mode === "week" ? T("本周还没有退役的球员。来当第一个吧！", "No retirements this week yet. Be the first!") : T("还没有登记的球员。来当第一个传奇吧！", "No players yet. Be the first legend!")}</p>`)
+    box.innerHTML = views + head + (rows.length ? rows.map(row).join("") : `<p class="hint">${nat ? natNone(nat) : mode === "week" ? T("本周还没有退役的球员。来当第一个吧！", "No retirements this week yet. Be the first!") : T("还没有登记的球员。来当第一个传奇吧！", "No players yet. Be the first legend!")}</p>`)
       + (more ? `<button class="btn btn-ghost" id="hof-more">${T("查看更多", "Show more")}</button>` : "") + (foot || "");
     bindV();
     box.querySelectorAll("[data-w]").forEach((d) => { const r = d.closest(".hof-row"); if (r) r.onclick = () => hofDetailFetch(rows[+d.dataset.w], +d.dataset.w + 1); });
@@ -339,26 +383,26 @@ async function openHofWorld(mode = "all", view = RK_VIEW) {
   };
   try {
     if (mode === "week") {
-      const ws = weekStart(), rows = await hofWeek(ws), left = ws + 7 * 864e5 - Date.now(), th = weekTheme(ws);
+      const ws = weekStart(), rows = await hofWeek(ws, nat), left = ws + 7 * 864e5 - Date.now(), th = weekTheme(ws);
       let shown = HOF_PAGE;
       const myI = rows.findIndex((e) => mine.has(e.id));
       const head = `<div class="wk-info"><b>📅 ${T("本周排名", "This week")}</b> <small>${left < 36e5 ? T(`${Math.max(1, Math.ceil(left / 6e4))}分钟后截止`, `ends in ${Math.max(1, Math.ceil(left / 6e4))}m`) : T(`${Math.floor(left / 864e5)}天${Math.floor(left % 864e5 / 36e5)}小时后截止`, `ends in ${Math.floor(left / 864e5)}d ${Math.floor(left % 864e5 / 36e5)}h`)}</small>
-        <div class="small"><b>${th.emoji} ${T(`本周主题：${th.name[0]}`, `This week: ${th.name[1]}`)}</b><br/>${WK_TIER.map((r, i) => `${r.emoji} ${i ? `${WK_TIER[i - 1].upto + 1}~${r.upto}${T("名", "")}` : T("第1名", "#1")}: ${wkRewardTxt(th.t[i])}`).join("<br/>")}<br/>${T("奖励每周更换主题。", "Rewards change every week.")} ${T("下周打开应用时领取奖励，适用于新培养的球员。", "Claim when you open the app next week; applies to your next new player.")}</div>
+        ${nat ? `<div class="small">${T("奖励按所有国家合计的周排名发放。", "Rewards use the weekly ranking of all countries combined.")}</div>` : `<div class="small"><b>${th.emoji} ${T(`本周主题：${th.name[0]}`, `This week: ${th.name[1]}`)}</b><br/>${WK_TIER.map((r, i) => `${r.emoji} ${i ? `${WK_TIER[i - 1].upto + 1}~${r.upto}${T("名", "")}` : T("第1名", "#1")}: ${wkRewardTxt(th.t[i])}`).join("<br/>")}<br/>${T("奖励每周更换主题。", "Rewards change every week.")} ${T("下周打开应用时领取奖励，适用于新培养的球员。", "Claim when you open the app next week; applies to your next new player.")}</div>`}
         ${myI >= 0 ? `<div class="wk-me">${T(`我的最高排名：第${myI + 1}名`, `Your best: #${myI + 1}`)}</div>` : ""}</div>`;
       const go = () => { draw(rows.slice(0, shown), head, rows.length > shown); const b = $("hof-more"); if (b) b.onclick = () => { shown += HOF_PAGE; go(); }; };
       return go();
     }
     // 전체: 옛 기록(배율 따로)은 한 번에, 나머지는 점수 순으로 50명씩
-    await hwInit();
-    const fetchPage = hwPage, ready = hwReady;
-    while (!HW.end && ready().length < HW.shown) await fetchPage();
+    const src = await natSrc(nat), ready = src.ready, pg = nat ? { shown: HOF_PAGE } : HW;
+    const fill = async () => { while (!src.end() && ready().length < pg.shown) await src.page(); };
+    await fill();
     const go = () => {
-      const all = ready(), rows = all.slice(0, HW.shown);
-      const myBest = [...HW.byId.values()].filter((e) => mine.has(e.id)).sort((a, b) => b.sc - a.sc)[0];
+      const all = ready(), rows = all.slice(0, pg.shown);
+      const myBest = src.all().filter((e) => mine.has(e.id)).sort((a, b) => b.sc - a.sc)[0];
       const myRank = myBest ? all.findIndex((e) => e.id === myBest.id) + 1 : 0;
-      const foot = myBest && (!myRank || myRank > HW.shown) ? `<p class="small wk-me">${T(`我的最高记录 ${esc(myBest.name)} · ${N(myBest.sc)}分${myRank ? ` · 世界第${myRank}名` : ""}`, `Your best ${esc(myBest.name)} · ${N(myBest.sc)}${myRank ? ` · #${myRank}` : ""}`)}</p>` : "";
-      draw(rows, "", all.length > HW.shown || !HW.end, foot);
-      const b = $("hof-more"); if (b) b.onclick = async () => { b.disabled = true; b.textContent = T("加载中…", "Loading…"); HW.shown += HOF_PAGE; while (!HW.end && ready().length < HW.shown) await fetchPage(); go(); };
+      const foot = myBest && (!myRank || myRank > pg.shown) ? `<p class="small wk-me">${T(`我的最高记录 ${esc(myBest.name)} · ${N(myBest.sc)}分${myRank ? ` · ${nat ? `${natTag(nat)} 第${myRank}名` : `世界第${myRank}名`}` : ""}`, `Your best ${esc(myBest.name)} · ${N(myBest.sc)}${myRank ? ` · ${nat ? `${natTag(nat)} #${myRank}` : `#${myRank}`}` : ""}`)}</p>` : "";
+      draw(rows, "", all.length > pg.shown || !src.end(), foot);
+      const b = $("hof-more"); if (b) b.onclick = async () => { b.disabled = true; b.textContent = T("加载中…", "Loading…"); pg.shown += HOF_PAGE; try { await fill(); } catch { pg.shown -= HOF_PAGE; } go(); };
     };
     go();
   } catch { if (tok !== openHofWorld.tok) return; box.innerHTML = views + `<p class="hint">${T("连接失败了。请稍后再试。", "Couldn't connect. Please try again later.")}</p>`; bindV(); }
