@@ -273,13 +273,20 @@ function trustLabel(t = S.trust ?? 50) { return t >= 80 ? "💚 절대 신임" :
 /* ---------- ✍️ 계약 ----------
  * 기간(년) · 라운드 수당 · 바이아웃. 계약 중 이적은 구단 동의가 필요해요. */
 function baseSalary(lg, str) {
-  return Math.round(LEAGUES[lg].pay * Math.pow(OVR() / 65, 2) * (1 + (str - 70) / 80) * (1 + G("agent") * .08));
+  const v = Math.round(LEAGUES[lg].pay * Math.pow(OVR() / 65, 2) * (1 + (str - 70) / 80) * (1 + G("agent") * .08));
+  return LEAGUES[lg].gulf ? Math.max(v, 2 * curSalary()) : v;   // 걸프는 지금 받는 수당의 2배 이상을 보장해요
+}
+/* 지금 소속팀 라운드 수당 (계약이 있으면 계약 수당) */
+function curSalary() {
+  if (!S.pro || LEAGUES[S.pro.league].gulf) return 0;
+  const c = S.contract; if (c && c.club === S.pro.club && c.sal) return c.sal;
+  return Math.round(LEAGUES[S.pro.league].pay * Math.pow(OVR() / 65, 2) * (1 + (clubStr(S.pro.league, S.pro.club) - 70) / 80) * (1 + G("agent") * .08));
 }
 function defaultYears() { return S.age <= 23 ? 4 : S.age <= 28 ? 3 : 2; }
 function releaseOf(sal) { return Math.max(1, Math.round(Math.max(marketValue(W.p.me) * 1.6, sal * 36 / 10000))); }   // 억 단위 (시장가치의 1.6배, 최소 두 시즌 연봉)
 /* 협상: 그대로 / 조금 더 / 크게. 실패하면 처음 제안으로 */
 async function negotiate(o, title) {
-  const base = baseSalary(o.league, o.str), yrs = defaultYears();
+  const base = Math.max(baseSalary(o.league, o.str), o.floor || 0), yrs = defaultYears();
   const pAsk = clamp(.72 + G("agent") * .08 + (S.fame >= 250 ? .08 : 0) + (S.flags.renewWill && S.pro && o.club === S.pro.club ? .1 : 0), .3, .95), pBig = clamp(.38 + G("agent") * .1 + (S.fame >= 500 ? .1 : 0), .15, .85);
   const v = await modal({
     emoji: "✍️", title: title || `${esc(o.club)} 계약 협상`, wide: true,

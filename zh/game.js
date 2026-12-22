@@ -1280,7 +1280,7 @@ function offerScreen({ title, hint, offers, stay }) {
         ${S.contract && S.pro && S.phase === "pro" && S.contract.club === S.pro.club && S.contract.years > 0 && o.club !== S.pro.club ? `<span>✍️ ${esc(S.pro.club)} 同意转会概率 <em class="${releaseChance(o) >= .6 ? "up" : releaseChance(o) < .35 ? "dn" : ""}">${Math.round(releaseChance(o) * 100)}%</em></span>` : ""}
         <span class="coach">${coachLine(o.club)}${FORMS[formOf(o.club)].roles.includes(S.pos) ? "" : ` · ⚠️ 没有${ROLE_KO[S.pos]}位置`}</span>
         <span class="race">${ROLE_KO[S.pos]} 竞争对手: ${others.slice(0, 3).map((x) => `${esc(x.n)}${x.id === "rv" ? "⚔️" : ""} ${Math.round(pOvr(x))}`).join(" · ")}</span>
-        ${LEAGUES[o.league].gulf ? `<span class="gulf">💰 ${T("年薪翻倍以上，但金球奖评分不利", "2x+ salary, but a weaker Ballon d'Or score")}</span>` : ""}
+        ${LEAGUES[o.league].gulf ? `<span class="gulf">💰 ${T("当前出场费的2倍以上，但金球奖评分不利", "2x+ your current match fee, but a weaker Ballon d'Or score")}</span>` : ""}
         ${rv ? `<span class="rv">⚔️ 宿敌 ${esc(S.rival.name)}的球队${S.rival.pos === S.pos ? " (同位置首发竞争!)" : " (同队效力)"}</span>` : ""}</div></button>`;
       } catch (e) { console.warn(e); return `<button class="offer" data-i="${i}"><div class="of-mid"><b>${esc(o.club)}</b><span>${LEAGUES[o.league] ? LEAGUES[o.league].flag + " " + LEAGUES[o.league].name : ""} · 实力 ${Math.round(o.str)}</span></div></button>`; }
     }).join("") || `<p class="hint">这次没有邀约。</p>`;
@@ -1930,6 +1930,7 @@ async function offseason() {
   }
   if (choice) {
     const from = P.club, fee = marketValue(W.p.me), paid = !free ? ` (转会费 ${fmtMV(fee)})` : " (自由转会)";
+    if (choice.gulf) choice.floor = 2 * curSalary();   // 옮기기 전 수당 기준 2배를 계약까지 그대로
     if (!free) payFee(choice.club, from, fee);
     joinClub(choice); addLog(`💼 转会到 ${LEAGUES[choice.league].flag} ${choice.club}！${paid}`); news(`🔁 ${S.name}，${from} → ${choice.club} 转会${paid}` + (!free ? T(` · 转会费归${from}俱乐部`, ` · fee goes to ${from}`) : "")); S.fame += 5;
     const ctN = await negotiate(choice, `✍️ ${esc(choice.club)}入队谈判`);

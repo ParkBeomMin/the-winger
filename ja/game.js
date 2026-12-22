@@ -1280,7 +1280,7 @@ function offerScreen({ title, hint, offers, stay }) {
         ${S.contract && S.pro && S.phase === "pro" && S.contract.club === S.pro.club && S.contract.years > 0 && o.club !== S.pro.club ? `<span>✍️ ${esc(S.pro.club)}が移籍を認める確率 <em class="${releaseChance(o) >= .6 ? "up" : releaseChance(o) < .35 ? "dn" : ""}">${Math.round(releaseChance(o) * 100)}%</em></span>` : ""}
         <span class="coach">${coachLine(o.club)}${FORMS[formOf(o.club)].roles.includes(S.pos) ? "" : ` · ⚠️ ${ROLE_KO[S.pos]}の枠なし`}</span>
         <span class="race">${ROLE_KO[S.pos]}の競争相手: ${others.slice(0, 3).map((x) => `${esc(x.n)}${x.id === "rv" ? "⚔️" : ""} ${Math.round(pOvr(x))}`).join(" · ")}</span>
-        ${LEAGUES[o.league].gulf ? `<span class="gulf">💰 ${T("年俸2倍以上、ただしバロンドールの評価は不利", "2x+ salary, but a weaker Ballon d'Or score")}</span>` : ""}
+        ${LEAGUES[o.league].gulf ? `<span class="gulf">💰 ${T("今の出場給の2倍以上、ただしバロンドールの評価は不利", "2x+ your current match fee, but a weaker Ballon d'Or score")}</span>` : ""}
         ${rv ? `<span class="rv">⚔️ ライバル${esc(S.rival.name)}のチーム${S.rival.pos === S.pos ? " (同じポジションでレギュラー争い！)" : " (チームメイトになります)"}</span>` : ""}</div></button>`;
       } catch (e) { console.warn(e); return `<button class="offer" data-i="${i}"><div class="of-mid"><b>${esc(o.club)}</b><span>${LEAGUES[o.league] ? LEAGUES[o.league].flag + " " + LEAGUES[o.league].name : ""} · 戦力 ${Math.round(o.str)}</span></div></button>`; }
     }).join("") || `<p class="hint">今回はオファーがありません。</p>`;
@@ -1930,6 +1930,7 @@ async function offseason() {
   }
   if (choice) {
     const from = P.club, fee = marketValue(W.p.me), paid = !free ? `（移籍金 ${fmtMV(fee)}）` : "（フリー移籍）";
+    if (choice.gulf) choice.floor = 2 * curSalary();   // 옮기기 전 수당 기준 2배를 계약까지 그대로
     if (!free) payFee(choice.club, from, fee);
     joinClub(choice); addLog(`💼 ${LEAGUES[choice.league].flag} ${choice.club}へ移籍！${paid}`); news(`🔁 ${S.name}、${from} → ${choice.club} 移籍${paid}` + (!free ? T(` · 移籍金は${from}のクラブ資金から`, ` · fee goes to ${from}`) : "")); S.fame += 5;
     const ctN = await negotiate(choice, `✍️ ${esc(choice.club)} 入団交渉`);

@@ -1280,7 +1280,7 @@ function offerScreen({ title, hint, offers, stay }) {
         ${S.contract && S.pro && S.phase === "pro" && S.contract.club === S.pro.club && S.contract.years > 0 && o.club !== S.pro.club ? `<span>✍️ ${esc(S.pro.club)} release odds <em class="${releaseChance(o) >= .6 ? "up" : releaseChance(o) < .35 ? "dn" : ""}">${Math.round(releaseChance(o) * 100)}%</em></span>` : ""}
         <span class="coach">${coachLine(o.club)}${FORMS[formOf(o.club)].roles.includes(S.pos) ? "" : ` · ⚠️ No ${ROLE_KO[S.pos]} slot`}</span>
         <span class="race">${ROLE_KO[S.pos]} rivals: ${others.slice(0, 3).map((x) => `${esc(x.n)}${x.id === "rv" ? "⚔️" : ""} ${Math.round(pOvr(x))}`).join(" · ")}</span>
-        ${LEAGUES[o.league].gulf ? `<span class="gulf">💰 ${T("연봉 2배 이상, 대신 발롱도르 점수는 불리", "2x+ salary, but a weaker Ballon d'Or score")}</span>` : ""}
+        ${LEAGUES[o.league].gulf ? `<span class="gulf">💰 ${T("지금 수당의 2배 이상, 대신 발롱도르 점수는 불리", "2x+ your current match fee, but a weaker Ballon d'Or score")}</span>` : ""}
         ${rv ? `<span class="rv">⚔️ Rival ${esc(S.rival.name)}'s team${S.rival.pos === S.pos ? " (same position, battle for a start!)" : " (you'd be teammates)"}</span>` : ""}</div></button>`;
       } catch (e) { console.warn(e); return `<button class="offer" data-i="${i}"><div class="of-mid"><b>${esc(o.club)}</b><span>${LEAGUES[o.league] ? LEAGUES[o.league].flag + " " + LEAGUES[o.league].name : ""} · Strength ${Math.round(o.str)}</span></div></button>`; }
     }).join("") || `<p class="hint">No offers this time.</p>`;
@@ -1930,6 +1930,7 @@ async function offseason() {
   }
   if (choice) {
     const from = P.club, fee = marketValue(W.p.me), paid = !free ? ` (Fee ${fmtMV(fee)})` : " (Free transfer)";
+    if (choice.gulf) choice.floor = 2 * curSalary();   // 옮기기 전 수당 기준 2배를 계약까지 그대로
     if (!free) payFee(choice.club, from, fee);
     joinClub(choice); addLog(`💼 Moving to ${LEAGUES[choice.league].flag} ${choice.club}!${paid}`); news(`🔁 ${S.name}, ${from} → ${choice.club}${paid}` + (!free ? T(` · 이적료는 ${from} 구단 자금으로`, ` · fee goes to ${from}`) : "")); S.fame += 5;
     const ctN = await negotiate(choice, `✍️ Signing talks with ${esc(choice.club)}`);

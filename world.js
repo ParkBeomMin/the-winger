@@ -645,6 +645,9 @@ function teamFor(club, opts = {}) {
   const bench = benchOf(ps, xi);
   return { name: club, kit: W.c[club].kit, xi, bench, form: co.f, style: co.s, coach: co.n, adv: opts.home ? 1.5 : 0, meBench: bench.some((p) => p.id === "me") };
 }
+/* 내 리그가 아닌 2부·걸프는 가벼운 계산(genMatch)으로 돌려요. 확장 후 라운드 시간 +25% 안에 넣기 */
+function liteLg(lg) { return (lg.div === 2 || lg.gulf) && !(S.pro && lg.id === S.pro.league); }
+function playAILite(H, A) { const m = genMatch(H, A), r = finishMatch(m); r.m = m; return r; }
 function playAI(H, A) { const m = typeof ENG5 !== "undefined" && ENG5.on ? runSim(H, A) : genMatch(H, A), r = finishMatch(m); r.m = m; return r; }
 
 /* ---------- 리그 일정 / 순위 ---------- */
@@ -677,10 +680,10 @@ function rankOf(club) { const l = W.c[club].l; return sortedTable(l).findIndex((
 function myRank() { return rankOf(S.pro.club); }
 function simRoundRest(round, skip) {
   for (const lg of LEAGUES) {
-    const leaderBefore = sortedTable(lg.id)[0][0];
+    const leaderBefore = sortedTable(lg.id)[0][0], lite = liteLg(lg);
     for (const [h, a] of S.lgs[lg.id].rounds[round]) {
       if (skip && (h === skip || a === skip)) continue;
-      credit(playAI(teamFor(h, { home: true }), teamFor(a)), "league", lg.id, h, a);
+      credit((lite ? playAILite : playAI)(teamFor(h, { home: true }), teamFor(a)), "league", lg.id, h, a);
     }
     const leader = sortedTable(lg.id)[0][0];
     if (round >= 5 && leader !== leaderBefore && (lg.div === 1 || (S.pro && lg.id === S.pro.league))) news(`📈 ${lg.flag} ${leader}, ${lg.name} 선두 등극`);
