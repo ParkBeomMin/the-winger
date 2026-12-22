@@ -61,11 +61,68 @@ const W2Xmas = (() => {
     { c: "#c9d1d9", c2: "#1f8a4c", p: "snow", n: L("호랑가시나무", "Holly", "冬青", "ヒイラギ") },
     { c: "#5b2a8c", c2: "#ffd34d", p: "star", n: L("별밤", "Starry night", "星空", "星空") },
     { c: "#f2c230", c2: "#4a2c10", p: "soccer", n: L("황금 축구공", "Golden football", "金色足球", "金のサッカーボール") },
+    // v2.12.7 희귀 공 5종 (12~16). 조건을 채우면 열려요. 그림은 balls2.webp
+    { c: "#e8b923", c2: "#fff4c2", p: "soccer", n: L("금빛 공", "Gilded ball", "金光球", "金色のボール"), rare: "gold" },
+    { c: "#8fd3ff", c2: "#ffffff", p: "snow", n: L("눈꽃 크리스탈", "Snow crystal", "雪花水晶", "雪の結晶クリスタル"), rare: "crystal" },
+    { c: "#1b2a6b", c2: "#5dffb0", p: "stripe", n: L("오로라", "Aurora", "极光", "オーロラ"), rare: "aurora" },
+    { c: "#8a5228", c2: "#ff2e2e", p: "dots", n: L("빨간 코 루돌프", "Red-nosed reindeer", "红鼻子驯鹿", "赤鼻のトナカイ"), rare: "rudolph" },
+    { c: "#c8102e", c2: "#ffd34d", p: "star", n: L("산타 한정", "Santa limited", "圣诞老人限定", "サンタ限定"), rare: "santa" },
   ];
+  const BASE_N = 12;
+  /* ---------- 희귀 공 해제 조건 (기기 기록 rd()/wr()에만 저장) ---------- */
+  const SANTA_DAYS = ["2026-12-24", "2026-12-25"];
+  const RARE = {
+    gold: { need: 3, prog: (m) => m.mp || 0, how: L("이벤트 기간에 경기 3판", "Play 3 matches during the event", "活动期间进行3场比赛", "イベント期間に3試合プレー"), u: L("판", " matches", "场", "試合") },
+    crystal: { need: 1, prog: (m) => (m.g2 ? 1 : 0), how: L("한 경기에서 2골 넣기", "Score 2 goals in one match", "在一场比赛中进2球", "1試合で2ゴール") },
+    aurora: { need: 3, prog: (m) => (m.vd || []).length, how: L("서로 다른 날 3일 접속", "Visit on 3 different days", "在3个不同的日子登录", "別々の日に3日ログイン"), u: L("일", " days", "天", "日") },
+    rudolph: { need: 1, prog: (m) => ((m.hung || 0) > 0 ? 1 : 0), how: L("소원 공을 처음 걸면", "Hang your first wish ball", "第一次挂上许愿球", "はじめて願いボールを飾る") },
+    santa: { need: 1, prog: (m) => (m.santa ? 1 : 0), how: L("12/24~25에 경기 1판", "Play 1 match on Dec 24-25", "12/24~25 进行1场比赛", "12/24〜25に1試合プレー") },
+  };
+  const rareOf = (i) => (BALLS[i] && BALLS[i].rare ? RARE[BALLS[i].rare] : null);
+  const ballOpen = (i, m = rd()) => { const r = rareOf(i); return !r || r.prog(m) >= r.need; };
+  function lockText(i) {
+    const r = rareOf(i), p = Math.min(r.need, r.prog(rd()));
+    return `🔒 <b>${BALLS[i].n}</b>: ${r.how}${r.need > 1 ? ` (${p}/${r.need}${r.u || ""})` : ""}`;
+  }
+  // 새로 열린 공이 있으면 "🎁 새 공 획득!" 알림 + GA. 한 번 알린 공은 m.got에 남겨요
+  function checkUnlocks(src) {
+    if (!on()) return [];
+    const m = rd(), got = m.got || [], fresh = [];
+    for (let i = BASE_N; i < BALLS.length; i++) { const k = BALLS[i].rare; if (!got.includes(k) && ballOpen(i, m)) { got.push(k); fresh.push(i); } }
+    if (!fresh.length) return [];
+    m.got = got; wr(m);
+    for (const i of fresh) ev("xmas_ball_unlock", { ball: BALLS[i].rare, src: src || "" });
+    const msg = `🎁 <b>${L("새 공 획득!", "New ball unlocked!", "获得新球！", "新しいボール獲得！")}</b><br/>${fresh.map((i) => "✨ " + BALLS[i].n).join("<br/>")}`;
+    if (typeof toast === "function") toast(msg, 4000);
+    // 공 고르기 화면이 열려 있으면 자물쇠만 바로 풀어 줘요
+    if (root) root.querySelectorAll(".xm-balls [data-b]").forEach((b) => { if (ballOpen(+b.dataset.b, m)) b.classList.remove("lk"); });
+    return fresh;
+  }
+  // 경기 끝: game.js의 summarize() 반환값(결과)만 읽어요. 경기 로직·결과는 그대로. 이벤트 기간이 아니면 아무것도 안 해요
+  function onMatch(r) {
+    if (!on() || !r || typeof r !== "object") return;
+    const m = rd(); m.mp = (m.mp || 0) + 1;
+    if ((r.goals | 0) >= 2) m.g2 = 1;
+    if (SANTA_DAYS.includes(ymd(now()))) m.santa = 1;
+    wr(m);
+    setTimeout(() => checkUnlocks("match"), 1600);   // 결과 화면이 뜬 뒤에 알려요
+  }
+  function hookMatch() {
+    if (!on() || typeof window.summarize !== "function" || window.summarize.__xm) return;
+    const orig = window.summarize;
+    const f = function () { const r = orig.apply(this, arguments); try { onMatch(r); } catch {} return r; };
+    f.__xm = 1; window.summarize = f;
+  }
+  function markVisit() {
+    if (!on()) return;
+    const m = rd(), d = ymd(now()), vd = m.vd || [];
+    if (!vd.includes(d)) { vd.push(d); m.vd = vd.slice(-12); wr(m); }
+  }
   /* ---------- 그림 에셋 (assets/xmas). 못 불러오면 아래 canvas 그림으로 대신 ---------- */
-  const ART = {}, ART_V = "2";
+  const ART = {}, ART_V = "3"; let artT0 = 0;
   function loadArt() {
-    for (const n of ["bg", "tree", "balls", "star", "flag", "player", "card"]) {
+    if (!artT0) artT0 = performance.now();
+    for (const n of ["bg", "tree", "balls", "balls2", "star", "player", "card", "wind_arrow", "wind_calm"]) {
       if (ART[n]) continue;
       const im = new Image(); im.decoding = "async"; ART[n] = im;
       im.onerror = () => { im._bad = 1; };
@@ -73,12 +130,14 @@ const W2Xmas = (() => {
     }
   }
   const art = (n) => { const im = ART[n]; return im && !im._bad && im.complete && im.naturalWidth > 0 ? im : null; };
-  // balls.webp: 120x153 칸 12개(가로 한 줄), 공 원 중심 (60, 93), 반지름 60
+  // v2.12.7: 배경·트리 그림이 오기 전엔 임시 트리 대신 "트리 준비 중…". 3초가 지나거나 못 불러오면 그때만 canvas 트리
+  const artWait = () => { const k = ["bg", "tree"]; if (k.some((n) => ART[n] && ART[n]._bad)) return false; return k.some((n) => !art(n)) && performance.now() - artT0 < 3000; };
+  // balls.webp: 120x153 칸 12개(가로 한 줄), 공 원 중심 (60, 93), 반지름 60. balls2.webp: 같은 칸으로 희귀 공 5개
   const BCELL = { w: 120, h: 153, cx: 60, cy: 93, r: 60 };
   function drawBall(g, x, y, r, b, glow) {
-    const B = BALLS[b] || BALLS[0], sh = art("balls");
+    const B = BALLS[b] || BALLS[0], rare = !!(BALLS[b] && b >= BASE_N), sh = art(rare ? "balls2" : "balls");
     if (sh) {
-      const k = r / BCELL.r, i = BALLS[b] ? b : 0;
+      const k = r / BCELL.r, i = rare ? b - BASE_N : BALLS[b] ? b : 0;
       g.save();
       if (glow) { g.shadowColor = "rgba(255,240,170,.95)"; g.shadowBlur = r * 1.6; }
       g.drawImage(sh, i * BCELL.w, 0, BCELL.w, BCELL.h, x - BCELL.cx * k, y - BCELL.cy * k, BCELL.w * k, BCELL.h * k);
@@ -105,14 +164,17 @@ const W2Xmas = (() => {
   function poly(g, x, y, r, n, a0, fill) { g.beginPath(); for (let i = 0; i < n; i++) { const a = a0 + i * Math.PI * 2 / n; g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } g.closePath(); g.fillStyle = fill; g.fill(); }
 
   /* ---------- 장면: 논리 좌표 360 x 600 ---------- */
-  const WW = 360, WH = 600, GROUND = 540, BALL0 = { x: 62, y: 520 }, BR = 11;
-  const TREE = { cx: 236, top: 118, base: 472, tiers: [[110, 236, 60], [163, 308, 80], [207, 380, 101], [209, 472, 121]] };   // v2.12.2 에셋: 그림 트리(4단) 실루엣에 맞춤   // [꼭대기 y, 밑 y, 밑 반폭]
+  const WW = 360, WH = 600, GROUND = 540, KICK_L = 32, KICK_R = 328,   /* 트리 가운데(180) 기준 좌우 대칭, 375×698에서 선수가 안 잘리는 끝 */ BALL0 = { x: KICK_L, y: 520 }, BR = 11;
+  // v2.12.7: 좌우 양쪽에서 차게 되면서 트리를 가운데(cx 180)로 옮기고 0.85배로 줄여요. 땅(TG) 기준으로 줄여서 줄기는 그대로 땅에 붙어요
+  const TK = .85, TG = 542, ty = (y) => TG + (y - TG) * TK;
+  const TREE0 = [[110, 236, 60], [163, 308, 80], [207, 380, 101], [209, 472, 121]];   // v2.12.2 그림 트리 실루엣(원래 크기)
+  const TREE = { cx: 180, top: ty(118), base: ty(472), tiers: TREE0.map(([t, b, hw]) => [ty(t), ty(b), hw * TK]) };   // v2.12.2 에셋: 그림 트리(4단) 실루엣에 맞춤   // [꼭대기 y, 밑 y, 밑 반폭]
   function inTree(x, y) {
     for (const [t, b, hw] of TREE.tiers) { if (y < t || y > b) continue; const w = hw * (y - t) / (b - t); if (Math.abs(x - TREE.cx) <= w - 4) return true; }
     return false;
   }
   // slot: 트리 상자 안 위치를 0~99 격자 두 개로 (ix * 100 + iy)
-  const SX0 = TREE.cx - 124, SX1 = TREE.cx + 124, SY0 = TREE.top, SY1 = TREE.base;
+  const SX0 = TREE.cx - 124 * TK, SX1 = TREE.cx + 124 * TK, SY0 = TREE.top, SY1 = TREE.base;
   const toSlot = (x, y) => Math.round((x - SX0) / (SX1 - SX0) * 99) * 100 + Math.round((y - SY0) / (SY1 - SY0) * 99);
   const fromSlot = (s) => { s = Math.max(0, Math.min(9999, s | 0)); return { x: SX0 + Math.floor(s / 100) / 99 * (SX1 - SX0), y: SY0 + (s % 100) / 99 * (SY1 - SY0) }; };
   function randomSlot(seed) {
@@ -256,6 +318,7 @@ const W2Xmas = (() => {
     ph: L("예: 내년엔 발롱도르!", "e.g. Ballon d'Or next year!", "例：明年拿金球奖！", "例：来年こそバロンドール！"),
     pick: L("공 무늬", "Ball design", "球的图案", "ボールの柄"),
     toKick: L("⚽ 차러 가기", "⚽ Go kick", "⚽ 去射门", "⚽ 蹴りに行く"),
+    loading: L("🎄 트리 준비 중…", "🎄 Getting the tree ready…", "🎄 圣诞树准备中…", "🎄 ツリーを準備中…"),
     hint: L("공을 뒤로 끌었다 놓아요. 끈 방향이 각도, 거리가 힘이에요", "Pull back and release. Direction = angle, distance = power", "向后拖动再松开。方向决定角度，距离决定力度", "後ろに引いて離そう。向きが角度、距離がパワー"),
     edit: L("✏️ 소원 고치기", "✏️ Edit wish", "✏️ 修改愿望", "✏️ 願いを直す"),
     miss: L("아깝다! 다시 차 봐요", "So close! Try again", "差一点！再踢一次", "惜しい！もう一回"),
@@ -284,6 +347,15 @@ const W2Xmas = (() => {
     reset: L("🧹 내 기록 지우기 (테스트 주소 전용)", "🧹 Clear my record (test only)", "🧹 清除我的记录（仅测试）", "🧹 記録を消す（テスト専用）"),
     resetDone: L("기록을 지웠어요. 다시 찰 수 있어요", "Record cleared. You can kick again", "已清除记录，可以再踢一次", "記録を消しました。もう一度蹴れます"),
     tries: (n) => L(`${n}번째 시도`, `Try ${n}`, `第 ${n} 次`, `${n} 回目`),
+    rareHint: L("✨ 희귀 공: 누르면 여는 방법이 보여요", "✨ Rare balls: tap to see how to unlock", "✨ 稀有球：点一下查看解锁方法", "✨ レアボール：タップで入手方法を表示"),
+    adMore: L("📺 광고 보고 하나 더", "📺 Watch ad for 1 more", "📺 看广告再挂一个", "📺 広告を見てもう1つ"),
+    adTitle: L("소원 하나 더", "One more wish", "再许一个愿", "願いをもう1つ"),
+    adPrompt: L("광고 1편을 끝까지 보면 오늘 소원 공을 하나 더 걸 수 있어요. 하루 1번까지예요.", "Finish 1 ad to hang one more wish ball today. Once a day.", "完整观看1条广告，今天可以再挂一个许愿球。每天1次。", "広告を1本最後まで見ると、今日もう1つ願いボールを飾れます。1日1回までです。"),
+    adGo: L("📺 광고를 봤어요! 소원을 하나 더 적어 주세요", "📺 Thanks for watching! Write one more wish", "📺 已看完广告！再写一个愿望吧", "📺 広告を見ました！もう1つ願いを書いてね"),
+    adNo: L("지금 볼 수 있는 광고가 없어요. 내일 다시 걸 수 있어요", "No ad available right now. Come back tomorrow", "暂时没有可看的广告。明天可以再挂", "今見られる広告がありません。明日また飾れます"),
+    adSkip: L("광고를 끝까지 보지 않아 공을 받지 못했어요", "The ad wasn't finished, so no extra ball", "广告未看完，未获得额外的球", "広告を最後まで見なかったため、追加できません"),
+    doneAd: L("오늘 소원을 걸었어요 ✨ 광고를 보면 하나 더 걸 수 있어요", "Wish hung today ✨ Watch an ad to hang one more", "今天的愿望已挂好 ✨ 看广告可以再挂一个", "今日の願いを飾りました ✨ 広告を見るともう1つ飾れます"),
+    doneAll: L("오늘 소원 2개를 다 걸었어요 ✨ 내일 또 걸 수 있어요", "Both wishes hung for today ✨ Come back tomorrow", "今天的2个愿望都挂好了 ✨ 明天再来", "今日の願いを2つ飾りました ✨ また明日"),
   };
   const CSS = `#xm{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;background:#06121f;color:#eef6f0;height:100dvh;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
 #xm[hidden]{display:none}
@@ -308,6 +380,10 @@ const W2Xmas = (() => {
 #xm .xm-balls button.on{border-color:#ffe45a;background:radial-gradient(circle at 50% 55%,rgba(255,228,90,.35),rgba(255,228,90,.06) 72%);transform:scale(1.08);box-shadow:0 0 12px rgba(255,228,90,.45)}
 #xm .xm-balls button.on::after{content:"✓";position:absolute;right:-3px;bottom:-3px;width:16px;height:16px;border-radius:50%;background:#ffe45a;color:#14301f;font-size:11px;line-height:16px;font-weight:700}
 #xm .xm-balls canvas{position:static;width:38px;height:38px}
+#xm .xm-balls button.lk canvas{filter:grayscale(.75) brightness(.8);opacity:.8}
+#xm .xm-balls button.lk::before{content:"🔒";position:absolute;right:-2px;bottom:-3px;font-size:12px;line-height:1}
+#xm .xm-balls button.rr:not(.lk){box-shadow:0 0 9px rgba(255,214,90,.55);border-color:rgba(255,214,90,.55)}
+#xm .xm-balls button.rr.on{border-color:#ffe45a}
 #xm .xm-bn{color:#ffe45a;font-weight:700}
 #xm .xm-card{position:absolute;left:12px;right:12px;bottom:10px;background:rgba(11,30,20,.96);border:1.5px solid #ffe45a;border-radius:14px;padding:10px 12px;font-size:.92rem;line-height:1.45;box-shadow:0 6px 24px rgba(0,0,0,.5)}
 #xm .xm-card .w{word-break:break-all}
@@ -355,16 +431,39 @@ const W2Xmas = (() => {
     if (!on()) return;
     build(); loadArt(); root.hidden = false; document.body.style.overflow = "hidden";
     ev("xmas_open", { src: src || "btn" });
-    const m = rd(); m.opened = (m.opened || 0) + 1; wr(m);
+    const m = rd(); m.opened = (m.opened || 0) + 1; wr(m); markVisit();
+    setTimeout(() => checkUnlocks("open"), 700);
     if (typeof Bgm !== "undefined") { if (Bgm.mode !== "xmas") prevBgm = Bgm.mode; Bgm.set("xmas"); }
     setMode("tree"); fit(); load(true); loop();
   }
   function close() { if (!root) return; root.hidden = true; document.body.style.overflow = ""; cancelAnimationFrame(raf); raf = 0; card = null; aim = null; shot = null; if (typeof Bgm !== "undefined" && Bgm.mode === "xmas") Bgm.set(prevBgm || "menu"); refreshEntry(); }
-  // 하루 1개 제한은 라이브 주소에서만. 테스트 주소에선 몇 번이든 다시 걸 수 있어요
-  const hungToday = () => LIVE && !!(rd().days || {})[today()];
+  // 하루 1개(+광고 1개) 제한은 라이브 주소에서만. 테스트 주소에선 몇 번이든 다시 걸 수 있어요
+  const AD_SUF = "_ad";   // 광고로 건 두 번째 공: 문서 id uid_YYYYMMDD_ad
+  const dayHung = () => !!(rd().days || {})[today()];
+  const adHung = () => !!(rd().days || {})[today() + AD_SUF];
+  const adPass = () => rd().adPass === today() && dayHung() && !adHung();   // 광고를 끝까지 봐서 오늘 두 번째 공을 걸 수 있음
+  const LIMIT = LIVE || /[?&]xmday=1/.test(location.search);   // 테스트 주소에서 ?xmday=1 이면 하루 제한 화면을 그대로 흉내(서버 쓰기는 여전히 없음)
+  const hungToday = () => LIMIT && dayHung() && !adPass();
+  let adFail = false;   // 이번 접속에서 광고가 안 나왔으면 버튼을 숨겨요
+  const adOk = () => !adFail && typeof W2Reward !== "undefined" && typeof W2Reward.xmasAdOk === "function" && W2Reward.xmasAdOk();
+  const canAd = () => dayHung() && !adHung() && !adPass() && adOk();
+  async function watchAd() {
+    if (!canAd()) return setMode("tree");
+    let res = "unavailable";
+    try { res = await W2Reward.xmasAd(T_.adTitle, T_.adPrompt); } catch {}
+    if (res === "viewed") {
+      const m = rd(); m.adPass = today(); wr(m);
+      ev("xmas_ad_wish", { day: today() });
+      draft = { wish: "", ball: ballOpen(draft.ball) ? draft.ball : 0 };
+      return setMode("write", T_.adGo);
+    }
+    if (res === "busy" || res === "cancel") return setMode("tree");
+    if (res === "unavailable") adFail = true;
+    setMode("tree", res === "dismissed" ? T_.adSkip : T_.adNo, true);
+  }
   function resetMine() {
     for (const k of ["w2-xmas", "w2en-xmas", "w2zh-xmas", "w2ja-xmas"]) try { localStorage.removeItem(k); } catch {}
-    draft = { wish: "", ball: 0 }; fails = 0; shot = null; aim = null; hit = null;
+    draft = { wish: "", ball: 0 }; fails = 0; shot = null; aim = null; hit = null; adFail = false;
     viewTree = Math.max(1, Math.min(viewTree, navMax())); setMode("tree", T_.resetDone);
   }
   function navUI() {
@@ -376,7 +475,7 @@ const W2Xmas = (() => {
     nav.querySelector("[data-n='1']").disabled = viewTree >= max;
     const me = nav.querySelector(".me"); me.textContent = T_.myTree; me.hidden = !mt || mt === viewTree;
   }
-  function newWind() { wind = fails >= 3 ? 0 : Math.round((Math.random() * 2 - 1) * 4) ; }   // -4 ~ +4 단계
+  function newWind() { wind = fails >= 3 ? 0 : Math.round((Math.random() * 2 - 1) * 4); BALL0.x = Math.random() < .5 ? KICK_L : KICK_R; }   // 바람 -4 ~ +4 단계, 차는 자리도 매번 좌우 랜덤(v2.12.7)
   function setMode(m, msg, warn) {
     mode = m; card = null;
     const bot = root.querySelector(".xm-bot"), me = rd();
@@ -384,26 +483,33 @@ const W2Xmas = (() => {
     root.querySelector(".xm-l").innerHTML = mode === "shoot" ? `${T_.wind} <b>${wind === 0 ? T_.calm : (wind < 0 ? "← " : "→ ") + Math.abs(wind)}</b>` : `${T_.treeN(viewTree)} · ${T_.count(n)}${LIVE ? "" : " · " + T_.demo}`;
     root.querySelector(".xm-r").textContent = mode === "shoot" && fails ? T_.tries(fails + 1) : mode === "shoot" ? T_.treeN(shootTree) : mode === "tree" ? T_.tap : "";
     if (m === "tree") {
-      const done = hungToday();
-      bot.innerHTML = `<div class="xm-msg ${warn ? "warn" : ""}">${msg || (done ? T_.done : T_.sub)}</div>
-        <div class="xm-row">${done ? `<button class="btn btn-primary" data-a="share">${T_.share}</button>` : `<button class="btn btn-primary" data-a="write">${T_.go}</button>${ICO("share")}`}${ICO("save")}<button class="btn btn-ghost xm-ic" data-a="close" aria-label="${escH(T_.close)}" title="${escH(T_.close)}">✕</button></div>${LIVE ? "" : `<button class="xm-reset" data-a="reset">${T_.reset}</button>`}`;
+      const done = hungToday(), ad = canAd(), both = LIMIT && dayHung() && adHung();
+      bot.innerHTML = `<div class="xm-msg ${warn ? "warn" : ""}">${msg || (both ? T_.doneAll : done ? (ad ? T_.doneAd : T_.done) : adPass() ? T_.adGo : T_.sub)}</div>
+        <div class="xm-row">${done ? (ad ? `<button class="btn btn-primary" data-a="ad">${T_.adMore}</button>${ICO("share")}` : `<button class="btn btn-primary" data-a="share">${T_.share}</button>`) : `<button class="btn btn-primary" data-a="write">${T_.go}</button>${ad ? `<button class="btn btn-ghost xm-ic" data-a="ad" aria-label="${escH(T_.adMore)}" title="${escH(T_.adMore)}">📺</button>` : ICO("share")}`}${ICO("save")}<button class="btn btn-ghost xm-ic" data-a="close" aria-label="${escH(T_.close)}" title="${escH(T_.close)}">✕</button></div>${LIVE ? "" : `<button class="xm-reset" data-a="reset">${T_.reset}</button>`}`;
     } else if (m === "write") {
+      if (!ballOpen(draft.ball)) draft.ball = 0;
       bot.innerHTML = `<div class="xm-lbl"><span>${T_.write}</span><span class="xm-n">0/${MAXLEN}</span></div>
         <textarea maxlength="${MAXLEN}" placeholder="${escH(T_.ph)}">${escH(draft.wish)}</textarea>
         <div class="xm-lbl"><span>${T_.pick}</span><span class="xm-bn">${BALLS[draft.ball].n}</span></div>
-        <div class="xm-balls">${BALLS.map((b, i) => `<button data-b="${i}" class="${i === draft.ball ? "on" : ""}" aria-label="${escH(b.n)}"><canvas width="76" height="76"></canvas></button>`).join("")}</div>
-        <div class="xm-msg ${warn ? "warn" : ""}">${msg || ""}</div>
+        <div class="xm-balls">${BALLS.map((b, i) => `<button data-b="${i}" class="${[i === draft.ball ? "on" : "", b.rare ? "rr" : "", ballOpen(i) ? "" : "lk"].join(" ").trim()}" aria-label="${escH(b.n)}${ballOpen(i) ? "" : " 🔒"}"><canvas width="76" height="76"></canvas></button>`).join("")}</div>
+        <div class="xm-msg ${warn ? "warn" : ""}">${msg || T_.rareHint}</div>
         <div class="xm-row"><button class="btn btn-ghost" data-a="tree">←</button><button class="btn btn-primary" data-a="kick" style="flex:3">${T_.toKick}</button></div>`;
       const paintBalls = () => bot.querySelectorAll(".xm-balls canvas").forEach((c, i) => { const x = c.getContext("2d"); x.clearRect(0, 0, 76, 76); drawBall(x, 38, 44, 27, i); });
       paintBalls(); if (!art("balls")) { const im = ART.balls; if (im && !im._bad) im.addEventListener("load", () => { if (root && bot.querySelector(".xm-balls")) paintBalls(); }, { once: true }); }
       const ta = bot.querySelector("textarea"), cnt = bot.querySelector(".xm-n");
       const upd = () => { draft.wish = ta.value.replace(/\s+/g, " ").slice(0, MAXLEN); cnt.textContent = `${[...ta.value].length}/${MAXLEN}`; };
       ta.oninput = upd; upd();
-      bot.querySelectorAll("[data-b]").forEach((b) => b.onclick = () => { draft.ball = +b.dataset.b; bot.querySelectorAll("[data-b]").forEach((x) => x.classList.toggle("on", x === b)); bot.querySelector(".xm-bn").textContent = BALLS[draft.ball].n; sfx("tap"); });
+      bot.querySelectorAll("[data-b]").forEach((b) => b.onclick = () => {
+        const i = +b.dataset.b, mg = bot.querySelector(".xm-msg"); sfx("tap");
+        if (!ballOpen(i)) { mg.className = "xm-msg"; mg.innerHTML = lockText(i); return; }   // 잠긴 공: 조건과 진행도만 보여 줘요
+        draft.ball = i; bot.querySelectorAll("[data-b]").forEach((x) => x.classList.toggle("on", x === b)); bot.querySelector(".xm-bn").textContent = BALLS[draft.ball].n;
+        mg.className = "xm-msg"; mg.innerHTML = BALLS[i].rare ? "✨ " + BALLS[i].n : "";
+      });
     } else if (m === "shoot") {
       bot.innerHTML = `<div class="xm-msg ${warn ? "warn" : ""}">${msg || T_.hint}</div><div class="xm-row"><button class="btn btn-ghost" data-a="write">${T_.edit}</button></div>`;
     } else if (m === "hung") {
-      bot.innerHTML = `<div class="xm-msg ${warn ? "warn" : ""}">${msg || T_.hung}</div><div class="xm-row"><button class="btn btn-primary" data-a="share">${T_.share}</button>${ICO("save")}<button class="btn btn-ghost xm-ic" data-a="tree" aria-label="${escH(T_.tree)}" title="${escH(T_.tree)}">🌲</button></div>`;
+      const ad = LIMIT && canAd();
+      bot.innerHTML = `<div class="xm-msg ${warn ? "warn" : ""}">${msg || T_.hung}</div><div class="xm-row"><button class="btn btn-primary" data-a="share">${T_.share}</button>${ad ? `<button class="btn btn-ghost xm-ic" data-a="ad" aria-label="${escH(T_.adMore)}" title="${escH(T_.adMore)}">📺</button>` : ""}${ICO("save")}<button class="btn btn-ghost xm-ic" data-a="tree" aria-label="${escH(T_.tree)}" title="${escH(T_.tree)}">🌲</button></div>`;
     }
     bot.querySelectorAll("[data-a]").forEach((b) => b.onclick = () => act(b.dataset.a));
     navUI(); draw();
@@ -421,6 +527,7 @@ const W2Xmas = (() => {
     if (a === "close") close();
     else if (a === "tree") setMode("tree");
     else if (a === "reset") resetMine();
+    else if (a === "ad") watchAd();
     else if (a === "write") { if (hungToday()) return setMode("tree"); setMode("write"); }
     else if (a === "kick") {
       const w = draft.wish.trim();
@@ -451,18 +558,40 @@ const W2Xmas = (() => {
   function pUp() {
     const v = launchVec(); aim = null;
     if (!v || v.pw < .12 || mode !== "shoot") return;
-    shot = { x: BALL0.x, y: BALL0.y, vx: v.vx, vy: v.vy, t: 0, trail: [] };
+    shot = { x: BALL0.x, y: BALL0.y, vx: v.vx, vy: v.vy, pw: v.pw, t: 0, trail: [] };
     sfx("kick"); ev("xmas_shoot", { n: fails + 1, wind });
   }
   function step(dt) {
     if (!shot) return;
     const sub = 4, h = dt / sub;
     for (let i = 0; i < sub; i++) {
-      shot.vx += wind * WINDK * h; shot.vy += GRAV * h; shot.x += shot.vx * h; shot.y += shot.vy * h; shot.t += h;
-      if (inTree(shot.x, shot.y) && shot.t > .05) { return onHit(shot.x, shot.y); }
-      if (shot.y > GROUND - BR || shot.x < -40 || shot.x > WW + 40 || shot.t > 4) return onMiss();
+      const r = advance(shot, h);
+      if (r === "hit") return onHit(shot.end[0], shot.end[1]);
+      if (r === "miss") return onMiss();
     }
     shot.trail.push([shot.x, shot.y]); if (shot.trail.length > 18) shot.trail.shift();
+  }
+  // 공 한 걸음. 트리에 닿으면 바로 멈추지 않고 차는 힘(pw)만큼 그 높이 폭의 20~80%를 더 파고든 뒤 붙어요(v2.12.7: 가장자리 몰림 방지)
+  function advance(s, h) {
+    s.vx += wind * WINDK * h; s.vy += GRAV * h;
+    const px = s.x, py = s.y; s.x += s.vx * h; s.y += s.vy * h; s.t += h;
+    const inside = inTree(s.x, s.y) && s.t > .05;
+    if (s.depth == null) {
+      if (inside) { s.depth = 2 * inTreeW(s.y) * (.2 + .6 * Math.max(0, Math.min(1, s.pw == null ? .5 : s.pw))); s.trav = 0; s.end = [s.x, s.y]; if (s.depth < 1) return "hit"; }
+    } else if (inside) {
+      s.trav += Math.hypot(s.x - px, s.y - py); s.end = [s.x, s.y];
+      if (s.trav >= s.depth) return "hit";
+    } else return "hit";   // 트리 밖으로 나가면 마지막 트리 안 자리
+    if (s.y > GROUND - BR || s.x < -40 || s.x > WW + 40 || s.t > 4) return s.depth != null ? "hit" : "miss";
+    return null;
+  }
+  // 테스트 주소 전용: 실제 advance로 한 번 날려 보고 붙는 자리만 돌려줘요(저장 없음)
+  function simKick(vx, vy, pw, side, w) {
+    const keep = [BALL0.x, wind]; BALL0.x = side === "R" ? KICK_R : KICK_L; if (w != null) wind = w;
+    const s = { x: BALL0.x, y: BALL0.y, vx, vy, pw, t: 0 }; let r = null;
+    for (let i = 0; i < 4000 && !r; i++) r = advance(s, 1 / 240);
+    BALL0.x = keep[0]; wind = keep[1];
+    return r === "hit" ? { x: s.end[0], y: s.end[1], entry: null } : null;
   }
   function onMiss() {
     shot = null; fails++; sfx("miss");
@@ -472,11 +601,11 @@ const W2Xmas = (() => {
   async function onHit(x0, y0) {
     shot = null; sfx("ding");
     const tree = shootTree, sp = freeSpot(x0, y0, visible(tree)), x = sp.x, y = sp.y;
-    const slot = toSlot(x, y), day = today();
+    const viaAd = adPass(), slot = toSlot(x, y), day = today() + (viaAd ? AD_SUF : "");
     const rec = { wish: draft.wish.trim(), ball: draft.ball, slot, day, tree, at: Date.now() };
     hit = { x, y, t: performance.now() };
-    const me = rd(); me.days = me.days || {}; me.days[day] = { wish: rec.wish, ball: rec.ball, slot, tree }; me.hung = (me.hung || 0) + 1; me.last = rec; wr(me);
-    ev("xmas_hang", { tries: fails + 1, tree });
+    const me = rd(); me.days = me.days || {}; me.days[day] = { wish: rec.wish, ball: rec.ball, slot, tree }; me.hung = (me.hung || 0) + 1; me.last = rec; if (viaAd) delete me.adPass; wr(me);
+    ev("xmas_hang", { tries: fails + 1, tree, ball: rec.ball, ad: viaAd ? 1 : 0 });
     fails = 0; draft.wish = ""; viewTree = tree;
     setMode("hung");
     let msg = null;
@@ -487,6 +616,7 @@ const W2Xmas = (() => {
     } catch { msg = T_.pending; }
     if (msg && mode === "hung") setMode("hung", T_.hung + "<br/><small>" + msg + "</small>");
     giveTitle();
+    setTimeout(() => checkUnlocks("hang"), 900);   // 첫 공을 걸면 루돌프
     if (LIVE) load();
   }
 
@@ -506,7 +636,7 @@ const W2Xmas = (() => {
 
   /* ---------- 그리기 ---------- */
   // 그림 트리 자리: 판정(TREE.tiers)은 그대로, 그림만 그 위에 얹어요
-  const TREE_IMG = { x: TREE.cx - 128, y: 104, w: 256, h: GROUND + 2 - 104 };
+  const TREE_IMG = { x: TREE.cx - 128 * TK, y: ty(104), w: 256 * TK, h: (TG - 104) * TK };
   function scene(x, opt = {}) {
     const bg = art("bg"), tr = art("tree"), st = art("star");
     if (bg && !opt.noBg) {
@@ -519,7 +649,7 @@ const W2Xmas = (() => {
     if (bg || opt.noBg) {
       if (tr) x.drawImage(tr, TREE_IMG.x, TREE_IMG.y, TREE_IMG.w, TREE_IMG.h);
       else sceneTree(x, opt);
-      if (st) { x.save(); x.shadowColor = "#ffe45a"; x.shadowBlur = 18; x.drawImage(st, TREE.cx - 22, TREE.top - 40, 44, 43); x.restore(); }
+      if (st) { x.save(); x.shadowColor = "#ffe45a"; x.shadowBlur = 18; x.drawImage(st, TREE.cx - 22 * TK, TREE.top - 40 * TK, 44 * TK, 43 * TK); x.restore(); }
       else { x.save(); x.shadowColor = "#ffe45a"; x.shadowBlur = 16; star(x, TREE.cx, TREE.top - 16, 17, 7, "#ffe45a"); x.restore(); }
       return;
     }
@@ -534,7 +664,7 @@ const W2Xmas = (() => {
     x.strokeStyle = "rgba(255,255,255,.55)"; x.lineWidth = 2; x.beginPath(); x.moveTo(-600, GROUND + 1); x.lineTo(WW + 600, GROUND + 1); x.stroke();
     // 눈 덮인 바닥
     x.fillStyle = "rgba(255,255,255,.85)"; x.beginPath(); x.moveTo(-600, GROUND); for (let i = -600; i <= WW + 600; i += 30) x.quadraticCurveTo(i + 15, GROUND - 6, i + 30, GROUND); x.lineTo(WW + 600, GROUND + 4); x.lineTo(-600, GROUND + 4); x.fill();
-    if (art("tree")) { x.drawImage(art("tree"), TREE_IMG.x, TREE_IMG.y, TREE_IMG.w, TREE_IMG.h); if (art("star")) { x.save(); x.shadowColor = "#ffe45a"; x.shadowBlur = 18; x.drawImage(art("star"), TREE.cx - 22, TREE.top - 40, 44, 43); x.restore(); return; } }
+    if (art("tree")) { x.drawImage(art("tree"), TREE_IMG.x, TREE_IMG.y, TREE_IMG.w, TREE_IMG.h); if (art("star")) { x.save(); x.shadowColor = "#ffe45a"; x.shadowBlur = 18; x.drawImage(art("star"), TREE.cx - 22 * TK, TREE.top - 40 * TK, 44 * TK, 43 * TK); x.restore(); return; } }
     else sceneTree(x, opt);
     x.save(); x.shadowColor = "#ffe45a"; x.shadowBlur = 16; star(x, TREE.cx, TREE.top - 16, 17, 7, "#ffe45a"); x.restore();
   }
@@ -553,36 +683,61 @@ const W2Xmas = (() => {
     for (let i = 0; i < 26; i++) { const y = TREE.top + 30 + i * 13, w = (inTreeW(y) - 8) * Math.sin(i * 1.7); x.globalAlpha = .5 + .5 * Math.sin(tt * 3 + i); x.fillStyle = ["#ffe45a", "#ff6b6b", "#8fc4ff", "#6ee7a0"][i % 4]; x.beginPath(); x.arc(TREE.cx + w, y, 2.2, 0, Math.PI * 2); x.fill(); }
     x.globalAlpha = 1;
   }
+  function windGauge(x, t) {
+    const n = Math.abs(wind), dir = wind < 0 ? -1 : 1, cx = WW / 2, cy = 64;
+    if (n === 0) {
+      const im = art("wind_calm"), r = 19 + Math.sin(t * 2) * 1;
+      x.save(); x.translate(cx, cy); x.rotate(t * .4);
+      if (im) x.drawImage(im, -r, -r, r * 2, r * 2);
+      else { x.strokeStyle = "#dbeafe"; x.lineWidth = 2.4; x.lineCap = "round"; for (let i = 0; i < 3; i++) { const a = i * Math.PI / 3; x.beginPath(); x.moveTo(-Math.cos(a) * r * .8, -Math.sin(a) * r * .8); x.lineTo(Math.cos(a) * r * .8, Math.sin(a) * r * .8); x.stroke(); } }
+      x.restore(); return;
+    }
+    const im = art("wind_arrow"), h = 30, w = im ? h * im.naturalWidth / im.naturalHeight : 42, step = w * .62, tot = w + step * (n - 1), wob = Math.sin(t * 6) * 1.5;
+    x.save(); x.translate(cx, cy); x.scale(dir, 1); x.translate(-tot / 2, 0);
+    for (let i = 0; i < n; i++) {
+      const px = i * step + (i === n - 1 ? wob : 0);
+      x.globalAlpha = .55 + .45 * (i + 1) / n;
+      if (im) x.drawImage(im, px, -h / 2, w, h);
+      else { x.fillStyle = "#ff5a5a"; x.strokeStyle = "#fff"; x.lineWidth = 1.5; x.beginPath(); x.moveTo(px, -5); x.lineTo(px + w - 12, -5); x.lineTo(px + w - 12, -11); x.lineTo(px + w, 0); x.lineTo(px + w - 12, 11); x.lineTo(px + w - 12, 5); x.lineTo(px, 5); x.closePath(); x.fill(); x.stroke(); }
+    }
+    x.restore(); x.globalAlpha = 1;
+  }
   function inTreeW(y) { let w = 0; for (const [t, b, hw] of TREE.tiers) if (y >= t && y <= b) w = Math.max(w, hw * (y - t) / (b - t)); return w; }
   function draw(ts) {
     if (!g || !root || root.hidden) return;
     const t = (ts || performance.now()) / 1000;
     g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = "#06121f"; g.fillRect(0, 0, cv.width, cv.height);
     g.setTransform(scale, 0, 0, scale, ox, oy);
+    if (artWait()) { g.globalAlpha = .55 + .35 * Math.sin(t * 4); g.fillStyle = "#e2e8f0"; g.font = "15px Jua, sans-serif"; g.textAlign = "center"; g.fillText(T_.loading, WW / 2, WH / 2 - 20); g.textAlign = "left"; g.globalAlpha = 1; return; }
     scene(g, { t, vis: { x0: -ox / scale, x1: (cv.width - ox) / scale, y0: -oy / scale } });
     // 걸린 공들
     const list = visible();
+    for (const w of list) {   // 희귀 공 뒤 은은한 후광 (공보다 먼저 그려요)
+      if ((w.ball | 0) < BASE_N || !BALLS[w.ball | 0]) continue;
+      const p = fromSlot(w.slot), r = w.mine ? 9 : 7.5, a = .35 + .65 * Math.max(0, Math.sin(t * 2.2 + (w.slot % 97) * .37));
+      g.globalAlpha = a * .5; g.fillStyle = "#fff3b0"; g.beginPath(); g.arc(p.x, p.y + r * .15, r * 1.35, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1;
+    }
     for (const w of list.slice().reverse()) { const p = fromSlot(w.slot); drawBall(g, p.x, p.y, w.mine ? 9 : 7.5, w.ball | 0, w.mine || card === w.id); }
+    // 희귀 공은 은은하게 반짝여요: 공마다 작은 별 하나(그림자·필터 없이 선 4개)
+    for (const w of list) {
+      if ((w.ball | 0) < BASE_N || !BALLS[w.ball | 0]) continue;
+      const p = fromSlot(w.slot), r = w.mine ? 9 : 7.5, ph = (w.slot % 97) * .37, a = .35 + .65 * Math.max(0, Math.sin(t * 2.2 + ph));
+      const sx = p.x + r * .6, sy = p.y - r * .55, L2 = r * (.45 + a * .6);
+      g.globalAlpha = a; g.strokeStyle = "#fffbe6"; g.lineWidth = 1.4;
+      g.beginPath(); g.moveTo(sx - L2, sy); g.lineTo(sx + L2, sy); g.moveTo(sx, sy - L2); g.lineTo(sx, sy + L2); g.stroke();
+      g.globalAlpha = 1;
+    }
     if (hit) { const k = Math.min(1, (performance.now() - hit.t) / 900); g.globalAlpha = 1 - k; g.strokeStyle = "#ffe45a"; g.lineWidth = 2; g.beginPath(); g.arc(hit.x, hit.y, 10 + k * 40, 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1; if (k >= 1) hit = null; }
     // 눈
-    for (const s of SNOW) { const y = (s.y + t * s.v) % WH, xx = (s.x + Math.sin(t + s.y) * 8 + (mode === "shoot" ? wind * t * 6 : 0)) % WW; g.fillStyle = "rgba(255,255,255,.8)"; g.beginPath(); g.arc((xx + WW) % WW, y, s.r, 0, Math.PI * 2); g.fill(); }
+    for (const s of SNOW) { const y = (s.y + t * s.v) % WH, xx = (s.x + Math.sin(t + s.y) * 8 + (mode === "shoot" ? wind * t * 16 : 0)) % WW; g.fillStyle = "rgba(255,255,255,.8)"; g.beginPath(); g.arc((xx + WW) % WW, y, s.r, 0, Math.PI * 2); g.fill(); }
     if (mode === "shoot") {
       // 킥 지점
       g.fillStyle = "rgba(255,255,255,.18)"; g.beginPath(); g.ellipse(BALL0.x, GROUND - 2, 24, 6, 0, 0, Math.PI * 2); g.fill();
-      // 바람 깃발
-      const fx = 22, fy = 120, fim = art("flag");
-      if (fim) {
-        // 깃대는 그림 왼쪽 끝. 바람 세기만큼 깃발 폭을, 방향만큼 좌우를 바꿔요
-        const dir = wind < 0 ? -1 : 1, sx = (wind === 0 ? .32 : .5 + Math.abs(wind) * .13) * (1 + Math.sin(t * 8) * .04), fh = 62, fw = fh * fim.naturalWidth / fim.naturalHeight;
-        g.save(); g.translate(dir < 0 ? fx + 6 + fw * 1.6 * sx : fx, fy - 4); g.scale(dir * sx, 1); g.drawImage(fim, -2, 0, fw * 1.6, fh); g.restore();
-      } else {
-        g.strokeStyle = "#cbd5e1"; g.lineWidth = 2; g.beginPath(); g.moveTo(fx, fy); g.lineTo(fx, fy + 60); g.stroke();
-        const fl = wind === 0 ? 4 : 10 + Math.abs(wind) * 7, dir = wind < 0 ? -1 : 1, wav = Math.sin(t * 8) * 3;
-        g.fillStyle = "#ff5a5a"; g.beginPath(); g.moveTo(fx, fy); g.lineTo(fx + dir * fl, fy + 7 + wav); g.lineTo(fx, fy + 14); g.closePath(); g.fill();
-      }
+      // 바람 표시(v2.12.7): 리본 화살표를 세기만큼 1~4개 겹쳐요. 왼쪽 바람이면 좌우 뒤집기, 무풍이면 눈송이. 깃발(flag.webp)은 안 그려요
+      windGauge(g, t);
       // 차는 선수 (그림이 있을 때만)
       const pim = art("player");
-      if (pim) { const ph = 96, pw = ph * pim.naturalWidth / pim.naturalHeight, kick = shot ? 1 : 0; g.drawImage(pim, BALL0.x - pw + 14 - kick * 4, GROUND + 4 - ph, pw, ph); }
+      if (pim) { const ph = 96, pw = ph * pim.naturalWidth / pim.naturalHeight, kick = shot ? 1 : 0; g.save(); if (BALL0.x === KICK_R) { g.translate(2 * BALL0.x, 0); g.scale(-1, 1); } g.drawImage(pim, BALL0.x - pw + 14 - kick * 4, GROUND + 4 - ph, pw, ph); g.restore(); }   // 오른쪽에서 찰 땐 좌우 뒤집기
       if (shot) {
         g.globalAlpha = .35; shot.trail.forEach(([a, b], i) => { g.fillStyle = "#fff"; g.beginPath(); g.arc(a, b, 2 + i * .2, 0, Math.PI * 2); g.fill(); }); g.globalAlpha = 1;
         drawBall(g, shot.x, shot.y, BR, draft.ball);
@@ -600,7 +755,7 @@ const W2Xmas = (() => {
           g.fillStyle = "rgba(0,0,0,.4)"; g.fillRect(BALL0.x - 28, GROUND + 14, 56, 7); g.fillStyle = v.pw > .85 ? "#ff7a7a" : "#ffe45a"; g.fillRect(BALL0.x - 28, GROUND + 14, 56 * v.pw, 7);
         }
         drawBall(g, BALL0.x, BALL0.y, BR, draft.ball);
-        if (!aim && fails === 0) { const a = (Math.sin(t * 4) + 1) / 2; g.globalAlpha = .55 + a * .4; g.fillStyle = "#fff"; g.font = "bold 13px Jua, sans-serif"; g.textAlign = "center"; g.fillText("👆 ↙", BALL0.x + 12 + a * 6, BALL0.y + 34 + a * 4); g.globalAlpha = 1; g.textAlign = "left"; }
+        if (!aim && fails === 0) { const a = (Math.sin(t * 4) + 1) / 2; g.globalAlpha = .55 + a * .4; g.fillStyle = "#fff"; g.font = "bold 13px Jua, sans-serif"; g.textAlign = "center"; const R_ = BALL0.x === KICK_R ? -1 : 1; g.fillText(R_ > 0 ? "👆 ↙" : "↘ 👆", BALL0.x + R_ * (12 + a * 6), BALL0.y + 34 + a * 4); g.globalAlpha = 1; g.textAlign = "left"; }
       }
     }
   }
@@ -610,7 +765,7 @@ const W2Xmas = (() => {
   function makeCard(last) {
     const W = 1080, H = 1350, c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d");
     // 트리 전체(별~잔디)가 카드 가운데 판에 꽉 차게
-    const top = 220, bot = H - 300, y0 = 92, y1 = GROUND + 12, s = (bot - top) / (y1 - y0), offx = W / 2 - TREE.cx * s, offy = top - y0 * s;
+    const top = 220, bot = H - 300, y0 = ty(92), y1 = GROUND + 12, s = (bot - top) / (y1 - y0), offx = W / 2 - TREE.cx * s, offy = top - y0 * s;
     const cbg = art("card");
     x.fillStyle = "#06121f"; x.fillRect(0, 0, W, H);
     if (cbg) x.drawImage(cbg, 0, 0, W, H);
@@ -707,7 +862,9 @@ const W2Xmas = (() => {
     }, 5600);
   }
   function init() {
-    addTitle(); refreshEntry();
+    addTitle(); refreshEntry(); markVisit(); hookMatch();
+    if (on()) loadArt();   // 이벤트 기간엔 페이지가 뜰 때 그림을 미리 받아 둬요(첫 화면 트리 깜빡임 방지)
+    if (on()) setTimeout(() => { hookMatch(); checkUnlocks("visit"); }, 2500);   // 접속 3일째면 오로라 알림
     const hb = document.getElementById("hud-btns");
     if (hb && window.MutationObserver) new MutationObserver(() => { if (on() && !hb.querySelector(".xm-hb")) { refreshEntry(); invite(); if ((rd().hung || 0) > 0) giveTitle(); } }).observe(hb, { childList: true });
     const ts = document.getElementById("scr-title");
@@ -716,5 +873,5 @@ const W2Xmas = (() => {
     if (on() && QS.get("xmas") === "open") setTimeout(() => open("link"), 300);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
-  return { on, open, close, badWish, inTree, toSlot, fromSlot, _state: () => ({ mode, wind, fails, shot: !!shot, LIVE }) };
+  return { on, open, close, badWish, inTree, toSlot, fromSlot, _onMatch: LIVE ? null : onMatch, _sim: LIVE ? null : simKick, _side: () => BALL0.x === KICK_R ? "R" : "L", _shoot: LIVE ? null : async (w, side) => { draft.wish = draft.wish || "test"; await toShoot(); if (w != null) wind = w; if (side) BALL0.x = side === "R" ? KICK_R : KICK_L; setMode("shoot"); draw(); return { wind, side: BALL0.x === KICK_R ? "R" : "L" }; }, _tree: LIVE ? null : (n, rows) => { if (n) viewTree = n; if (n && rows) { trees[n] = rows; latest = Math.max(latest, n); } setMode("tree"); draw(); return (trees[viewTree] || []).length; }, _state: () => ({ mode, wind, fails, shot: !!shot, LIVE, ad: canAd(), adPass: adPass(), open: BALLS.map((_, i) => ballOpen(i) ? 1 : 0).join("") }) };
 })();

@@ -390,6 +390,14 @@ const W2Reward = (() => {
     finally { busy = false; }
   }
 
+  /* v2.12.7 크리스마스 소원 슛: 광고 1편 끝까지 보면 오늘 소원 공 하나 더 (하루 1회 제한·기록은 xmas.js가). 보상은 꾸밈(소원 공)뿐, 세이브·재화 변화 없음 */
+  const xmasAdOk = () => !!(enabled && text && supported);
+  async function xmasAd(title, prompt) {
+    if (busy || !xmasAdOk() || document.hidden || !$("modal").hidden) return "busy";
+    busy = true;
+    try { return await request(null, false, null, { name: "xmas_extra_wish", title, prompt, eligible: () => xmasAdOk() }); }
+    finally { busy = false; }
+  }
   const notice = enabled && text ? { id: "web-reward-portrait", title: text.notice, body: text.body, pin: true, at: 0 } : null;
-  return { button, open, openCash, trainingButton, openTraining, extraButtons, payResultButton, openPay: () => openDaily("pay"), openRehab: () => openDaily("rehab"), sponsorCount, sponsorVisible: () => enabled || sponsorCount() > 0, notice, get audioPaused() { return audioPaused; } };
+  return { xmasAdOk, xmasAd, button, open, openCash, trainingButton, openTraining, extraButtons, payResultButton, openPay: () => openDaily("pay"), openRehab: () => openDaily("rehab"), sponsorCount, sponsorVisible: () => enabled || sponsorCount() > 0, notice, get audioPaused() { return audioPaused; } };
 })();
