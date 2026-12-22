@@ -456,7 +456,7 @@ function renderMain() {
   // 라이벌 카드
   const rv = S.rival, my = OVR(), ro = ROVR(), diff = my - ro;
   const rvLine = pro && rv.club
-    ? `${LEAGUES[rv.league].flag} ${esc(rv.club)} · Season ⚽${rvS().g} 🅰️${rvS().a} <small>(Me ⚽${S.pro.s.g} 🅰️${S.pro.s.a}${W && W.p.me && ["mf", "df", "gk"].includes(S.pos) ? ` ${CONTRIB[contribKeys(W.p.me)[0]].e}${CONTRIB[contribKeys(W.p.me)[0]].v(W.p.me.s)}` : ""})</small>`
+    ? `${LEAGUES[rv.league].flag} ${esc(rv.club)}</span><span>Season ⚽${rvS().g} 🅰️${rvS().a} <small>(Me ⚽${S.pro.s.g} 🅰️${S.pro.s.a}${W && W.p.me && ["mf", "df", "gk"].includes(S.pos) ? ` ${CONTRIB[contribKeys(W.p.me)[0]].e}${CONTRIB[contribKeys(W.p.me)[0]].v(W.p.me.s)}` : ""})</small>`
     : `${ORIGINS[rv.origin].flag} ${ORIGINS[rv.origin].team} · ${POS[rv.pos].name}`;
   $("rival-card").innerHTML = `
     <div class="rc-av" id="rc-av"></div>
