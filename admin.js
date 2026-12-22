@@ -1,3 +1,5 @@
+// 소원 슛 공 번호 → 이름 (xmas.js BALLS 순서, ✨는 v2.12.7 희귀 공)
+const XM_BALL = ["빨강 줄무늬", "황금 별", "파란 눈송이", "축구공", "초록 물방울", "눈사람", "페퍼민트 사탕", "산타", "루돌프", "호랑가시나무", "별밤", "황금 축구공", "금빛 공✨", "눈꽃 크리스탈✨", "오로라✨", "빨간 코 루돌프✨", "산타 한정✨"];
 /* 더 윙어 2 운영 페이지: 피버·공지 등록/삭제, 명예의 전당 정리. Firestore 규칙이 관리자 이메일만 쓰기를 허용해요. */
 "use strict";
 const $ = (id) => document.getElementById(id);
@@ -42,7 +44,7 @@ async function loadAll() {
     $("inq-list").innerHTML = q.length ? q.map((x) => `<div class="item"><div><b>${esc(x.name || "(이름 없음)")}</b> · ${esc(x.contact)} <span class="small">${fmt(x.t)} · ${esc(x.lang)}</span><br/><span style="white-space:pre-wrap">${esc(x.msg)}</span></div><button class="del" data-del="w2contact/${x.id}">삭제</button></div>`).join("") : "<p class='small'>아직 문의가 없어요</p>"; }
   if (ADM) { const xm = (await listAuth("w2xmas")).sort((a, b) => (b.t || 0) - (a.t || 0)), rp = await listAuth("w2xmasrep"), rc = {};
     for (const r of rp) rc[r.target] = (rc[r.target] || 0) + 1;
-    $("xm-list").innerHTML = xm.length ? xm.map((x) => `<div class="item"><div>${(rc[x.id] || 0) >= 3 ? "🙈 " : ""}<b>${esc(x.wish)}</b><br/><span class="small">${x.t ? fmt(x.t) : ""} · ${esc(x.lang)} · 공 ${Number(x.ball) | 0} · 🚩${rc[x.id] || 0} · ${esc(x.id)}</span></div><button class="del" data-xdel="${esc(x.id)}">삭제</button></div>`).join("") : "아직 없어요";
+    $("xm-list").innerHTML = xm.length ? xm.map((x) => `<div class="item"><div>${(rc[x.id] || 0) >= 3 ? "🙈 " : ""}<b>${esc(x.wish)}</b><br/><span class="small">${x.t ? fmt(x.t) : ""} · ${esc(x.lang)} · 공 ${Number(x.ball) | 0} ${XM_BALL[Number(x.ball) | 0] || ""} · 🚩${rc[x.id] || 0} · ${esc(x.id)}</span></div><button class="del" data-xdel="${esc(x.id)}">삭제</button></div>`).join("") : "아직 없어요";
     document.querySelectorAll("[data-xdel]").forEach((b) => b.onclick = async () => { if (!confirm("이 소원 공을 지울까요?")) return; const id = b.dataset.xdel; await del(`w2xmas/${encodeURIComponent(id)}`); for (const r of rp.filter((r) => r.target === id)) await del(`w2xmasrep/${encodeURIComponent(r.id)}`); loadAll(); });
   }
   document.querySelectorAll("[data-del]").forEach((b) => b.onclick = async () => { if (!confirm("삭제할까요?")) return; await del(b.dataset.del); loadAll(); });

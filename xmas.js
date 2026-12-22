@@ -418,9 +418,15 @@ const W2Xmas = (() => {
     cv.addEventListener("pointerdown", pDown); cv.addEventListener("pointermove", pMove);
     cv.addEventListener("pointerup", pUp); cv.addEventListener("pointercancel", () => { aim = null; });
     window.addEventListener("resize", () => { if (!root.hidden) { fit(); draw(); } });
+    // v2.12.8: 아래 버튼 칸 높이가 화면마다 달라져서(공 고르기·슛·슛 뒤) 그림판 칸 크기가 바뀌면 비율을 다시 재요. 안 그러면 트리가 세로로 눌려 보여요
+    if (typeof ResizeObserver !== "undefined") new ResizeObserver(() => { if (!root.hidden) { fit(); draw(); } }).observe(cv.parentNode);
   }
-  function fit() {
+  let fitKey = "";
+  function fit(soft) {
     const box = cv.parentNode.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
+    const k = Math.round(box.width * dpr) + "x" + Math.round(box.height * dpr);
+    if (soft && k === fitKey) return;   // 크기가 그대로면 캔버스를 다시 만들지 않아요
+    fitKey = k;
     cv.width = Math.max(1, Math.round(box.width * dpr)); cv.height = Math.max(1, Math.round(box.height * dpr));
     scale = Math.min(cv.width / WW, cv.height / WH); ox = (cv.width - WW * scale) / 2; oy = cv.height - WH * scale;   // 바닥에 붙여요
   }
@@ -705,6 +711,7 @@ const W2Xmas = (() => {
   function inTreeW(y) { let w = 0; for (const [t, b, hw] of TREE.tiers) if (y >= t && y <= b) w = Math.max(w, hw * (y - t) / (b - t)); return w; }
   function draw(ts) {
     if (!g || !root || root.hidden) return;
+    fit(true);   // v2.12.8: 화면이 바뀌어 그림판 칸 크기가 달라졌으면 바로 비율을 다시 재요(ResizeObserver가 늦거나 없을 때 대비)
     const t = (ts || performance.now()) / 1000;
     g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = "#06121f"; g.fillRect(0, 0, cv.width, cv.height);
     g.setTransform(scale, 0, 0, scale, ox, oy);
@@ -873,5 +880,5 @@ const W2Xmas = (() => {
     if (on() && QS.get("xmas") === "open") setTimeout(() => open("link"), 300);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
-  return { on, open, close, badWish, inTree, toSlot, fromSlot, _onMatch: LIVE ? null : onMatch, _sim: LIVE ? null : simKick, _side: () => BALL0.x === KICK_R ? "R" : "L", _shoot: LIVE ? null : async (w, side) => { draft.wish = draft.wish || "test"; await toShoot(); if (w != null) wind = w; if (side) BALL0.x = side === "R" ? KICK_R : KICK_L; setMode("shoot"); draw(); return { wind, side: BALL0.x === KICK_R ? "R" : "L" }; }, _tree: LIVE ? null : (n, rows) => { if (n) viewTree = n; if (n && rows) { trees[n] = rows; latest = Math.max(latest, n); } setMode("tree"); draw(); return (trees[viewTree] || []).length; }, _state: () => ({ mode, wind, fails, shot: !!shot, LIVE, ad: canAd(), adPass: adPass(), open: BALLS.map((_, i) => ballOpen(i) ? 1 : 0).join("") }) };
+  return { on, open, close, badWish, inTree, toSlot, fromSlot, _onMatch: LIVE ? null : onMatch, _sim: LIVE ? null : simKick, _side: () => BALL0.x === KICK_R ? "R" : "L", _shoot: LIVE ? null : async (w, side) => { draft.wish = draft.wish || "test"; await toShoot(); if (w != null) wind = w; if (side) BALL0.x = side === "R" ? KICK_R : KICK_L; setMode("shoot"); draw(); return { wind, side: BALL0.x === KICK_R ? "R" : "L" }; }, _tree: LIVE ? null : (n, rows) => { if (n) viewTree = n; if (n && rows) { trees[n] = rows; latest = Math.max(latest, n); } setMode("tree"); draw(); return (trees[viewTree] || []).length; }, _ratio: LIVE ? null : () => { const r = cv.getBoundingClientRect(); return { mode, buf: +(cv.width / cv.height).toFixed(3), box: +(r.width / r.height).toFixed(3) }; }, _state: () => ({ mode, wind, fails, shot: !!shot, LIVE, ad: canAd(), adPass: adPass(), open: BALLS.map((_, i) => ballOpen(i) ? 1 : 0).join("") }) };
 })();
