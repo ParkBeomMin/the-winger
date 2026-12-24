@@ -18,7 +18,7 @@ function boot(lang, { store = {}, S = null, save = null } = {}) {
   const js = (c) => vm.runInContext(c, cx);
   return { js, store: d, pfx, has: (id) => js(`!!TITLES.find((t) => t[0] === "${id}")[4]()`), wk: () => JSON.parse(js("JSON.stringify([...wkWon()].sort((a, b) => a - b))")) };
 }
-const se = (o) => ({ season: 1, league: 4, rank: 1, apps: 30, starts: 30, g: 5, a: 5, awards: [], ballon: 0, l: 3, cw: [], ...o });
+const se = (o) => ({ season: 1, league: 4, rank: 1, apps: 30, starts: 30, g: 5, a: 5, awards: [], ballon: 0, l: 3, gp: 38, cw: [], ...o });
 const st = (seasons, career = {}) => ({ phase: "pro", title: "", career: { seasons, trophies: [], awards: [], wc: [], ...career }, h2h: {}, rival: {}, stats: {}, fame: 0 });
 const t = (name, f) => { f(); n++; console.log("ok", name); };
 
@@ -32,6 +32,12 @@ for (const lang of Object.keys(LANGS)) {
     const second = boot(lang).js("LEAGUES.findIndex((l) => l.div === 2)"); assert.ok(second >= 0);
     assert.equal(has("invincible", [se({ l: 0, league: second })]), false);
     assert.equal(has("invincible", [se({ l: 0, rank: 2 })]), false);
+  });
+  t(`${lang} 무패: 리그 경기의 절반 이상 출전`, () => {
+    assert.equal(has("invincible", [se({ l: 0, apps: 19 })]), true);
+    assert.equal(has("invincible", [se({ l: 0, apps: 18 })]), false);
+    assert.equal(has("invincible", [se({ l: 0, apps: 0 })]), false);
+    const x = se({ l: 0 }); delete x.gp; assert.equal(has("invincible", [x]), false);
   });
   t(`${lang} 유럽 그랜드슬램: 5개국만, 4개국과 중복은 안 됨`, () => {
     assert.equal(has("euslam", [4, 5, 12, 13, 14].map((league) => se({ league }))), true);
@@ -80,4 +86,35 @@ for (const lang of Object.keys(LANGS)) {
     assert.deepEqual(JSON.parse(b.js("JSON.stringify(Object.keys(TITLE_TIER).filter((k) => !TITLES.some((t) => t[0] === k)))")), []);
   });
 }
-console.log(`${n}개 통과`);
+/* 주간 챔피언: online.js의 실제 weeklyClaimCheck와 weekStart를 가짜 서버 응답으로 돌려요 */
+async function week(lang, { rank, player = true, store = {}, times = 1, cur = false }) {
+  const [dir, pfx] = LANGS[lang], b = boot(lang, { store: { "w2-hof-sent": '["me"]', ...store }, S: player ? st([]) : null });
+  const on = src(dir, "online.js"), cut = (a, z) => { const i = on.indexOf(a), j = on.indexOf(z, i); assert.ok(i >= 0 && j > i, a); return on.slice(i, j); };
+  b.js(`var asked = [], shown = [], SHOP2 = []; var modal = async (o) => { shown.push(o); }; var esc = String;
+    const HOF_SENT = "w2-hof-sent", rdj = (k) => JSON.parse(localStorage.getItem(k)), wrj = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+    ${cut("function weekStart(", "/* 나라별 순위")} ${cut("const LEGACY =", "/* 새 선수 시작 때")}
+    var hofWeek = async (ws) => { asked.push([ws, weekStart()]); const l = Array.from({ length: 12 }, (_, i) => ({ id: "x" + i, name: "x" })); if (!${cur} || ws === weekStart()) l.splice(${rank} - 1, 0, { id: "me", name: "나" }); return l; };`);
+  for (let i = 0; i < times; i++) await b.js("weeklyClaimCheck()");
+  return { ...b, got: JSON.parse(b.store.get(pfx + "titles") || "{}"), rec: b.store.get("w2-wkchamp"), leg: JSON.parse(b.store.get("w2-legacy") || "[]"), shown: b.js("shown"), asked: b.js("asked") };
+}
+const ta = async (name, f) => { await f(); n++; console.log("ok", name); };
+(async () => {
+  for (const lang of Object.keys(LANGS)) {
+    await ta(`${lang} 주간 챔피언: 1위만, 2위는 보상만`, async () => {
+      const a = await week(lang, { rank: 1 }); assert.ok(a.got.weekchamp && a.rec); assert.equal(a.leg.length, 1); assert.equal(a.leg[0].rank, 1);
+      assert.ok(a.shown[0].html.includes(a.js('titleName("weekchamp")'))); assert.ok(a.asked[0][0] < a.asked[0][1]);
+      const b = await week(lang, { rank: 2 }); assert.ok(!b.got.weekchamp && !b.rec); assert.equal(b.leg[0].rank, 2); assert.equal(b.shown.length, 1);
+    });
+    await ta(`${lang} 주간 챔피언: 진행 중인 주의 1위는 안 됨`, async () => { const a = await week(lang, { rank: 1, cur: true }); assert.ok(!a.got.weekchamp && !a.rec); assert.equal(a.leg.length, 0); });
+    await ta(`${lang} 주간 챔피언: 선수가 없어도 열림`, async () => { const a = await week(lang, { rank: 1, player: false }); assert.ok(a.got.weekchamp); assert.equal(a.leg.length, 1); });
+    await ta(`${lang} 주간 챔피언: 같은 주를 다시 확인해도 한 번만`, async () => { const a = await week(lang, { rank: 1, times: 3 }); assert.equal(a.leg.length, 1); assert.equal(a.shown.length, 1); assert.equal(a.asked.length, 1); });
+    await ta(`${lang} 주간 챔피언: 안 쓴 1위 보상과 다른 언어판 기록 인정`, async () => {
+      const pfx = LANGS[lang][1], ttl = (store) => JSON.parse(boot(lang, { store }).store.get(pfx + "titles") || "{}");
+      assert.ok(ttl({ "w2-legacy": '[{"wk":"2026-12-07","rank":3},{"wk":"2026-12-14","rank":1}]' }).weekchamp);
+      assert.ok(!ttl({ "w2-legacy": '[{"wk":"2026-12-07","rank":2}]' }).weekchamp); assert.ok(!ttl({ "w2-legacy": "깨짐" }).weekchamp); assert.ok(!ttl({}).weekchamp);
+      assert.ok(ttl({ "w2-wkchamp": '{"wk":"2026-12-14"}' }).weekchamp);
+      assert.equal(ttl({ "w2-wkchamp": '{"wk":"2026-12-14"}', [pfx + "titles"]: '{"weekchamp":"2026-12-15","king":"2026-12-01"}' }).weekchamp, "2026-12-15");
+    });
+  }
+  console.log(`${n}개 통과`);
+})().catch((e) => { console.error(e); process.exit(1); });

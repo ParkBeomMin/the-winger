@@ -4,6 +4,7 @@
  *   HUNT=euslam|worldking  아직 우승하지 않은 대상 리그의 제안을 먼저 골라요 (칭호를 노리는 사람 흉내)
  *   KEEP=1  커리어가 바뀌어도 기기 기록(칭호, 우승한 리그)을 남겨요 (여러 선수 합산 확인)
  *   STRONG=1  재능 ★5와 최고 트레이너로 시작해요 (잘 키우는 사람 흉내)
+ *   STORE=<파일>  기기 기록을 파일에 남겨 다음 실행이 이어받아요 (KEEP=1과 같이)
  *   JSONL=1  커리어마다 결과를 한 줄 JSON으로 찍어요 */
 const vm = require("vm"), fs = require("fs"), path = require("path");
 const dir = process.argv[2], N = +process.argv[3] || 20, POSARG = process.argv[4] || "wg", ORG = process.argv[5] || "kr";
@@ -42,12 +43,16 @@ const ctx = {
 /* 별도 컨텍스트는 전역을 찾을 때마다 느려서, 이 프로세스의 전역에 그대로 얹어요 */
 ctx.window.AudioContext = undefined;
 for (const k of Object.keys(ctx)) if (!["process", "console", "Math", "JSON", "Date", "Promise", "setImmediate"].includes(k)) Object.defineProperty(globalThis, k, { value: ctx[k], writable: true, configurable: true });
+const STORE = process.env.STORE;
+if (STORE && fs.existsSync(STORE)) localStorage._d = JSON.parse(fs.readFileSync(STORE, "utf8"));
 const run = (code, name) => vm.runInThisContext(code, { filename: name || "sim" });
 run("var addEventListener = () => {}, openCloud = () => {}, openNotices = () => {}, cloudAuto = () => {}, cloudPut = () => {}, cloudTimer = 0;");
 const quiet = (vals) => new Proxy({}, { get: (t, k) => vals[k] || (() => 0) }), no = () => false;
 const STUB = { T: (ko) => ko, track() {}, Sfx: quiet({}), W2Reward: quiet({ active: no, has: no, sponsorVisible: no }) }; STUB.W2Ads = STUB.W2Reward;
 for (const k of Object.keys(STUB)) Object.defineProperty(globalThis, k, { value: STUB[k], writable: true, configurable: true });
-for (const f of ["data.js", "avatar.js", "match.js", "minigames.js", "events.js", "life.js", "world.js", "engine.js", "game.js", "ach.js"]) run(fs.readFileSync(path.join(dir, f), "utf8").replace("const sleepMs =", "var sleepMs ="), f);
+for (const f of ["data.js", "avatar.js", "match.js", "minigames.js", "events.js", "life.js", "world.js", "engine.js", "game.js", "ach.js", "no1.js"]) if (fs.existsSync(path.join(dir, f))) run(fs.readFileSync(path.join(dir, f), "utf8").replace("const sleepMs =", "var sleepMs ="), f);
+/* 세계 랭킹 1위 칭호: 서버에 묻지 않고, TITLE=worldno1일 때만 계속 1위인 것으로 봐요 */
+run(`no1Check = async () => false; no1Mine = () => process.env.TITLE === "worldno1";`);
 run(`
   modal = async (o) => { const bs = o.buttons || [{value:true}]; const real = bs.filter(b => b.value !== null && b.value !== false); return (real.length ? real[Math.floor(Math.random()*real.length)] : bs[0]).value; };
   shootoutUI = async (a, b) => shootoutAuto(a, b); tip = async () => {}; sleepMs = async () => {}; show = () => {}; renderMain = () => {}; floatFx = () => {}; toast = () => {};
@@ -107,7 +112,8 @@ run(`
   const all = [];
   if (process.env.DUMP || process.env.RAT) { console.log(await globalThis.__run(POSARG, ORG)); process.exit(0); }
   for (let i = 0; i < N; i++) { const o = await globalThis.__run(POSARG, ORG); all.push(o);
-    if (process.env.JSONL) console.log(JSON.stringify({ pos: POSARG, title: process.env.TITLE || "", peak: o.c.peakOvr, ballon: o.c.ballon, score: o.score, fame: o.fameEnd, money: o.moneyEnd, trophies: o.c.trophies.length, titles: o.titles, wk: o.wk, s: o.seasons.map((s) => [s.age, s.league, s.rank, s.l, s.ballon, (s.cw || []).length, s.ovr]), wc: o.c.wc || [] })); }
+    if (STORE) { fs.writeFileSync(STORE + ".tmp", JSON.stringify(localStorage._d)); fs.renameSync(STORE + ".tmp", STORE); }
+    if (process.env.JSONL) console.log(JSON.stringify({ pos: POSARG, title: process.env.TITLE || "", peak: o.c.peakOvr, ballon: o.c.ballon, score: o.score, fame: o.fameEnd, money: o.moneyEnd, trophies: o.c.trophies.length, titles: o.titles, wk: o.wk, s: o.seasons.map((s) => [s.age, s.league, s.rank, s.l, s.ballon, (s.cw || []).length, s.ovr, s.apps, s.gp, s.starts]), wc: o.c.wc || [] })); }
   const verbose = process.env.V;
   if (verbose) { const o = all[0]; console.log(o.youth.map(y => `Y${y.y} ovr ${y.ovr} rv ${y.rv} fame ${y.fame} $${y.money} tro ${y.tro}`).join("\n")); console.log(o.seasons.map(s => `S${s.season} age${s.age} ${s.club}(T${s.tier}) rank${s.rank} ovr${s.ovr} apps${s.apps}/${s.starts} g${s.g} a${s.a} avg${s.avg} bal#${s.ballon} ${s.awards.join(",")} | rv ${s.rv.club} g${s.rv.g} a${s.rv.a} b#${s.rv.b} rvovr${s.rvovr} fame${s.fame} st ${s.st} topG ${s.topG}`).join("\n")); }
   const avg = (f) => (all.reduce((x, o) => x + f(o), 0) / all.length).toFixed(2);

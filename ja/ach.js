@@ -247,6 +247,8 @@ const NAT_TITLES = [
 const titleNat = (id) => id === "taeguk" ? "kr" : id.startsWith("nt_") ? id.slice(3) : null;
 /* ---------- 전설 칭호 판정 (v2.14.0): 화면 문구가 아니라 시즌 번호와 기록으로 봐요 ---------- */
 const topWin = (s) => s.rank === 1 && !!LEAGUES[s.league] && LEAGUES[s.league].div === 1;
+/* 무패 우승: l(패배 수)과 gp(리그 경기 수)가 남은 시즌만 봐요. 절반 이상 출전해야 해요 */
+const unbeaten = (s) => topWin(s) && s.l === 0 && s.gp > 0 && s.apps * 2 >= s.gp;
 /* 대륙컵: cw(우승한 컵)가 있으면 그걸로, v2.14.0 전 시즌은 그 시즌 수상 목록의 컵 이름으로 봐요 */
 const cupWonIn = (s) => Array.isArray(s.cw) ? s.cw.length > 0 : (s.awards || []).some((a) => Object.values(CUPS).some((c) => String(a).includes(c.name)));
 /* 월드컵: wcW(우승한 시즌 번호). 예전 기록은 "4시즌 🏆 우승"처럼 시즌 번호와 🏆가 남아 있어요 */
@@ -268,6 +270,19 @@ function wkWon() {
   return set;
 }
 try { if (!achRd(WK_KEY, null)) wkWon(); } catch {}   // 업데이트 뒤 첫 실행: 새 선수를 시작해 저장이 덮이기 전에 되살려요
+/* 주간 챔피언: 지난주 세계 랭킹 1위가 확정되면 online.js가 weekChamp()를 불러요. 주간 보상처럼 언어판이 같이 쓰는 기기 기록이에요 */
+const WKCH_KEY = "w2-wkchamp";
+function weekChamp(wk) {
+  if (!achRd(WKCH_KEY, null)) achWr(WKCH_KEY, { wk });
+  const got = achRd(TITLE_KEY, {}); if (got.weekchamp) return false;
+  got.weekchamp = kstDay(); achWr(TITLE_KEY, got); localStorage.setItem(TITLE_NEW, "1");   // 선수가 없어도 열려요
+  if (typeof track === "function") track("title", { id: "weekchamp" });
+  return true;
+}
+/* 세계 랭킹 1위(worldno1, no1.js)는 영구 목록에 넣지 않고 볼 때마다 물어요 */
+const no1Own = () => typeof no1Mine === "function" && no1Mine();
+const ttlGot = () => { const g = achRd(TITLE_KEY, {}); delete g.worldno1; if (no1Own()) g.worldno1 = 1; return g; };
+const ttlOn = () => (S && S.title && (S.title !== "worldno1" || no1Own()) ? S.title : "");   // 지금 화면에 보일 칭호
 const TITLES = [
   ["sniper", "⚽", ["ゴールハンター", "Goal Hunter"], ["リーグ1シーズン20ゴール", "20 league goals in a season"], () => (curS() && curS().g >= 20) || anySeason((s) => s.g >= 20)],
   ["hatmac", "🎩", ["ハットトリックマシーン", "Hat-trick Machine"], ["ハットトリック5回", "5 hat-tricks"], () => (S.career.hat || 0) >= 5],
@@ -306,7 +321,8 @@ const TITLES = [
   ["santa", "🎅", ["サンタのプレゼント", "Santa’s Gift"], ["クリスマスイベントでプレゼント箱を5日受け取る", "Open the Christmas gift box on 5 days"], () => S.flags && S.flags.xmas && S.flags.xmas.n >= 5],
   ["fever", "🔥", ["フィーバーレジェンド", "Fever Legend"], ["フィーバー中にバロンドール", "Win the Ballon d'Or during a Fever"], () => S.flags && S.flags.feverBallon],
   ["h5partner", "🤝", ["スポンサーパートナー", "Sponsorship Partner"], ["1キャリアで選択式の広告報酬を100回受け取る", "Claim 100 optional ad rewards in one career"], () => W2Reward.sponsorCount() >= 100],
-  ["invincible", "🛡️", ["無敗の伝説", "The Invincible"], ["1部リーグの1シーズンを無敗で優勝", "Win a top-tier league season without a single loss"], () => anySeason((s) => topWin(s) && s.l === 0)],
+  ["weekchamp", "👑", ["週間チャンピオン", "Weekly Champion"], ["世界週間ランキング（全世界合計）で最終1位", "Finish #1 in a weekly world ranking (all countries combined)"], () => !!achRd(WKCH_KEY, null)],
+  ["invincible", "🛡️", ["無敗の伝説", "The Invincible"], ["1部リーグで半分以上の試合に出場し、無敗で優勝", "Win a top-tier league unbeaten while playing at least half the games"], () => anySeason(unbeaten)],
   ["euslam", "🏰", ["欧州グランドスラム", "European Grand Slam"], ["1人の選手でスペイン、イングランド、ドイツ、イタリア、フランスの1部すべてで優勝", "Win the top tier in Spain, England, Germany, Italy and France with one player"], () => euWon() >= 5],
   ["perfyear", "🌠", ["完璧な一年", "The Perfect Year"], ["1シーズンで1部リーグ、大陸カップ、バロンドール、ワールドカップをすべて獲得", "Win a top-tier league, a continental cup, the Ballon d'Or and the World Cup in one season"], () => anySeason((s) => perfN(s) === 4)],
   ["worldking", "🌐", ["世界制覇", "World Conqueror"], ["10か国の1部リーグすべてで優勝（この端末で育てた選手たちの優勝を合算）", "Win the top tier in all 10 countries (titles from every player on this device count)"], () => wkWon().size >= WK_LG.length],
@@ -323,18 +339,18 @@ const TITLE_FX = {
   rvkill: { rvRt: .3 }, rival: { fame: .12, rvRt: .2 }, oneclub: { mast: .1, trust: -.5 }, perfect: { tr: allTr(.04), trust: -.5 }, bottom: { money: .12, offer: 1 },
   desert: { money: .2 }, late: { mast: .15 }, fever: { fame: .1, fever: .2 },
   // 3단계 매우 어려움
-  wchero: { fame: .2, goalFame: 1 }, king: { fame: .2, money: .12 }, prodigy: { tr: { spd: .12, dri: .12 } }, beyond: { tr: allTr(.04), mast: .2 }, underdog: { fame: .2, trust: -.5 }, conqueror: { money: .2, offer: 1 },
+  wchero: { fame: .2, goalFame: 1 }, king: { fame: .2, money: .12 }, prodigy: { tr: { spd: .12, dri: .12 } }, beyond: { tr: allTr(.04), mast: .2 }, underdog: { fame: .2, trust: -.5 }, conqueror: { money: .2, offer: 1 }, weekchamp: { fame: .15, mast: .15 },
   // 4단계 전설
   invincible: { tr: allTr(.08), inj: -.4, trust: -.5 }, euslam: { tr: allTr(.08), money: .3, offer: 2 }, perfyear: { tr: allTr(.1), mast: .25, goalFame: 2 }, worldking: { tr: allTr(.1), fame: .3, money: .3 },
 };
 /* 칭호 단계: 여기 없으면 1단계 일반이에요 */
 const TITLE_TIER = { machine: 2, iron: 2, biggame: 2, treble: 2, ucl: 2, rvkill: 2, rival: 2, oneclub: 2, perfect: 2, bottom: 2, desert: 2, late: 2, fever: 2,
-  wchero: 3, king: 3, prodigy: 3, beyond: 3, underdog: 3, conqueror: 3, invincible: 4, euslam: 4, perfyear: 4, worldking: 4 };
+  wchero: 3, king: 3, prodigy: 3, beyond: 3, underdog: 3, conqueror: 3, weekchamp: 3, invincible: 4, euslam: 4, perfyear: 4, worldking: 4 };
 const titleTier = (id) => (Object.prototype.hasOwnProperty.call(TITLE_TIER, id) && TITLE_TIER[id]) || 1;
 const ttlLg = (id) => titleTier(id) === 4 ? " ttl-lg" : "";   // 전설 칭호 금색 꾸밈
 for (const [n] of NAT_TITLES) TITLE_FX["nt_" + n] = { fame: .1 };
 let _tfxC = { id: null, t: 0, v: {} };
-function titleFx() { if (typeof S === "undefined" || !S || !S.title) return {}; const now = Date.now(); if (_tfxC.id === S.title && now - _tfxC.t < 2000) return _tfxC.v; const got = achRd(TITLE_KEY, {}); _tfxC = { id: S.title, t: now, v: got[S.title] ? (TITLE_FX[S.title] || {}) : {} }; return _tfxC.v; }
+function titleFx() { if (typeof S === "undefined" || !S || !S.title) return {}; const now = Date.now(); if (_tfxC.id === S.title && now - _tfxC.t < 2000) return _tfxC.v; const got = ttlGot(); _tfxC = { id: S.title, t: now, v: got[S.title] ? (TITLE_FX[S.title] || {}) : {} }; return _tfxC.v; }
 const tfx = (k) => titleFx()[k] || 0;
 function titleFxText(id) {
   const x = TITLE_FX[id] || {}, o = [];
@@ -384,8 +400,8 @@ function titleName(id) { const t = TITLES.find((x) => x[0] === id); return t ? `
 function titleTag() {
   if (!S) return "";
   const dot = localStorage.getItem(TITLE_NEW) ? `<i class="ttl-dot"></i>` : "";
-  if (S.title) return `<span class="ttl ttl-btn${ttlLg(S.title)}" data-ttl-open="1" role="button">${titleName(S.title)}${dot}</span>`;
-  const got = achRd(TITLE_KEY, {}), list = shownTitles(got), n = list.filter((t) => got[t[0]]).length;
+  if (ttlOn()) return `<span class="ttl ttl-btn${ttlLg(S.title)}" data-ttl-open="1" role="button">${titleName(S.title)}${dot}</span>`;
+  const got = ttlGot(), list = shownTitles(got), n = list.filter((t) => got[t[0]]).length;
   return `<span class="ttl ttl-btn ttl-none" data-ttl-open="1" role="button">🎖️ ${T("称号", "Titles")} ${n}/${list.length}${dot}</span>`;
 }
 /* 메인 칭호 칸 · 결과 화면 "달기" 버튼 */
@@ -399,7 +415,7 @@ function titleCheck(opt = {}) {
   if (!S || !S.career) return [];
   const got = achRd(TITLE_KEY, {}), out = [];
   for (const [id, e, nm, , fn] of TITLES) {
-    if (got[id] || (opt.only && opt.only !== id)) continue;
+    if (got[id] || id === "worldno1" || (opt.only && opt.only !== id)) continue;
     let ok = false; try { ok = !!fn(); } catch { ok = false; }
     if (!ok) continue;
     got[id] = kstDay();
@@ -412,11 +428,12 @@ function titleCheck(opt = {}) {
   return out;
 }
 function openTitles() {
+  if (typeof no1Check === "function") no1Check().then((ch) => { const m = document.getElementById("modal"); if (ch && m && !m.hidden && m.querySelector(".ttl-row")) openTitles(); });
   if (typeof W2Reward !== "undefined" && W2Reward.sponsorCount() >= 100 && titleCheck({ only: "h5partner" }).length) save();
   localStorage.removeItem(TITLE_NEW);
-  const got = achRd(TITLE_KEY, {}), list = shownTitles(got), n = list.filter((t) => got[t[0]]).length;
+  const got = ttlGot(), list = shownTitles(got), n = list.filter((t) => got[t[0]]).length;
   const prog = (id) => progBar(TITLE_PROG[id]) + (S && S.career ? titleLeft(id) : "");
-  const row = ([id, e, nm, ds]) => `<button class="ach ttl-row${ttlLg(id)} ${got[id] ? "on" : ""} ${S && S.title === id ? "eq" : ""}" data-ttl="${got[id] ? id : ""}"><i>${got[id] ? e : "🔒"}</i><div><b>${T(nm[0], nm[1])}</b><small>${T(ds[0], ds[1])}</small><small class="ttl-fx">✨ ${titleFxText(id)}</small>${got[id] ? "" : prog(id)}</div><em>${S && S.title === id ? T("装備中", "Equipped") : got[id] ? T("つける", "Equip") : ""}</em></button>`;
+  const row = ([id, e, nm, ds]) => `<button class="ach ttl-row${ttlLg(id)} ${got[id] ? "on" : ""} ${ttlOn() === id ? "eq" : ""}" data-ttl="${got[id] ? id : ""}"><i>${got[id] ? e : "🔒"}</i><div><b>${T(nm[0], nm[1])}</b><small>${T(ds[0], ds[1])}</small><small class="ttl-fx">✨ ${titleFxText(id)}</small>${got[id] ? "" : prog(id)}</div><em>${ttlOn() === id ? T("装備中", "Equipped") : got[id] ? T("つける", "Equip") : ""}</em></button>`;
   const TIER_NM = [T("ノーマル", "Common"), T("難しい", "Hard"), T("とても難しい", "Very hard"), T("レジェンド", "Legend")];
   const rows = [4, 3, 2, 1].map((t) => { const g = list.filter((x) => titleTier(x[0]) === t); return g.length ? `<p class="ttl-tier t${t}"><b>${TIER_NM[t - 1]}</b> ${g.filter((x) => got[x[0]]).length}/${g.length}</p>${g.map(row).join("")}` : ""; }).join("");
   modal({ title: `🎖️ ${T("称号", "Titles")} ${n}/${list.length}`, wide: true,
@@ -424,3 +441,5 @@ function openTitles() {
     buttons: [{ label: T("称号を外す", "Remove title"), value: "off" }, { label: T("閉じる", "Close"), value: 1, cls: "btn-primary" }] }).then((v) => { if (v === "off" && S) { S.title = null; save(); renderMain(); } });
   setTimeout(() => document.querySelectorAll("#modal [data-ttl]").forEach((b) => b.onclick = () => { if (!b.dataset.ttl || !S) return; S.title = b.dataset.ttl; save(); if (typeof renderMain === "function" && document.getElementById("scr-main").classList.contains("active")) renderMain(); openTitles(); }), 0);
 }
+/* 켤 때: 다른 언어판에서 이미 딴 주간 챔피언과, 아직 안 쓴 1위 보상을 인정해요 */
+try { const c = achRd(WKCH_KEY, null), L = achRd("w2-legacy", []), u = Array.isArray(L) && L.find((x) => x && x.rank === 1); if (c || u) weekChamp((c || u).wk); } catch {}

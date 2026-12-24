@@ -1751,7 +1751,7 @@ async function seasonEnd() {
   S.career.awards.push(...awards.filter((a) => a.k !== "cup").map((a) => `${P.season}시즌 ${a.name}`));
   S.career.awardScore = (S.career.awardScore || 0) + awards.reduce((x, a) => x + a.w, 0);
   S.career.peakOvr = Math.max(S.career.peakOvr, OVR());
-  S.career.seasons.push({ season: P.season, age: S.age, club: P.club, league: P.league, rank, l: S.lgs[P.league].table[P.club].l, cw: Object.keys(S.cups || {}).filter((k) => S.cups[k].winner && S.cups[k].winner === P.club), apps: P.s.apps, starts: P.s.starts, g: P.s.g, a: P.s.a, cup: { ...P.cup }, avg: Math.round(myAvg * 100) / 100, awards: awards.map((a) => a.name), ovr: OVR(), gpm: Math.round(Object.values(S.lgs[P.league].table).reduce((s, t) => s + t.gf, 0) / Math.max(1, Object.values(S.lgs[P.league].table).reduce((s, t) => s + t.p, 0)) * 200) / 100, lgTop: LEAGUES.map((l) => { const t = topBy(l.id, "g", 1)[0]; return t ? t.s.g : 0; }), rv: { club: rvp.c, g: rs.g, a: rs.a, avg: Math.round(rs.avg * 100) / 100, b: rvB }, ballon: myB, pp: passPct(W.p.me.s), kp: W.p.me.s.kp || 0, tc: W.p.me.s.tc || 0, ic: W.p.me.s.ic || 0, cl: W.p.me.s.cl || 0, bk: W.p.me.s.bk || 0, cs: W.p.me.s.cs || 0, sv: W.p.me.s.sv || 0, xg: Math.round((W.p.me.s.xg || 0) / 10) / 10 });
+  S.career.seasons.push({ season: P.season, age: S.age, club: P.club, league: P.league, rank, l: S.lgs[P.league].table[P.club].l, gp: S.lgs[P.league].table[P.club].p, cw: Object.keys(S.cups || {}).filter((k) => S.cups[k].winner && S.cups[k].winner === P.club), apps: P.s.apps, starts: P.s.starts, g: P.s.g, a: P.s.a, cup: { ...P.cup }, avg: Math.round(myAvg * 100) / 100, awards: awards.map((a) => a.name), ovr: OVR(), gpm: Math.round(Object.values(S.lgs[P.league].table).reduce((s, t) => s + t.gf, 0) / Math.max(1, Object.values(S.lgs[P.league].table).reduce((s, t) => s + t.p, 0)) * 200) / 100, lgTop: LEAGUES.map((l) => { const t = topBy(l.id, "g", 1)[0]; return t ? t.s.g : 0; }), rv: { club: rvp.c, g: rs.g, a: rs.a, avg: Math.round(rs.avg * 100) / 100, b: rvB }, ballon: myB, pp: passPct(W.p.me.s), kp: W.p.me.s.kp || 0, tc: W.p.me.s.tc || 0, ic: W.p.me.s.ic || 0, cl: W.p.me.s.cl || 0, bk: W.p.me.s.bk || 0, cs: W.p.me.s.cs || 0, sv: W.p.me.s.sv || 0, xg: Math.round((W.p.me.s.xg || 0) / 10) / 10 });
   const fameGain = Math.round((awards.reduce((x, a) => x + Math.round(a.w / 2), 0) + (rank <= 3 ? 6 : 0)) * (1 + (typeof tfx === "function" ? tfx("fame") : 0)));
   if (typeof track === "function") track("season_end", { season: P.season, age: S.age, tier: lg.tier, rank, goals: P.s.g, assists: P.s.a, ballon: myB || 0, ovr: OVR() });
   S.fame += fameGain;
@@ -2102,7 +2102,7 @@ async function retire() {
   if (typeof achToast === "function") achToast({ retire: true });
   S.phase = "retired"; S.pending = null;
   const entry = { name: S.name, pos: S.pos, look: S.look, kit: S.pro.kit, grade, score: sc, peak: S.career.peakOvr, apps: S.career.apps, g: S.career.g, a: S.career.a,
-    ballon: S.career.ballon, trophies: S.career.trophies.length, rival: S.rival.name, h2h: { ...S.h2h }, date: new Date().toISOString().slice(0, 10), diff: S.diff || "normal", ttl: S.title && typeof titleName === "function" ? titleName(S.title) : "", d: hofDetailData() };
+    ballon: S.career.ballon, trophies: S.career.trophies.length, rival: S.rival.name, h2h: { ...S.h2h }, date: new Date().toISOString().slice(0, 10), diff: S.diff || "normal", ttl: S.title && S.title !== "worldno1" && typeof titleName === "function" ? titleName(S.title) : "", d: hofDetailData() };
   const hof = JSON.parse(localStorage.getItem(HOF_KEY) || "[]"); hof.push(entry); hof.sort((a, b) => b.score - a.score); try { localStorage.setItem(HOF_KEY, JSON.stringify(hof.slice(0, 30))); } catch (e) { saveFail(e); }
   if (typeof hofSubmit === "function") hofSubmit(entry).then((ok) => ok && toast("🌍 세계 명예의 전당에 등록됐어요!", 3000));
   if (Sfx.fanfare) Sfx.fanfare();
@@ -2114,7 +2114,7 @@ async function retire() {
   $("b-heir").innerHTML = T(`👶 2세로 이어하기 <small>${esc(S.name)}의 재능을 물려받아요</small>`, `👶 Continue as your child <small>Inherit ${esc(S.name)}’s talent</small>`);
   const rv = S.rival;
   const cmp = S.career.g + S.career.a - (rv.career.g + rv.career.a);
-  $("end-body").innerHTML = `<div class="end-hero">${S.title && typeof titleName === "function" ? `<p class="ttl-end${ttlLg(S.title)}">${titleName(S.title)}</p>` : ""}<p>${esc(S.name)}, ${S.age}세. ${S.career.apps}경기의 여정을 마치고 축구화를 벗었어요.</p></div>
+  $("end-body").innerHTML = `<div class="end-hero">${S.title && S.title !== "worldno1" && typeof titleName === "function" ? `<p class="ttl-end${ttlLg(S.title)}">${titleName(S.title)}</p>` : ""}<p>${esc(S.name)}, ${S.age}세. ${S.career.apps}경기의 여정을 마치고 축구화를 벗었어요.</p></div>
     <canvas id="card" width="540" height="820"></canvas>
     <div class="end-rv"><b>⚔️ 라이벌과의 결말</b><p>${rivalEnding()}</p>
       <div>통산 나 ⚽${S.career.g} 🅰️${S.career.a} 🏅${S.career.ballon} · ${esc(rv.name)} ⚽${rv.career.g} 🅰️${rv.career.a} 🏅${rv.career.ballon}</div>
@@ -2299,7 +2299,7 @@ function openHelp() {
 function hofDetailData() {
   const c = S.career, cut = (x, n) => String(x == null ? "" : x).slice(0, n);
   const d = {
-    adj: 1, ti: S.title || "", ttl: S.title && typeof titleName === "function" ? titleName(S.title) : "", ag: S.age, org: S.origin, nat: myNat(), mom: c.mom | 0, caps: c.caps | 0, ig: ((c.ig || 0) + (c.wcG || 0)) | 0, fame: cut(fameGrade(S.fame).name, 16),
+    adj: 1, ti: S.title === "worldno1" ? "" : S.title || "", ttl: S.title && S.title !== "worldno1" && typeof titleName === "function" ? titleName(S.title) : "", ag: S.age, org: S.origin, nat: myNat(), mom: c.mom | 0, caps: c.caps | 0, ig: ((c.ig || 0) + (c.wcG || 0)) | 0, fame: cut(fameGrade(S.fame).name, 16),
     y: S.youth ? [S.youth.apps | 0, S.youth.g | 0, S.youth.a | 0, S.youth.trophies | 0] : null,
     s: c.seasons.slice(-25).map((s) => [s.season | 0, cut(s.club, 16), s.league | 0, s.rank | 0, s.apps | 0, s.g | 0, s.a | 0, Math.round((s.avg || 0) * 100), s.ballon | 0, s.tc | 0, s.ic | 0, s.cs | 0, s.sv | 0]),
     tr: c.trophies.slice(-20).map((t) => cut(t, 28)), aw: c.awards.slice(-20).map((t) => cut(t, 28)), wc: (c.wc || []).slice(0, 6).map((t) => cut(t, 20)),
@@ -2315,7 +2315,7 @@ function openHofDetail(e, rank) {
   const N = (x) => Number.isFinite(+x) ? Math.round(+x) : 0, A = (x) => Array.isArray(x) ? x : [];
   const h2h = e.h2h ? [e.h2h.w, e.h2h.d, e.h2h.l] : d && A(d.rv).length === 3 ? d.rv : null;
   const org = (d && d.org) || e.origin;
-  const head = `<div class="hd-head"><div class="hav" id="hd-av"></div><div><b>${esc(e.name)}</b>${hofTtl(e) ? `<i class="ttl${hofTtlCls(e)}">${esc(hofTtl(e))}</i>` : ""}<small>${POS[e.pos] ? POS[e.pos].name : ""}${d && isNat(d.nat) ? " · " + natTag(d.nat) : ""}${ORIGINS[org] ? " · " + ORIGINS[org].flag + " " + ORIGINS[org].name : ""}${d && d.ag ? ` · ${N(d.ag)}세 은퇴` : ""}</small><span>${esc(gradeOf(hofAdj(e)))}</span></div><em>${rank ? rank + "위<br/>" : ""}${hofAdj(e)}점</em></div>`;
+  const head = `<div class="hd-head"><div class="hav" id="hd-av"></div><div><b>${esc(e.name)}</b>${typeof no1Tag === "function" ? no1Tag(e) : ""}${hofTtl(e) ? `<i class="ttl${hofTtlCls(e)}">${esc(hofTtl(e))}</i>` : ""}<small>${POS[e.pos] ? POS[e.pos].name : ""}${d && isNat(d.nat) ? " · " + natTag(d.nat) : ""}${ORIGINS[org] ? " · " + ORIGINS[org].flag + " " + ORIGINS[org].name : ""}${d && d.ag ? ` · ${N(d.ag)}세 은퇴` : ""}</small><span>${esc(gradeOf(hofAdj(e)))}</span></div><em>${rank ? rank + "위<br/>" : ""}${hofAdj(e)}점</em></div>`;
   const chips = [["경기", N(e.apps)], ["⚽ 골", N(e.g)], ["🅰️ 도움", N(e.a)], ["최고 능력치", N(e.peak)], ["🏆 우승", N(e.trophies)], ["🏅 발롱도르", N(e.ballon)]];
   if (d) chips.push(["⭐ MOM", N(d.mom)], [`A매치 · ${N(d.ig)}골`, N(d.caps)]);
   const isDef = e.pos === "df" || e.pos === "gk", dfT = d && A(d.df).length === 5 ? d.df : null;
@@ -2360,6 +2360,7 @@ async function resume() {
   if (S.phase === "pro" && !S.contract && S.pro) S.contract = { club: S.pro.club, years: 2, sal: Math.round(LEAGUES[S.pro.league].pay * Math.pow(OVR() / 65, 2)), rel: Math.max(1, Math.round(marketValue(W.p.me) * 1.6)), since: S.pro.season };
   if (S.phase === "pro") syncTrust();
   show("scr-main"); renderMain();
+  if (typeof no1Check === "function") no1Check();   // 세계 랭킹 1위 칭호를 아직 갖고 있는지
   if (!S.pending && typeof dailyCheck === "function") setTimeout(dailyCheck, 500);
   if (S.pending === "tournament") { /* 메인의 '대회장으로' 버튼에서 시작 */ }
   else if (S.pending === "match") { /* 메인의 '경기장으로' 버튼에서 시작 */ }

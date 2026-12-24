@@ -100,7 +100,7 @@ async function bragCard(d) {
   const tx = 440, tw = Wd - 96 - (tx - 48) - 40;
   let ty = cy + 80;
   const ns = fit(S.name, tw, 66, J); x.fillStyle = "#fff"; x.fillText(S.name, tx, ty); ty += 20;
-  if (S.title && typeof titleName === "function") { const tn = titleName(S.title); x.font = G(30, 1); const w = x.measureText(tn).width + 36; rr2(tx, ty, w, 50, 25); x.fillStyle = "#f5c842"; x.fill(); x.fillStyle = "#3a2a00"; x.fillText(tn, tx + 18, ty + 36); ty += 60; } else ty += 14;
+  if (S.title && S.title !== "worldno1" && typeof titleName === "function") { const tn = titleName(S.title); x.font = G(30, 1); const w = x.measureText(tn).width + 36; rr2(tx, ty, w, 50, 25); x.fillStyle = "#f5c842"; x.fill(); x.fillStyle = "#3a2a00"; x.fillText(tn, tx + 18, ty + 36); ty += 60; } else ty += 14;
   x.font = G(32, 1); x.fillStyle = "rgba(255,255,255,.82)"; x.fillText(`${nat ? nat.flag + " " : ""}${POS[S.pos].name} · ${T(`${last.age}岁`, `age ${last.age}`)} · ${T("综合", "OVR")} ${last.ovr}`, tx, ty + 34); ty += 58;
   const cid = typeof crestId === "function" ? crestId(last.club) : null;
   const ci = cid && typeof CREST_READY !== "undefined" && CREST_READY.has(cid) ? await loadImg(`assets/crests/${cid}.webp`) : null;

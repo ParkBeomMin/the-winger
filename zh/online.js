@@ -139,7 +139,7 @@ async function hofSubmit(e) {
       const w = fsDoc(`w2hof/${id}`, x); w.currentDocument = { exists: false };
       r = await fbCommit([w], a.tok); if (r.ok) break;
     }
-    if (r.ok) { const s = rdj(HOF_SENT) || []; s.push(id); wrj(HOF_SENT, s); }
+    if (r.ok) { const s = rdj(HOF_SENT) || []; s.push(id); wrj(HOF_SENT, s); if (typeof no1Check === "function") no1Check(true); }
     return r.ok;
   } catch { return false; }
 }
@@ -216,8 +216,9 @@ async function weeklyClaimCheck() {
     const i = rows.findIndex((e) => mine.has(e.id)); if (i < 0 || i >= 10) return;
     const th = weekTheme(prev), tier = wkTier(i + 1), rw = th.t[tier], L = rdj(LEGACY) || [];
     L.push({ wk: wid, rank: i + 1, name: rows[i].name, theme: th.id }); wrj(LEGACY, L);
+    let ttl = ""; try { if (i === 0 && weekChamp(wid)) ttl = `<p>🎖️ ${titleName("weekchamp")}<br/><small class="ttl-fx">✨ ${titleFxText("weekchamp")}</small></p>`; } catch { /* 보상은 그대로 */ }
     if (typeof track === "function") track("weekly_rank_reward", { rank: i + 1, theme: th.id });
-    modal({ emoji: WK_TIER[tier].emoji, title: T(`上周周排名第${i + 1}名！`, `#${i + 1} in last week's ranking!`), html: `<p>${th.emoji} <b>${T(th.name[0], th.name[1])}</b> · <b>${esc(rows[i].name)}</b>${T("的记录获得了奖励。", " earned you a reward.")}</p><p class="small">🎁 ${wkRewardTxt(rw)}<br/>${T("下次创建新球员时立即生效。", "Applied when you create your next player.")}</p>`, buttons: [{ label: T("不错", "Nice"), value: 1, cls: "btn-primary" }] });
+    modal({ emoji: WK_TIER[tier].emoji, title: T(`上周周排名第${i + 1}名！`, `#${i + 1} in last week's ranking!`), html: `<p>${th.emoji} <b>${T(th.name[0], th.name[1])}</b> · <b>${esc(rows[i].name)}</b>${T("的记录获得了奖励。", " earned you a reward.")}</p><p class="small">🎁 ${wkRewardTxt(rw)}<br/>${T("下次创建新球员时立即生效。", "Applied when you create your next player.")}</p>${ttl}`, buttons: [{ label: T("不错", "Nice"), value: 1, cls: "btn-primary" }] });
   } catch { /* 다음에 다시 */ }
 }
 /* 새 선수 시작 때: 쌓인 보상 중 가장 좋은 순위 것 하나를 써요 */
@@ -252,8 +253,11 @@ async function hwPage() {
   for (const e of page) HW.byId.set(e.id, e);
   if (page.length < HOF_PAGE) HW.end = true; else HW.cursor = page[page.length - 1];
 }
+/* 점수가 같으면 먼저 등록한 기록이 위, 그것도 같으면 문서 id 순 (세계 랭킹 1위 칭호도 이 순서를 써요) */
+const hofAt = (e) => new Date(e.t).getTime() || 0;
+const hofOrd = (a, b) => b.sc - a.sc || hofAt(a) - hofAt(b) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 /* 점수 순서가 확실한 데까지만 (아직 안 가져온 쪽에 더 높은 점수가 없게) */
-function hwReady() { const cut = HW.end ? -1 : (HW.cursor ? Math.round(+HW.cursor.score) : Infinity); return [...HW.byId.values()].filter((e) => HW.end || e.sc >= cut).sort((a, b) => b.sc - a.sc); }
+function hwReady() { const cut = HW.end ? -1 : (HW.cursor ? Math.round(+HW.cursor.score) : Infinity); return [...HW.byId.values()].filter((e) => HW.end || e.sc >= cut).sort(hofOrd); }
 /* 나라별 목록 (모양은 전체 목록과 같아요: 50명씩, 5분 동안 다시 안 불러와요) */
 const NW = {};
 async function natSrc(nat) {
@@ -369,10 +373,11 @@ async function openHofWorld(mode = "all", view = RK_VIEW) {
   const bindV = () => { box.querySelectorAll("[data-rv]").forEach((b) => b.onclick = () => { if (b.dataset.rv !== RK_VIEW) openHofWorld(mode, b.dataset.rv); }); $("hof-nat").onchange = (ev) => { HOF_NAT = ev.target.value; openHofWorld(mode, RK_VIEW); }; };
   box.innerHTML = views + `<p class="hint">${T("加载中…", "Loading…")}</p>`;
   const mine = new Set(rdj(HOF_SENT) || []);
+  const chk = typeof no1Check === "function" ? no1Check() : null;   // 지금 1위 확인
   const N = (x) => Number.isFinite(+x) ? Math.round(+x) : 0;
   bindV();
   if (view !== "sum") { if (typeof track === "function") track("hof_rank_open", { mode, view }); return statRank(mode, box, tok, views, bindV, mine, N); }
-  const row = (e, i) => `<div class="hof-row ${mine.has(e.id) ? "me" : ""}"><span>${i + 1}</span><div class="hav" data-w="${i}"></div><div><b>${NATIONS[natOf(e)].flag} ${esc(e.name)} ${hofTtl(e) ? `<i class="ttl${hofTtlCls(e)}">${esc(hofTtl(e))}</i> ` : ""}<small>${POS[e.pos] ? POS[e.pos].short : ""} · ${T("最高", "peak")} ${N(e.peak)}${DIFF[e.diff] && e.diff !== "normal" ? ` · ${DIFF[e.diff].name}&nbsp;×${DIFF[e.diff].mult}` : ""}</small></b><span>${esc(gradeOf(e.sc))}</span><small>⚽${N(e.g)} 🅰️${N(e.a)} 🏆${N(e.trophies)} 🏅${N(e.ballon)} · ${esc(e.club)}</small></div><em>${N(e.sc)}</em></div>`;
+  const row = (e, i) => `<div class="hof-row ${mine.has(e.id) ? "me" : ""}"><span>${i + 1}</span><div class="hav" data-w="${i}"></div><div><b>${NATIONS[natOf(e)].flag} ${esc(e.name)} ${typeof no1Tag === "function" ? no1Tag(e) : ""}${hofTtl(e) ? `<i class="ttl${hofTtlCls(e)}">${esc(hofTtl(e))}</i> ` : ""}<small>${POS[e.pos] ? POS[e.pos].short : ""} · ${T("最高", "peak")} ${N(e.peak)}${DIFF[e.diff] && e.diff !== "normal" ? ` · ${DIFF[e.diff].name}&nbsp;×${DIFF[e.diff].mult}` : ""}</small></b><span>${esc(gradeOf(e.sc))}</span><small>⚽${N(e.g)} 🅰️${N(e.a)} 🏆${N(e.trophies)} 🏅${N(e.ballon)} · ${esc(e.club)}</small></div><em>${N(e.sc)}</em></div>`;
   const draw = (rows, head, more, foot) => {
     if (tok !== openHofWorld.tok) return;
     box.innerHTML = views + head + (rows.length ? rows.map(row).join("") : `<p class="hint">${nat ? natNone(nat) : mode === "week" ? T("本周还没有退役的球员。来当第一个吧！", "No retirements this week yet. Be the first!") : T("还没有登记的球员。来当第一个传奇吧！", "No players yet. Be the first legend!")}</p>`)
@@ -383,7 +388,7 @@ async function openHofWorld(mode = "all", view = RK_VIEW) {
   };
   try {
     if (mode === "week") {
-      const ws = weekStart(), rows = await hofWeek(ws, nat), left = ws + 7 * 864e5 - Date.now(), th = weekTheme(ws);
+      const ws = weekStart(), [rows] = await Promise.all([hofWeek(ws, nat), chk]), left = ws + 7 * 864e5 - Date.now(), th = weekTheme(ws);
       let shown = HOF_PAGE;
       const myI = rows.findIndex((e) => mine.has(e.id));
       const head = `<div class="wk-info"><b>📅 ${T("本周排名", "This week")}</b> <small>${left < 36e5 ? T(`${Math.max(1, Math.ceil(left / 6e4))}分钟后截止`, `ends in ${Math.max(1, Math.ceil(left / 6e4))}m`) : T(`${Math.floor(left / 864e5)}天${Math.floor(left % 864e5 / 36e5)}小时后截止`, `ends in ${Math.floor(left / 864e5)}d ${Math.floor(left % 864e5 / 36e5)}h`)}</small>
@@ -395,7 +400,9 @@ async function openHofWorld(mode = "all", view = RK_VIEW) {
     // 전체: 옛 기록(배율 따로)은 한 번에, 나머지는 점수 순으로 50명씩
     const src = await natSrc(nat), ready = src.ready, pg = nat ? { shown: HOF_PAGE } : HW;
     const fill = async () => { while (!src.end() && ready().length < pg.shown) await src.page(); };
-    await fill();
+    await fill(); await chk;
+    if (tok !== openHofWorld.tok) return;
+    if (!nat && typeof no1Sync === "function" && no1Sync(ready()[0], HW.at)) { HW = null; return openHofWorld(mode, view); }
     const go = () => {
       const all = ready(), rows = all.slice(0, pg.shown);
       const myBest = src.all().filter((e) => mine.has(e.id)).sort((a, b) => b.sc - a.sc)[0];
