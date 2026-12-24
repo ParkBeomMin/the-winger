@@ -112,7 +112,7 @@ function noticeBadge() {
 function openNotices() {
   const list = notices().map((n) => window.W2_LANG === "en" && n.title_en ? { ...n, title: n.title_en, body: n.body_en || n.body } : n);
   wrj(NOTICE_SEEN, Math.max(0, ...list.map((n) => n.at)));
-  if (W2Reward.notice) { list.unshift(W2Reward.notice); wrj(rewardNoticeKey, true); }
+  if (W2Reward.notice) { list.push(W2Reward.notice); list.sort((a, b) => (b.pin ? 1 : 0) - (a.pin ? 1 : 0) || b.at - a.at); wrj(rewardNoticeKey, true); }
   noticeBadge();
   modal({ title: "📢 Notices", wide: true,
     html: list.length ? list.map((n) => `<details class="notice" ${n.pin ? "open" : ""}><summary>${n.pin ? "📌 " : ""}<b>${esc(n.title)}</b> <small>${n.at ? new Date(n.at).toLocaleDateString("en-US") : ""}</small></summary><div>${esc(n.body || "").replace(/\n/g, "<br/>")}</div></details>`).join("") : "<p>No notices yet.</p>",

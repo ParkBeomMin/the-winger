@@ -18,7 +18,7 @@ const W2Reward = (() => {
       loading: "볼 수 있는 광고가 있는지 확인하고 있어요.", playing: "광고를 보는 중이에요.",
       unavailable: "지금 볼 수 있는 광고가 없어요. 게임은 그대로 이어갈 수 있어요.", dismissed: "광고를 끝까지 보지 않아 보상이 적용되지 않았어요.",
       choose: "원하는 초상화를 골라 주세요.", tile: "초상화", changed: "선수 초상화를 바꿨어요.",
-      notice: "웹 선택형 광고 보상", body: "커리어 메뉴에서 선택할 수 있어요. 초상화는 커리어당 한 번 바꿀 수 있고, 프로 첫 경기 출전 후에는 광고 1편을 끝까지 보고 게임머니 500만 원을 하루 한 번 받을 수 있어요. 프로 경기 직전에는 원하는 능력치에 영구 +1(경기당 1회, 하루 최대 5회)을 받을 수 있어요.",
+      notice: "웹 선택형 광고 보상", body: "커리어 메뉴에서 선택할 수 있어요. 초상화는 커리어당 한 번 바꿀 수 있고, 프로 첫 경기 출전 후에는 광고 1편을 끝까지 보고 게임머니 500만 원을 하루 한 번 받을 수 있어요. 프로 경기 직전에는 원하는 능력치에 영구 +1(경기당 1회, 하루 최대 5회)을 받을 수 있어요. 프로 경기가 끝나면 그 경기 수당을 한 번 더(하루 3번) 받을 수 있고, 다쳤을 때는 재활을 1턴 앞당길 수 있어요(하루 1번).",
     },
     en: {
       trainButton: "Extra training · ad", trainTitle: "Extra training", trainPick: "Pick one stat. Finish 1 ad for a permanent +1.", trainPrompt: "Finish 1 ad to increase this stat permanently by 1. Once per match, up to five times a day.", trainSuccess: "Permanent +1 applied", trainLeft: "Uses left today", trainReset: "The daily limit resets at midnight Korea time.",
@@ -32,7 +32,7 @@ const W2Reward = (() => {
       loading: "Checking for an available ad…", playing: "Playing ad…",
       unavailable: "No ad is available right now. You can keep playing as usual.", dismissed: "The ad was not completed, so no reward was given.",
       choose: "Pick a portrait.", tile: "Portrait", changed: "Player portrait changed.",
-      notice: "Optional ad rewards on the web", body: "Choose in the Career menu. Change your portrait once per career, or after your first pro appearance finish 1 ad to earn ₩5M in career funds once per day. Before a pro match, choose a stat for permanent +1, once per match and up to five times per day.",
+      notice: "Optional ad rewards on the web", body: "Choose in the Career menu. Change your portrait once per career, or after your first pro appearance finish 1 ad to earn ₩5M in career funds once per day. Before a pro match, choose a stat for permanent +1, once per match and up to five times per day. After a pro match, get that match’s pay again (up to 3 times a day). When injured, cut your recovery by 1 turn (once a day).",
     },
     zh: {
       trainButton: "额外训练 · 广告", trainTitle: "额外训练", trainPick: "请选择一项能力。完整观看1条广告可永久提升1点。", trainPrompt: "完整观看1条广告可使这项能力永久提升1点。每场限1次，每天最多5次。", trainSuccess: "已永久提升1点", trainLeft: "今日剩余次数", trainReset: "次数在韩国时间午夜重置。",
@@ -46,7 +46,7 @@ const W2Reward = (() => {
       loading: "正在查找可播放的广告…", playing: "正在播放广告…",
       unavailable: "暂时没有可播放的广告，你可以照常继续游戏。", dismissed: "广告未播放完毕，未发放奖励。",
       choose: "请选择球员头像。", tile: "头像", changed: "球员头像已更换。",
-      notice: "网页版可选广告奖励", body: "可在生涯菜单选择。每段生涯可更换一次头像；首次参加职业比赛后，每天完整观看1条广告可获得500万游戏币。职业比赛开始前，还可为所选能力永久提升1点，每场1次、每天最多5次。",
+      notice: "网页版可选广告奖励", body: "可在生涯菜单选择。每段生涯可更换一次头像；首次参加职业比赛后，每天完整观看1条广告可获得500万游戏币。职业比赛开始前，还可为所选能力永久提升1点，每场1次、每天最多5次。职业比赛结束后，可再领一次该场奖金（每天最多3次）；受伤时可让康复提前1回合（每天1次）。",
     },
     ja: {
       trainButton: "追加練習 · 広告", trainTitle: "広告で追加練習", trainPick: "能力をひとつ選んでください。広告を1本最後まで見ると永久に+1されます。", trainPrompt: "広告を1本最後まで見ると、この能力が永久に+1されます。1試合1回、1日最大5回までです。", trainSuccess: "永久+1を反映しました", trainLeft: "今日の残り回数", trainReset: "残り回数は毎日0時（日本時間）にリセットされます。",
@@ -60,7 +60,7 @@ const W2Reward = (() => {
       loading: "見られる広告があるか確認しています。", playing: "広告を再生中です。",
       unavailable: "今見られる広告がありません。ゲームはこのまま続けられます。", dismissed: "広告を最後まで見なかったため、報酬は付与されませんでした。",
       choose: "好きな顔を選んでください。", tile: "顔", changed: "選手の顔を変えました。",
-      notice: "Web版の任意広告報酬", body: "キャリアメニューから選べます。顔はキャリアごとに1回変更でき、プロ初出場後は広告を1本最後まで見ると、ゲームマネー500万ウォンを1日1回もらえます。プロの試合直前には、好きな能力に永久+1（1試合1回、1日最大5回）をもらえます。",
+      notice: "Web版の任意広告報酬", body: "キャリアメニューから選べます。顔はキャリアごとに1回変更でき、プロ初出場後は広告を1本最後まで見ると、ゲームマネー500万ウォンを1日1回もらえます。プロの試合直前には、好きな能力に永久+1（1試合1回、1日最大5回）をもらえます。プロの試合後は、その試合の出場給をもう1回分もらえます（1日3回まで）。ケガをしたときは、リハビリを1ターン短縮できます（1日1回まで）。",
     },
   })[locale] || null;
   const query = new URLSearchParams(location.search);
@@ -398,6 +398,6 @@ const W2Reward = (() => {
     try { return await request(null, false, null, { name: "xmas_extra_wish", title, prompt, eligible: () => xmasAdOk() }); }
     finally { busy = false; }
   }
-  const notice = enabled && text ? { id: "web-reward-portrait", title: text.notice, body: text.body, pin: true, at: 0 } : null;
+  const notice = enabled && text ? { id: "web-reward-portrait", title: text.notice, body: text.body, pin: false, at: Date.UTC(2026, 11, 15) } : null;
   return { xmasAdOk, xmasAd, button, open, openCash, trainingButton, openTraining, extraButtons, payResultButton, openPay: () => openDaily("pay"), openRehab: () => openDaily("rehab"), sponsorCount, sponsorVisible: () => enabled || sponsorCount() > 0, notice, get audioPaused() { return audioPaused; } };
 })();
