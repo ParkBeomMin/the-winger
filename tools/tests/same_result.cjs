@@ -13,7 +13,8 @@ const h = load(DIR_);
     if (want.join() !== r.shown.map(Number).join()) { bad++; console.log("화면 점수가 다름", g, r.score, r.shown); }
     for (const a of r.sim.acts) { if (a.k === "half" || a.k === "end") continue; rec.acts++; if (a.pos) rec.pos++; if (a.nb) rec.nb++; }
   }
-  /* 화면 없이 도는 자동 경기: 결과와 걸린 시간 (기록이 꺼져 있어야 해요) */
+  /* 화면 없이 도는 자동 경기: 결과와 걸린 시간 (기록이 꺼져 있어야 해요). 화면이 난수를 몇 번 썼는지와 상관없게 씨앗을 새로 심어요 */
+  RND.scr = RND.eng = h.mul(4242);
   const auto = h.run(`(() => { const lg = 5, C_ = LEAGUES[lg].clubs, out = []; let pos = 0; const t0 = process.hrtime.bigint();
     for (let i = 0; i < 300; i++) { const m = runSim(teamFor(C_[i % C_.length][0], { home: true }), teamFor(C_[(i * 3 + 1) % C_.length === i % C_.length ? (i + 2) % C_.length : (i * 3 + 1) % C_.length][0]), {}); pos += m.acts.filter((a) => a.pos || a.nb).length; out.push([m.sim.hg, m.sim.ag, m.acts.length]); }
     return JSON.stringify({ out, pos, ms: Number(process.hrtime.bigint() - t0) / 1e6 / 300 }); })()`);

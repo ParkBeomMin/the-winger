@@ -50,7 +50,7 @@ run("var addEventListener = () => {}, openCloud = () => {}, openNotices = () => 
 const quiet = (vals) => new Proxy({}, { get: (t, k) => vals[k] || (() => 0) }), no = () => false;
 const STUB = { T: (ko) => ko, track() {}, Sfx: quiet({}), W2Reward: quiet({ active: no, has: no, sponsorVisible: no }) }; STUB.W2Ads = STUB.W2Reward;
 for (const k of Object.keys(STUB)) Object.defineProperty(globalThis, k, { value: STUB[k], writable: true, configurable: true });
-for (const f of ["data.js", "avatar.js", "match.js", "minigames.js", "events.js", "stories.js", "life.js", "world.js", "engine.js", "game.js", "ach.js", "no1.js"]) if (fs.existsSync(path.join(dir, f))) run(fs.readFileSync(path.join(dir, f), "utf8").replace("const sleepMs =", "var sleepMs ="), f);
+for (const f of ["data.js", "avatar.js", "replay.js", "match.js", "minigames.js", "events.js", "stories.js", "life.js", "world.js", "engine.js", "game.js", "ach.js", "no1.js"]) if (fs.existsSync(path.join(dir, f))) run(fs.readFileSync(path.join(dir, f), "utf8").replace("const sleepMs =", "var sleepMs ="), f);
 /* 세계 랭킹 1위 칭호: 서버에 묻지 않고, TITLE=worldno1일 때만 계속 1위인 것으로 봐요 */
 run(`no1Check = async () => false; no1Mine = () => process.env.TITLE === "worldno1";`);
 run(`

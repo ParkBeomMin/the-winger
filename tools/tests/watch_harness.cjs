@@ -12,7 +12,7 @@ function load(root) {
   const fsx = { ...fs, readFileSync: (f, ...a) => { let s = fs.readFileSync(f, ...a); if (String(f).endsWith("match.js")) { s = s.replace(/Math\.random\(\) >= \(a\.ps/g, "ENG_R() >= (a.ps");
     /* 측정용 엿보기: 그리기 직전에 화면 상태를 넘겨요 (읽기만 해요. 게임 파일은 그대로) */
     if (s.split("    function render() {\n").length !== 2) throw new Error("render() 자리를 못 찾음");
-    s = s.replace("    function render() {\n", "    function render() {\n      if (globalThis.PROBE) globalThis.PROBE({ teams, ball, carrier, flight, roster, active, minute, playback: !!playback });\n"); } return s; } };
+    s = s.replace("    function render() {\n", "    function render() {\n      if (globalThis.PROBE) globalThis.PROBE({ teams, ball, carrier, flight, roster, active, minute, playback: !!playback });\n".replace("{ teams, ball, carrier, flight, roster, active, minute, playback: !!playback }", s.includes("makeReplay(") ? "{ ...RP.probe(), SM, minute, live, playback: !!playback }" : "{ teams, ball, carrier, flight, roster, active, minute, playback: !!playback }")); } return s; } };
   const run = new Function("require", "process", src + "\nreturn run;")((m) => m === "fs" || m === "node:fs" ? fsx : require(m), process);
   const RND = globalThis.RND = { eng: Math.random, scr: Math.random };
   globalThis.ENG_R = () => RND.eng();
@@ -69,6 +69,6 @@ function load(root) {
     return { sec: V.now / 1000, frames, sim: sm, feed, score: [sm.hg, sm.ag], shown: [root.querySelector("#m-gf").textContent, root.querySelector("#m-ga").textContent], starter: globalThis.M_.starter,
       key: JSON.stringify([sm.hg, sm.ag, sm.acts.map((a) => [a.k, a.s, a.t, a.x0, a.y0, a.x1, a.y1, a.ok, a.out]), sm.evs.map((e) => [e.min, e.out, e.xg, e.mom]), all]) };
   }
-  return { play, run };
+  return { play, run, mul };
 }
 module.exports = { load };

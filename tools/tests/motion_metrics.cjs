@@ -19,8 +19,9 @@ const hash = {};
       for (const side of ["home", "away"]) for (const p of s.teams[side]) if (s.active(p) && s.roster[side][p.i]) ps.push({ id: s.roster[side][p.i], side, role: p.i === 0 ? "gk" : p.role, x: p.x * PW, y: p.y * PH, dive: p.dive > 0 });
       const f = { ps: new Map(ps.map((p) => [p.id, p])), b: { x: s.ball.x * PW, y: s.ball.y * PH }, c: s.carrier && s.roster[s.carrier.side][s.carrier.i], side: s.carrier ? s.carrier.side : null };
       if (prevRaw) {
-        let cut = false;
-        for (const p of ps) { const q = prevRaw.ps.get(p.id); if (!q) continue; const d = Math.hypot(p.x - q.x, p.y - q.y); if (d > 3) { cut = true; continue; } const v = d / (VIS / FPS); p.v = v; p.vx = (p.x - q.x) / (VIS / FPS); p.vy = (p.y - q.y) / (VIS / FPS); if (p.role !== "gk") { sum.pf++; if (v < .5) sum.slow++; if (v > CAP && !p.dive) sum.over++; } }
+        /* 장면이 바뀐 프레임(누구든 3m 넘게 이동)은 속도도 재지 않아요 */
+        let cut = ps.some((p) => { const q = prevRaw.ps.get(p.id); return q && Math.hypot(p.x - q.x, p.y - q.y) > 3; });
+        if (!cut) for (const p of ps) { const q = prevRaw.ps.get(p.id); if (!q) continue; const d = Math.hypot(p.x - q.x, p.y - q.y); const v = d / (VIS / FPS); p.v = v; p.vx = (p.x - q.x) / (VIS / FPS); p.vy = (p.y - q.y) / (VIS / FPS); if (p.role !== "gk") { sum.pf++; if (v < .5) sum.slow++; if (v > CAP && !p.dive) sum.over++; } }
         if (cut) { sum.jumps++; flush(); kickAt = null; }
       }
       /* 패스: 공이 떠난 순간의 모습을 기억했다가, 같은 팀 선수가 받으면 그 선수가 먼저 뛰고 있었는지 봐요 */
