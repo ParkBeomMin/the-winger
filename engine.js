@@ -151,7 +151,9 @@ function newSim(H, A, opt = {}) {
   const acts = [], evs = [], goals = [];
   const possT = { home: 0, away: 0 }, stall = { home: 0, away: 0 };
   const minute = () => Math.min(90, Math.floor(t / 60) + 1);
-  const lg = (a) => { a.t = t; a.min = minute(); acts.push(a); return a; };
+  /* 경기 보기 화면용 기록(opt.rec): 플레이 순간 22명의 위치. 난수를 안 써서 결과는 그대로고, 자동 시즌에서는 꺼져 있어요 */
+  const snapP = () => ({ home: P.home.map((q) => [q.p, q.x, q.y, q.role]), away: P.away.map((q) => [q.p, q.x, q.y, q.role]) });
+  const lg = (a) => { a.t = t; a.min = minute(); if (opt.rec) a.pos = snapP(); acts.push(a); return a; };
   const meOn = (side) => P[side].find((q) => q.p.id === "me");
   let momLast = -99, momN = 0;
   const canMom = (p) => opt.moments && p && p.id === "me" && minute() - momLast >= 6 && momN < 5;
@@ -429,6 +431,7 @@ function newSim(H, A, opt = {}) {
     }
   }
   function tick(a) {
+    if (opt.rec) { a.nb = [ball.x, ball.y]; a.nr = restart; a.nh = restart || !carrier ? null : [poss, carrier.p]; }   // 끝난 뒤 공 위치, 이어질 세트피스, 공 가진 선수
     t += a.d; possT[a.s] += a.d;
     if (half === 1 && t >= END1) { half = 2; t = 45 * 60; restart = "kickoff"; restartAt = side2(acts[0] ? acts[0].s : "home"); lg({ k: "half", s: "home", d: 0 }); }
     else if (t >= END2) { done = true; lg({ k: "end", s: "home", d: 0 }); }
