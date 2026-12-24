@@ -6,7 +6,7 @@ const ROOT = process.argv[2], OUT = path.join(ROOT, "ja");
 const map = JSON.parse(fs.readFileSync(path.join(__dirname, "ja", "map_ja_js.json")));
 const htmlMap = JSON.parse(fs.readFileSync(path.join(__dirname, "ja", "map_ja_html.json")));
 // 중국어판처럼 share.js·ach.js도 번역본을 따로 둬요 (T(ko, en)의 한국어 자리를 일본어로)
-const TRANSLATE = ["data.js", "match.js", "minigames.js", "events.js", "life.js", "world.js", "game.js", "cloud.js", "online.js", "nav.js", "ads.js", "share.js", "ach.js"];
+const TRANSLATE = ["data.js", "match.js", "minigames.js", "events.js", "stories.js", "life.js", "world.js", "game.js", "cloud.js", "online.js", "nav.js", "ads.js", "share.js", "ach.js"];
 fs.mkdirSync(OUT, { recursive: true });
 const missing = [];
 for (const f of TRANSLATE) {
@@ -24,6 +24,10 @@ for (const f of TRANSLATE) {
     src = src.replace(/function shortName\(n\) \{ return n\.length > 7 \? n\.slice\(0, 7\) \+ "…" : n; \}/, `function shortName(n) { return n.length > 10 ? n.slice(0, 10) + "…" : n; }`);
     R(`window.open(window.W2_LANG === "en" ? "privacy.html#en" : "privacy.html", "_blank")`, `window.open("privacy.html#en", "_blank")`);
   }
+  // 칭호 난이도 표기는 게임 난이도(むずかしい)와 달리 한자로 써요
+  if (f === "ach.js") R(`T("むずかしい", "Hard")`, `T("難しい", "Hard")`);
+  // 일본 이름은 성이 앞에 와요
+  if (f === "game.js") R(` : NAME_POOL[origin] ? pick(`, ` : origin === "jp" ? pick(NAME_POOL.jp[1]) + " " + pick(NAME_POOL.jp[0]) : NAME_POOL[origin] ? pick(`);
   if (f === "world.js") {
     R(`nat === "kr" ? pick(KR_SUR) + pick([...KR_GIVEN, ...KR_GIVEN2])`, `nat === "kr" ? pick(KR_SUR) + " " + pick([...KR_GIVEN, ...KR_GIVEN2])`);
     // 일본 선수는 일본식으로 성 → 이름 (예: 佐藤 悠斗)

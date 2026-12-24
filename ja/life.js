@@ -272,8 +272,9 @@ function trustLabel(t = S.trust ?? 50) { return t >= 80 ? "💚 絶対的信頼"
 
 /* ---------- ✍️ 계약 ----------
  * 기간(년) · 라운드 수당 · 바이아웃. 계약 중 이적은 구단 동의가 필요해요. */
+function plainSalary(lg, str) { return Math.round(LEAGUES[lg].pay * Math.pow(OVR() / 65, 2) * (1 + (str - 70) / 80) * (1 + G("agent") * .08)); }
 function baseSalary(lg, str) {
-  const v = Math.round(LEAGUES[lg].pay * Math.pow(OVR() / 65, 2) * (1 + (str - 70) / 80) * (1 + G("agent") * .08));
+  const v = plainSalary(lg, str);
   return LEAGUES[lg].gulf ? Math.max(v, 2 * curSalary()) : v;   // 걸프는 지금 받는 수당의 2배 이상을 보장해요
 }
 /* 지금 소속팀 라운드 수당 (계약이 있으면 계약 수당) */
@@ -324,7 +325,7 @@ function releaseChance(o) {
   const c = S.contract;
   if (!c || c.club !== S.pro.club || c.years <= 0) return 1;
   const up = LEAGUES[o.league].tier - LEAGUES[S.pro.league].tier;
-  let p = .35 + up * .22 + (c.years <= 1 ? .35 : 0) + ((S.trust ?? 50) < 35 ? .15 : 0) + (S.pro.lastBench ? .1 : 0);
+  let p = .35 + up * .22 + (c.years <= 1 ? .35 : 0) + ((S.trust ?? 50) < 35 ? .15 : 0) + (S.pro.lastBench ? .1 : 0) + (o.big ? BIG.rel : 0);
   return clamp(p, .12, .95);
 }
 function contractLine() {
@@ -366,14 +367,15 @@ function takeSig() {
   while (S.sig.length) {
     const s = S.sig.shift();
     // 같은 종류는 너무 자주 안 뜨게 (예: 평점 극찬·A매치 소집·연승은 한동안 쉬어요)
-    const SIG_CD = { superb: 8, national: 12, winning4: 12, losing3: 8, titlerace: 6, awful: 6, rivalhattrick: 8, rivalmate: 30, contractlast: 30, matchinjury: 4 };
+    const SIG_CD = { superb: 8, national: 12, winning4: 12, losing3: 8, titlerace: 6, awful: 6, rivalhattrick: 8, rivalmate: 30, contractlast: 30, matchinjury: 4, winnergoal: 12, drought: 10 };
+    if (SIG_FLAVOR.has(s.k) && evRecent(S, s.k)) continue;   // 최근 8개 안에 나온 단순 반응은 쉬어요
     if (S.ev["sig_" + s.k] != null && S.turn - S.ev["sig_" + s.k] < (SIG_CD[s.k] || 3)) continue;
     return s;
   }
   return null;
 }
 const EV_IMG = new Set(["ad", "agent", "bench", "boots", "coachpos", "fan", "interview", "knee", "mentor", "mom", "national", "night", "no10", "party", "rivalhurt", "scout", "taunt", "together", "youtube", "xmascharity", "xmascard"]);
-const SIG_IMG = { benched3: "bench", awful: "bench", superb: "interview", newclub: "together", rivalhattrick: "taunt", matchinjury: "knee", contractlast: "agent", transferblocked: "agent", winning4: "party", losing3: "night", newcoach: "coachpos", wcdropped: "night" };
+const SIG_IMG = { benched3: "bench", awful: "bench", superb: "interview", newclub: "together", rivalhattrick: "taunt", matchinjury: "knee", contractlast: "agent", transferblocked: "agent", winning4: "party", losing3: "night", newcoach: "coachpos", wcdropped: "night", winnergoal: "interview", drought: "night", docu: "youtube", paparazzi: "interview", idol: "mentor", kidmistake: "together", foreignmate: "together", agentplan: "agent", bigfans: "fan", bigfirst: "together", numberask: "fan" };
 function evImg(id) { const k = SIG_IMG[id] || id; return EV_IMG.has(k) ? `assets/ev_${k}.webp` : null; }
 /* 명성 등급이 오르면 알려줘요 */
 function checkFameUp() {

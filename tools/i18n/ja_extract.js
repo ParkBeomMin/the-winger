@@ -1,6 +1,6 @@
 
 const fs=require("fs"),path=require("path"),{scan}=require("./tok.js");
-const F=["data.js","match.js","minigames.js","events.js","life.js","world.js","game.js","cloud.js","online.js","nav.js","ads.js","share.js","ach.js"];
+const F=["data.js","match.js","minigames.js","events.js","stories.js","life.js","world.js","game.js","cloud.js","online.js","nav.js","ads.js","share.js","ach.js"];
 const en=Object.assign(JSON.parse(fs.readFileSync("tools/i18n/map_js.json")),JSON.parse(fs.readFileSync("tools/i18n/manual.json")));
 // 이미 번역된 것(ja/map_ja_*.json)은 빼고 새 문자열만 뽑아요
 const rd=(n)=>{try{return JSON.parse(fs.readFileSync(__dirname+"/ja/"+n))}catch{return {}}};const done=Object.assign(rd("map_ja_js.json"),rd("map_ja_html.json"));

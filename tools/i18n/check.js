@@ -1,6 +1,6 @@
 const fs=require("fs"),path=require("path"),{scan,HANGUL}=require("./tok.js");
 const dir=process.argv[2];
-for (const f of ["data.js","avatar.js","match.js","sound.js","minigames.js","events.js","life.js","world.js","game.js","cloud.js","online.js","nav.js","ads.js"]) {
+for (const f of ["data.js","avatar.js","match.js","sound.js","minigames.js","events.js","stories.js","life.js","world.js","game.js","cloud.js","online.js","nav.js","ads.js"]) {
   let src=fs.readFileSync(path.join(dir,f),"utf8");
   const ts=scan(src); let out=src;
   for (const t of ts.slice().reverse()) out=out.slice(0,t.s)+'""'+out.slice(t.e);

@@ -1,6 +1,6 @@
 const fs = require("fs"), path = require("path"), { scan } = require("./tok.js");
 const dir = process.argv[2];
-const files = ["data.js","avatar.js","match.js","sound.js","minigames.js","events.js","life.js","world.js","game.js","cloud.js","online.js","nav.js","ads.js"];
+const files = ["data.js","avatar.js","match.js","sound.js","minigames.js","events.js","stories.js","life.js","world.js","game.js","cloud.js","online.js","nav.js","ads.js"];
 const all = []; const seen = new Map();
 for (const f of files) {
   const src = fs.readFileSync(path.join(dir, f), "utf8");

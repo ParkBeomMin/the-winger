@@ -644,14 +644,16 @@ async function maybeEvent() {
     if (!ev) return false;
     S.ev[ev.id] = S.turn;
   }
+  const choices = typeof ev.choices === "function" ? ev.choices(S) : ev.choices, id = sig ? sig.k : ev.id;
   const choice = await modal({
-    emoji: ev.emoji, img: evImg(ev.id), title: `${ev.emoji} ${ev.title}`, html: `${sig ? `<p class="sig-tag">📡 いま起きたこと</p>` : ""}<p class="ev-text">${esc(ev.text(S, d)).replace(/\n/g, "<br/>")}</p>`,
-    buttons: ev.choices.map((c, i) => ({ label: c.label, hint: c.hint, value: i, cls: "btn-choice" })),
+    emoji: ev.emoji, img: evImg(id), title: `${ev.emoji} ${ev.title}`, html: `${sig ? `<p class="sig-tag">📡 いま起きたこと</p>` : ""}<p class="ev-text">${esc(evText({ ...ev, id }, S, d)).replace(/\n/g, "<br/>")}</p>`,
+    buttons: choices.map((c, i) => ({ label: c.label, hint: c.hint, value: i, cls: "btn-choice" })),
   });
   S._d = d;
-  const out = ev.choices[choice].fx(S);
+  const out = choices[choice].fx(S);
   delete S._d;
-  addLog(`${ev.emoji} ${ev.title}: ${ev.choices[choice].label.replace(/^\S+\s/, "")} → ${out}`);
+  noteEvent(id, choice);
+  addLog(`${ev.emoji} ${ev.title}: ${choices[choice].label.replace(/^\S+\s/, "")} → ${out}`);
   await modal({ emoji: ev.emoji, title: "結果", html: `<p class="ev-out">${out.split(" · ").join("<br/>")}</p>`, buttons: [{ label: "続ける", value: 1, cls: "btn-primary" }] });
   return true;
 }
@@ -1197,6 +1199,38 @@ function offerList(score, opts = {}) {
   }
   return list;
 }
+/* 💰 거액 제안(v2.15.0): 발롱도르 수상자나 종합 90 이상이면, 우리 팀보다 약한 1부 구단 1~2곳이 큰돈으로 불러요
+ *  · 기준 수당은 min(지금 수당, 지금 구단의 기본 계산 수당). 해마다 옮겨도 배수가 겹쳐 쌓이지 않아요
+ *  · 이적료를 낼 자금이 있는 구단이 먼저, 없으면 새 투자자가 붙은 구단. 투자금은 이적이 성사될 때 모자란 만큼만 넣어요 */
+const BIG = { ovr: 90, gap: 3, wide: 18, fee: 1.3, lo: 1.3, hi: 2, full: 15, min: 1.1, rel: .35, two: .5 };
+const bigFee = () => Math.round(marketValue(W.p.me) * BIG.fee);
+function bigOffers(offers, free) {
+  const P = S.pro;
+  if (!P || (!S.career.ballon && OVR() < BIG.ovr)) return [];
+  const here = clubStr(P.league, P.club), plain = plainSalary(P.league, here), c = S.contract;
+  const now = c && c.club === P.club && c.sal ? c.sal : plain, ref = Math.min(now, plain), fee = free ? 0 : bigFee(), all = [];
+  for (const lg of LEAGUES) if (lg.div === 1 && !lg.gulf) for (const x of lg.clubs) {
+    const str = clubStr(lg.id, x[0]), gap = here - str;
+    if (x[0] === P.club || gap < BIG.gap || offers.some((o) => o.club === x[0])) continue;
+    const floor = Math.round(ref * (BIG.lo + (BIG.hi - BIG.lo) * clamp((gap - BIG.gap) / (BIG.full - BIG.gap), 0, 1)));
+    const sal = Math.max(floor, plainSalary(lg.id, str));
+    if (sal < now * BIG.min) continue;
+    all.push({ league: lg.id, club: x[0], str, kit: [x[2], x[3]], floor, big: { mul: sal / now, inv: !canAfford(x[0], fee) }, gap });
+  }
+  const near = all.filter((o) => o.gap <= BIG.wide), pool = near.length ? near : all, out = [];
+  while (pool.length && out.length < 2 && (!out.length || Math.random() < BIG.two)) {
+    const rich = pool.filter((o) => !o.big.inv), o = pick(rich.length ? rich : pool);
+    pool.splice(pool.indexOf(o), 1); out.push(o);
+  }
+  return out;
+}
+/* 새 투자자: 이적료에서 구단 자금으로 모자란 만큼만 채워요 */
+function investorTopUp(o, fee) {
+  if (!o.big || !o.big.inv || !fee) return 0;
+  const add = Math.max(0, fee - Math.max(0, clubFund(o.club)));
+  W.c[o.club].fund += add;
+  return add;
+}
 function starterProb(club) {
   if (!W || !W.c[club]) return .5;
   const inj = S.injured, ban = S.ban; S.injured = 0; S.ban = 0;   // 오프시즌·다음 시즌 기준으로 계산
@@ -1308,10 +1342,11 @@ function offerScreen({ title, hint, offers, stay }) {
       const cup = Object.entries(S.cups || {}).find(([, c]) => c.teams.includes(o.club));
       return `<button class="offer" data-i="${i}"><div class="crest-big">${crestHTML(o.club, 54)}</div>
         <div class="of-mid"><b>${esc(o.club)}</b><span>${LEAGUES[o.league].flag} ${LEAGUES[o.league].name} · 戦力 ${Math.round(o.str)} · 順位 ${prevRank}</span>
-        <span>スタメン確率 <em class="${p >= 60 ? "up" : p < 35 ? "dn" : ""}">${p}%</em> · 出場給 約${fmtMoney(baseSalary(o.league, o.str))} · <span class="nw">💰 ${T("クラブ資金", "Club funds")} ${fmtFund(clubFund(o.club))}</span></span>
+        <span>スタメン確率 <em class="${p >= 60 ? "up" : p < 35 ? "dn" : ""}">${p}%</em> · 出場給 約${fmtMoney(Math.max(baseSalary(o.league, o.str), o.floor || 0))} · <span class="nw">💰 ${T("クラブ資金", "Club funds")} ${fmtFund(clubFund(o.club))}</span></span>
         ${S.contract && S.pro && S.phase === "pro" && S.contract.club === S.pro.club && S.contract.years > 0 && o.club !== S.pro.club ? `<span>✍️ ${esc(S.pro.club)}が移籍を認める確率 <em class="${releaseChance(o) >= .6 ? "up" : releaseChance(o) < .35 ? "dn" : ""}">${Math.round(releaseChance(o) * 100)}%</em></span>` : ""}
         <span class="coach">${coachLine(o.club)}${FORMS[formOf(o.club)].roles.includes(S.pos) ? "" : ` · ⚠️ ${ROLE_KO[S.pos]}の枠なし`}</span>
         <span class="race">${ROLE_KO[S.pos]}の競争相手: ${others.slice(0, 3).map((x) => `${esc(x.n)}${x.id === "rv" ? "⚔️" : ""} ${Math.round(pOvr(x))}`).join(" · ")}</span>
+        ${o.big ? `<span class="gulf"><b>💰 ${T("大型オファー", "Big-money offer")}</b>：${T(`現在の出場給の${o.big.mul.toFixed(1)}倍`, `${o.big.mul.toFixed(1)}x your current match fee`)}${o.big.inv ? `、${T("新しい投資家が移籍金を負担", "a new investor covers the fee")}` : ""}</span>` : ""}
         ${LEAGUES[o.league].gulf ? `<span class="gulf">💰 ${T("今の出場給の2倍以上、ただしバロンドールの評価は不利", "2x+ your current match fee, but a weaker Ballon d'Or score")}</span>` : ""}
         ${rv ? `<span class="rv">⚔️ ライバル${esc(S.rival.name)}のチーム${S.rival.pos === S.pos ? " (同じポジションでレギュラー争い！)" : " (チームメイトになります)"}</span>` : ""}</div></button>`;
       } catch (e) { console.warn(e); return `<button class="offer" data-i="${i}"><div class="of-mid"><b>${esc(o.club)}</b><span>${LEAGUES[o.league] ? LEAGUES[o.league].flag + " " + LEAGUES[o.league].name : ""} · 戦力 ${Math.round(o.str)}</span></div></button>`; }
@@ -1397,6 +1432,11 @@ async function proRound(quick = false) {
   if (r.played && r.goals >= 3) pushSig("hattrick", { opp });
   else if (r.played && r.rating >= 8.6) pushSig("superb", { r: r.rating });
   else if (r.played && r.rating <= 5.3) pushSig("awful", { r: r.rating });
+  if (r.played) {
+    P.dry = r.goals ? 0 : (P.dry || 0) + 1;
+    if (r.goals && r.gf - r.ga === 1 && r.goals < 3) pushSig("winnergoal", { opp });
+    if ((S.pos === "fw" || S.pos === "wg") && P.dry === 5) pushSig("drought", { n: P.dry });
+  }
   if (r.sentOff) pushSig("redcard");
   if (r.cards.some((c) => c.startsWith("🚑"))) pushSig("matchinjury");
   P.benchRun = !starter && !wasBanned && S.injured === 0 ? (P.benchRun || 0) + 1 : 0;
@@ -1969,8 +2009,9 @@ async function offseason() {
   if (S.rival.club !== P.club && !offers.find((o) => o.club === S.rival.club) && Math.abs(clubStr(S.rival.league, S.rival.club) - score) < 7 && Math.random() < .6) {
     const c = clubData(S.rival.league, S.rival.club); offers.push({ league: S.rival.league, club: c[0], str: clubStr(S.rival.league, c[0]), kit: [c[2], c[3]] });
   }
+  const bigs = bigOffers(offers, free); offers.push(...bigs);
   await tip("t-transfer", "シーズンが終わると<b>移籍オファー</b>が届きます。オファーごとに、そのチームの順位、同じポジションのライバル、スタメン確率が見られます。<br/>AI選手たちも毎オフシーズン実際に移籍し、引退し、新人が加わります。📰 ニュースで確認できます。");
-  let choice = await offerScreen({
+  let blocked = false, choice = await offerScreen({
     title: "💼 移籍市場",
     hint: `${decl.length ? "⏳ " + decl.join(", ") + "<br/>" : ""}${free ? "📝 <b>契約満了！</b>自由に移籍するか、契約更新できます。<br/>" : `✍️ 契約残り${ct.years}年 · 移籍にはクラブの同意が必要です。<br/>`}現在 ${LEAGUES[P.league].flag} <b>${esc(P.club)}</b> （戦力 ${Math.round(clubStr(P.league, P.club))}, スタメン確率 ${Math.round(starterProb(P.club) * 100)}%） · 総合 ${OVR()} · 市場価値 ${fmtMV(marketValue(W.p.me))}<br/>${rvMoved ? `📰 ライバル ${esc(S.rival.name)}、<b>${esc(S.rival.club)}</b>へ移籍！` : `ライバル ${esc(josa(S.rival.name, "은/는"))}は${esc(S.rival.club)}に残ります。`}`,
     offers, stay: free ? `✍️ ${P.club}と契約更新の交渉` : `🤝 ${P.club}に残る（契約残り${ct.years}年）`,
@@ -1979,17 +2020,19 @@ async function offseason() {
     addLog(`⛔ ${P.club}が${choice.club}への移籍を拒否しました`);
     await modal({ emoji: "⛔", title: "移籍不成立", html: `<p><b>${esc(P.club)}</b>が移籍に同意しませんでした。<br/>契約が${ct.years}年残っています。</p>`, buttons: [{ label: "OK", value: 1, cls: "btn-primary" }] });
     pushSig("transferblocked", { club: choice.club });
-    choice = null;
+    choice = null; blocked = true;
   }
   if (choice) {
-    const from = P.club, fee = marketValue(W.p.me), paid = !free ? `（移籍金 ${fmtMV(fee)}）` : "（フリー移籍）";
+    const from = P.club, fee = choice.big ? bigFee() : marketValue(W.p.me), paid = !free ? `（移籍金 ${fmtMV(fee)}）` : "（フリー移籍）";
     if (choice.gulf) choice.floor = 2 * curSalary();   // 옮기기 전 수당 기준 2배를 계약까지 그대로
-    if (!free) payFee(choice.club, from, fee);
+    if (!free) { investorTopUp(choice, fee); payFee(choice.club, from, fee); }
     joinClub(choice); addLog(`💼 ${LEAGUES[choice.league].flag} ${choice.club}へ移籍！${paid}`); news(`🔁 ${S.name}、${from} → ${choice.club} 移籍${paid}` + (!free ? T(` · 移籍金は${from}のクラブ資金から`, ` · fee goes to ${from}`) : "")); S.fame += 5;
     const ctN = await negotiate(choice, `✍️ ${esc(choice.club)} 入団交渉`);
     signBonus(fee, free, ctN);
-    pushSig("newclub");
+    if (choice.big) S.contract.big = 1;
+    pushSig(choice.big ? "bigfirst" : "newclub");
   } else if (free) await negotiate({ league: P.league, club: P.club, str: clubStr(P.league, P.club) }, `✍️ ${esc(P.club)} 契約更新の交渉`);
+  if (bigs.length && !choice && !blocked) pushSig("bigfans", { club: bigs[0].club });
   S.flags.wantMove = false; S.flags.renewWill = false;
   if (rvMoved) addLog(`📰 ライバル ${S.rival.name}、${S.rival.club}へ移籍`);
   P.season++;

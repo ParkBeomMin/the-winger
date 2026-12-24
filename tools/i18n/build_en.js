@@ -6,7 +6,7 @@ const htmlMap = JSON.parse(fs.readFileSync(path.join(__dirname, "map_html.json")
 const manual = JSON.parse(fs.readFileSync(path.join(__dirname, "manual.json")));
 Object.assign(map, manual);
 Object.assign(htmlMap, JSON.parse(fs.readFileSync(path.join(__dirname, "manual_html.json"))));
-const TRANSLATE = ["data.js", "match.js", "minigames.js", "events.js", "life.js", "world.js", "game.js", "cloud.js", "online.js", "nav.js", "ads.js"];
+const TRANSLATE = ["data.js", "match.js", "minigames.js", "events.js", "stories.js", "life.js", "world.js", "game.js", "cloud.js", "online.js", "nav.js", "ads.js"];
 fs.mkdirSync(OUT, { recursive: true });
 const missing = [];
 for (const f of TRANSLATE) {

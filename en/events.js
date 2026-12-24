@@ -329,17 +329,18 @@ const EVENTS = [
 function mainStatOf(pos) { return Object.entries(POS[pos].w).sort((a, b) => b[1] - a[1])[0][0]; }
 
 function pickEvent(S) {
-  const ok = EVENTS.filter((e) => {
+  const can = EVENTS.filter((e) => {
     const seen = S.ev[e.id];
     if (e.once && seen != null) return false;
     if (seen != null && S.turn - seen < (e.cd || 8)) return false;
     try { return e.when(S); } catch { return false; }
   });
+  const fresh = can.filter((e) => !evRecent(S, e.id)), ok = fresh.length ? fresh : can;   // 최근 8개는 쉬고, 후보가 없을 때만 다시
   // 지금 상황에 딱 맞는 이벤트(라이벌 팀전 전야, 강등권, 야유, 슬럼프, 해외 적응 등)가 있으면 절반 확률로 먼저
   const PRI = ["xmascharity", "xmascard", "derbyeve", "relegation", "fanboo", "slump", "homesick", "language", "captain", "lowtrust", "rumor", "veteran", "exam"];
-  const pri = ok.filter((e) => PRI.includes(e.id));
-  if (pri.length && Math.random() < .5) return pick(pri);
-  return ok.length ? pick(ok) : null;
+  const pri = ok.filter((e) => PRI.includes(e.id) || PRI_MORE.includes(e.id));
+  if (pri.length && Math.random() < .5) return pickLeast(S, pri);
+  return ok.length ? pickLeast(S, ok) : null;
 }
 
 /* ---------- 실제 세계에서 일어난 일에 반응하는 이벤트 (신호 → 이벤트) ----------
