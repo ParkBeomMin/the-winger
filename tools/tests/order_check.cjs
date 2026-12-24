@@ -6,7 +6,7 @@ const { load } = require("./watch_harness.cjs");
 const [, , DIR_, N_ = "30"] = process.argv, h = load(DIR_);
 const nm = (p) => p ? p.id || p.n : "-";
 (async () => {
-  let runs = 0, okRuns = 0, holds = 0, plays = 0, total = 0, late = 0, badCut = 0, cuts = 0; const bad = [];
+  let runs = 0, okRuns = 0, holds = 0, plays = 0, total = 0, late = 0, badCut = 0, cuts = 0, badBall = 0; const bad = [];
   for (let g = 1; g <= +N_; g++) {
     const seen = []; let prev = null, lastN = -1, pl = 0;
     globalThis.PROBE = (s) => {
@@ -18,7 +18,10 @@ const nm = (p) => p ? p.id || p.n : "-";
       /* 순간이동(3m 넘게)은 화면이 꺼진 순간에만 있어야 해요 */
       const now = new Map(); for (const sd of ["home", "away"]) for (const p of s.teams[sd]) if (s.active(p)) now.set(s.roster[sd][p.i], [p.x * 105, p.y * 68]);
       if (prev) { let j = 0; for (const [k, v] of now) { const o = prev.now.get(k); if (o && Math.hypot(v[0] - o[0], v[1] - o[1]) > 3) j++; } if (j) { cuts++; if (Math.min(s.fade, prev.fade) > .2) { badCut++; if (badCut < 6) console.log("화면이 켜진 채 순간이동", g, "플레이", s.n, "명", j, s.fade); } } }
-      prev = { now, fade: s.fade };
+      /* 공도 켜진 화면에서 한 프레임에 2m 넘게 튀면 안 돼요 (가장 빠른 슈팅이 1m 안쪽) */
+      const ball = [s.ball.x * 105, s.ball.y * 68];
+      if (prev && Math.min(s.fade, prev.fade) > .2) { const d = Math.hypot(ball[0] - prev.ball[0], ball[1] - prev.ball[1]); if (d > 2) { badBall++; if (badBall < 8) console.log("화면이 켜진 채 공이 튐", g, "플레이", s.n, s.SM && s.SM.acts[s.n].k, d.toFixed(1) + "m"); } }
+      prev = { now, ball, fade: s.fade };
     };
     const r = await h.play({ seed: g, pos: ["fw", "wg", "mf", "df"][g % 4], away: g % 3 === 0, bench: g % 5 === 0, speed: 1 });
     globalThis.PROBE = null; late += pl; const A = r.sim.acts; total += A.length; plays += seen.length;
@@ -42,6 +45,6 @@ const nm = (p) => p ? p.id || p.n : "-";
     }
   }
   bad.slice(0, 12).forEach((b) => console.log("다름:", b));
-  console.log(`보여 준 구간 ${runs}개, 순서가 같은 구간 ${okRuns}개 (${(okRuns / Math.max(1, runs) * 100).toFixed(2)}%) | 공 잡은 횟수 ${holds} | 보여 준 플레이 ${plays}/${total} | 기다리다 시간 초과 ${late} | 장면 전환 ${cuts}, 화면이 켜진 채 순간이동 ${badCut}`);
-  process.exit(bad.length || badCut || !runs ? 1 : 0);
+  console.log(`보여 준 구간 ${runs}개, 순서가 같은 구간 ${okRuns}개 (${(okRuns / Math.max(1, runs) * 100).toFixed(2)}%) | 공 잡은 횟수 ${holds} | 보여 준 플레이 ${plays}/${total} | 기다리다 시간 초과 ${late} | 장면 전환 ${cuts}, 화면이 켜진 채 순간이동 선수 ${badCut}, 공 ${badBall}`);
+  process.exit(bad.length || badCut || badBall || !runs ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

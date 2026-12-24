@@ -137,6 +137,15 @@ function makeReplay(o) {
     if (!atk && p.role !== "fw") return { x: X(.9 + (p.i % 2) * .035), y: .35 + (p.i % 6) * .06 };
     return atk ? { x: X(p.role === "mf" ? .76 : .55), y: .3 + (p.i % 3) * .2 } : { x: X(.62), y: .5 };
   }
+  /* 자리에 먼저 온 먼 선수는 서 있지 않고 공 쪽으로 천천히 간격을 좁혀요 (걷는 속도, 많아야 6m). line: 넘으면 안 되는 전진선(m) */
+  function tighten(p, u, y, ref, e, o = {}) {
+    const to = { x: up(p.side, clamp(u, 2, 101) / PW), y: clamp(y, .03, .97) }, far = dm(to, ref), max = clamp((far - 12) * .4, 0, 6), q = p.sq || 0;
+    const near = dm(p, { x: p.tx, y: p.ty }) < 1.6;
+    p.sq = Math.min(max, near ? q + .15 : Math.max(0, q - .1));
+    const k = p.sq / Math.max(far, 1); let x = o.flat ? to.x : to.x + (ref.x - to.x) * k; const ny = to.y + (ref.y - to.y) * k;
+    if (o.line != null && up(p.side, x) * PW > Math.max(u, o.line)) x = to.x;
+    pace(p, { x, y: ny }, e);
+  }
   function keeper(p, ref) {   // 공과 골문 가운데를 잇는 선 위에서, 공이 멀면 앞으로
     const s = p.side, gx = up(s, 0), d = dm({ x: gx, y: .5 }, ref), out = clamp(d * .16, 1.6, s === R.att ? 15 : 11), k = out / Math.max(d, 1);
     pace(p, { x: gx + (ref.x - gx) * k, y: .5 + (ref.y - .5) * k }, 1);
@@ -185,7 +194,7 @@ function makeReplay(o) {
       else if (p.role === "df" && wide) { if (ballSide && refU > 45) { u += 6; y += (y - .5) * .12; } else { u -= 2; y += (.5 - y) * .15; } }   // 공 쪽 풀백은 올라가고 반대쪽은 남아요
       if (fw && !cx.runs.has(p)) u = Math.min(u, line - .8);
       if (cx.shot && p.role !== "df") { u = Math.max(u, Math.min(97, u + 4)); e = .7; }   // 슈팅 때는 흘러나올 공을 노려요
-      pace(p, { x: up(s, clamp(u, 2, 101) / PW), y: clamp(y, .03, .97) }, e);
+      tighten(p, u, y, ref, e, { line: line - .8 });
     }
 
     /* ---- 수비 팀 ---- */
@@ -210,7 +219,7 @@ function makeReplay(o) {
         if (m) { const L = Math.max(1, dm(m, ref)), k = mix(m, ref, Math.min(.4, 2 / L)); u = u * .55 + (uD(k.x) - .8) * .45; y = y * .55 + k.y * .45; }
         u = Math.max(u, lineD + 3);
       }
-      pace(p, { x: up(D, clamp(u, 2, 101) / PW), y: clamp(y, .03, .97) }, e);
+      tighten(p, u, y, ref, e, { flat: p.role === "df" });   // 수비수는 옆으로만 좁혀서 줄을 지켜요
     }
   }
 
@@ -237,7 +246,7 @@ function makeReplay(o) {
       let { x, y } = corner ? cornerPt(p, s) : cx.m0.get(p) || p;
       if (a.k === "kickoff") { x = p.side === "home" ? Math.min(x, .488) : Math.max(x, .512); if (p !== h && dm({ x, y }, b) < 9.2 && p.side !== s) x = up(p.side, .41); }
       if (a.pen && p !== h) { x = p.role === "gk" ? (p.side === s ? x : up(s, .996)) : s === "home" ? Math.min(x, .825) : Math.max(x, .175); if (p.role === "gk" && p.side !== s) y = .5; }
-      p.x = clamp(x, .004, .996); p.y = clamp(y, .01, .99); p.vx = p.vy = 0; p.stun = p.dive = p.lunge = 0; p.tx = p.x; p.ty = p.y; p.tv = 1.5;
+      p.x = clamp(x, .004, .996); p.y = clamp(y, .01, .99); p.vx = p.vy = 0; p.sq = 0; p.stun = p.dive = p.lunge = 0; p.tx = p.x; p.ty = p.y; p.tv = 1.5;
     });
     /* 수비 라인은 처음부터 맞춰 서요 */
     if (!corner && !a.pen) for (const sd of ["home", "away"]) { const d = teams[sd].filter((p) => active(p) && p.role === "df"), m = d.reduce((n, p) => n + p.x, 0) / (d.length || 1); if (sd !== sideOf(a)) d.forEach((p) => { p.x = m + (p.x - m) * .3; }); }
@@ -256,7 +265,8 @@ function makeReplay(o) {
     if (R.skip) { sync(a.pos); R.n = n; return true; }
     if (a.pen || a.k === "corner" || a.k === "kickoff") return false;
     sync(a.pos); const h = holderOf(a), b = inP(at(a.x0, a.y0)); /* 엔진 공은 라인 밖에 있을 때도 있어요 */ if (!active(h) || need(h, b) > HOLD) return false;
-    if (RP_DEAD[a.k]) { R.n = n; begin(a, null, null); R.flight = null; R.carrier = null; R.ball = { x: b.x, y: b.y, z: 0 }; keep(h, b); await until(() => dm(h, b) < 1.1); take(h); still = true; h.key = false; return true; }
+    if (RP_DEAD[a.k]) { if (Math.hypot((R.ball.x - b.x) * PW, (R.ball.y - b.y) * PH) > 1) return false;   // 공을 다시 놓아야 하면 화면이 어두워진 사이에 (켜진 채 튀지 않게)
+      R.n = n; begin(a, null, null); R.flight = null; R.carrier = null; R.ball = { x: b.x, y: b.y, z: 0 }; keep(h, b); await until(() => dm(h, b) < 1.1); take(h); still = true; h.key = false; return true; }
     if (R.carrier !== h) return false;
     R.n = n; if (dm(h, b) > 2.2) { keep(h, b, 5.5); await until(() => dm(h, b) < 1.8); h.key = false; }
     return true;
