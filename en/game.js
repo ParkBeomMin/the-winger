@@ -1751,7 +1751,7 @@ async function seasonEnd() {
   S.career.awards.push(...awards.filter((a) => a.k !== "cup").map((a) => `Season ${P.season} ${a.name}`));
   S.career.awardScore = (S.career.awardScore || 0) + awards.reduce((x, a) => x + a.w, 0);
   S.career.peakOvr = Math.max(S.career.peakOvr, OVR());
-  S.career.seasons.push({ season: P.season, age: S.age, club: P.club, league: P.league, rank, apps: P.s.apps, starts: P.s.starts, g: P.s.g, a: P.s.a, cup: { ...P.cup }, avg: Math.round(myAvg * 100) / 100, awards: awards.map((a) => a.name), ovr: OVR(), gpm: Math.round(Object.values(S.lgs[P.league].table).reduce((s, t) => s + t.gf, 0) / Math.max(1, Object.values(S.lgs[P.league].table).reduce((s, t) => s + t.p, 0)) * 200) / 100, lgTop: LEAGUES.map((l) => { const t = topBy(l.id, "g", 1)[0]; return t ? t.s.g : 0; }), rv: { club: rvp.c, g: rs.g, a: rs.a, avg: Math.round(rs.avg * 100) / 100, b: rvB }, ballon: myB, pp: passPct(W.p.me.s), kp: W.p.me.s.kp || 0, tc: W.p.me.s.tc || 0, ic: W.p.me.s.ic || 0, cl: W.p.me.s.cl || 0, bk: W.p.me.s.bk || 0, cs: W.p.me.s.cs || 0, sv: W.p.me.s.sv || 0, xg: Math.round((W.p.me.s.xg || 0) / 10) / 10 });
+  S.career.seasons.push({ season: P.season, age: S.age, club: P.club, league: P.league, rank, l: S.lgs[P.league].table[P.club].l, cw: Object.keys(S.cups || {}).filter((k) => S.cups[k].winner && S.cups[k].winner === P.club), apps: P.s.apps, starts: P.s.starts, g: P.s.g, a: P.s.a, cup: { ...P.cup }, avg: Math.round(myAvg * 100) / 100, awards: awards.map((a) => a.name), ovr: OVR(), gpm: Math.round(Object.values(S.lgs[P.league].table).reduce((s, t) => s + t.gf, 0) / Math.max(1, Object.values(S.lgs[P.league].table).reduce((s, t) => s + t.p, 0)) * 200) / 100, lgTop: LEAGUES.map((l) => { const t = topBy(l.id, "g", 1)[0]; return t ? t.s.g : 0; }), rv: { club: rvp.c, g: rs.g, a: rs.a, avg: Math.round(rs.avg * 100) / 100, b: rvB }, ballon: myB, pp: passPct(W.p.me.s), kp: W.p.me.s.kp || 0, tc: W.p.me.s.tc || 0, ic: W.p.me.s.ic || 0, cl: W.p.me.s.cl || 0, bk: W.p.me.s.bk || 0, cs: W.p.me.s.cs || 0, sv: W.p.me.s.sv || 0, xg: Math.round((W.p.me.s.xg || 0) / 10) / 10 });
   const fameGain = Math.round((awards.reduce((x, a) => x + Math.round(a.w / 2), 0) + (rank <= 3 ? 6 : 0)) * (1 + (typeof tfx === "function" ? tfx("fame") : 0)));
   if (typeof track === "function") track("season_end", { season: P.season, age: S.age, tier: lg.tier, rank, goals: P.s.g, assists: P.s.a, ballon: myB || 0, ovr: OVR() });
   S.fame += fameGain;
@@ -1917,6 +1917,7 @@ async function worldCup() {
   const krRes = krQ ? (krS ? ([sf1, sf2].some((m) => (m.a === MN || m.b === MN) && m.win === MN) ? (champ === MN ? "🏆 Champions" : "🥈 Runner-up") : "Semi-final") : "Quarter-final") : groups.flat().includes(MN) ? "Group stage exit" : "Did not qualify";
   if (meIn) {
     S.career.wc = (S.career.wc || []).concat([`Season ${year} ${krRes}`]);
+    if (champ === MN) S.career.wcW = (S.career.wcW || []).concat([year]);
     if (champ === MN) { S.career.trophies.push(`Season ${year} World Cup`); S.career.awards.push(`Season ${year} 🌍 World Cup winner`); S.career.awardScore = (S.career.awardScore || 0) + 60; S.fame += 60; }
     if (boot && boot.id === "me") { S.career.awards.push(`Season ${year} 🌍 World Cup Golden Boot`); S.career.awardScore = (S.career.awardScore || 0) + 20; }
     addLog(`🌍 World Cup ${NATIONS[MN].name}: ${krRes}`);
@@ -1924,6 +1925,7 @@ async function worldCup() {
   await modal({ emoji: "🌍", title: `World Cup winner: ${NATIONS[champ].flag} ${NATIONS[champ].name}`, wide: true, img: "assets/ceremony.webp",
     html: `<p>${MT}: <b>${krRes}</b>${boot ? ` · 👟 Golden Boot ${esc(boot.n)} ${scorer[topId]} goals` : ""}</p><div class="wc-log">${log.map((l) => `<div>${l}</div>`).join("")}</div>`,
     buttons: [{ label: "To the transfer window", value: 1, cls: "btn-primary" }] });
+  if (meIn && champ === MN && typeof achToast === "function") achToast();   // 월드컵 우승으로 열리는 업적과 칭호를 바로 알려요
 }
 
 async function offseason() {
@@ -2078,6 +2080,8 @@ function openNews() {
 
 /* ---------- 은퇴 / 선수 카드 ---------- */
 /* 명예의 전당 점수: 난이도 배율 (쉬움 ×0.8, 보통 ×1, 어려움 ×1.2) */
+/* 전설 칭호를 달고 은퇴한 기록은 금색으로 (칭호 id는 상세 d.ti, v2.14.0부터) */
+function hofTtlCls(e) { let d = e && e.d; if (typeof d === "string") { try { d = JSON.parse(d); } catch { d = null; } } return d && typeof d.ti === "string" && typeof ttlLg === "function" ? ttlLg(d.ti) : ""; }
 function hofTtl(e) { if (e && e.ttl) return e.ttl; let d = e && e.d; if (typeof d === "string") { try { d = JSON.parse(d); } catch { d = null; } } return (d && d.ttl) || ""; }
 /* 기록의 국적: 바깥 nat → 상세 d.nat → 둘 다 없는 예전 기록은 한국 */
 function natOf(e) { if (e && isNat(e.nat)) return e.nat; let d = e && e.d; if (typeof d === "string") { try { d = JSON.parse(d); } catch { d = null; } } return d && isNat(d.nat) ? d.nat : "kr"; }
@@ -2110,7 +2114,7 @@ async function retire() {
   $("b-heir").innerHTML = T(`👶 2세로 이어하기 <small>${esc(S.name)}의 재능을 물려받아요</small>`, `👶 Continue as your child <small>Inherit ${esc(S.name)}’s talent</small>`);
   const rv = S.rival;
   const cmp = S.career.g + S.career.a - (rv.career.g + rv.career.a);
-  $("end-body").innerHTML = `<div class="end-hero">${S.title && typeof titleName === "function" ? `<p class="ttl-end">${titleName(S.title)}</p>` : ""}<p>${esc(S.name)}, age ${S.age}. After a ${S.career.apps}-game journey, it's time to hang up the boots.</p></div>
+  $("end-body").innerHTML = `<div class="end-hero">${S.title && typeof titleName === "function" ? `<p class="ttl-end${ttlLg(S.title)}">${titleName(S.title)}</p>` : ""}<p>${esc(S.name)}, age ${S.age}. After a ${S.career.apps}-game journey, it's time to hang up the boots.</p></div>
     <canvas id="card" width="540" height="820"></canvas>
     <div class="end-rv"><b>⚔️ How the rivalry ended</b><p>${rivalEnding()}</p>
       <div>Career Me ⚽${S.career.g} 🅰️${S.career.a} 🏅${S.career.ballon} · ${esc(rv.name)} ⚽${rv.career.g} 🅰️${rv.career.a} 🏅${rv.career.ballon}</div>
@@ -2295,7 +2299,7 @@ function openHelp() {
 function hofDetailData() {
   const c = S.career, cut = (x, n) => String(x == null ? "" : x).slice(0, n);
   const d = {
-    adj: 1, ttl: S.title && typeof titleName === "function" ? titleName(S.title) : "", ag: S.age, org: S.origin, nat: myNat(), mom: c.mom | 0, caps: c.caps | 0, ig: ((c.ig || 0) + (c.wcG || 0)) | 0, fame: cut(fameGrade(S.fame).name, 16),
+    adj: 1, ti: S.title || "", ttl: S.title && typeof titleName === "function" ? titleName(S.title) : "", ag: S.age, org: S.origin, nat: myNat(), mom: c.mom | 0, caps: c.caps | 0, ig: ((c.ig || 0) + (c.wcG || 0)) | 0, fame: cut(fameGrade(S.fame).name, 16),
     y: S.youth ? [S.youth.apps | 0, S.youth.g | 0, S.youth.a | 0, S.youth.trophies | 0] : null,
     s: c.seasons.slice(-25).map((s) => [s.season | 0, cut(s.club, 16), s.league | 0, s.rank | 0, s.apps | 0, s.g | 0, s.a | 0, Math.round((s.avg || 0) * 100), s.ballon | 0, s.tc | 0, s.ic | 0, s.cs | 0, s.sv | 0]),
     tr: c.trophies.slice(-20).map((t) => cut(t, 28)), aw: c.awards.slice(-20).map((t) => cut(t, 28)), wc: (c.wc || []).slice(0, 6).map((t) => cut(t, 20)),
@@ -2311,7 +2315,7 @@ function openHofDetail(e, rank) {
   const N = (x) => Number.isFinite(+x) ? Math.round(+x) : 0, A = (x) => Array.isArray(x) ? x : [];
   const h2h = e.h2h ? [e.h2h.w, e.h2h.d, e.h2h.l] : d && A(d.rv).length === 3 ? d.rv : null;
   const org = (d && d.org) || e.origin;
-  const head = `<div class="hd-head"><div class="hav" id="hd-av"></div><div><b>${esc(e.name)}</b>${hofTtl(e) ? `<i class="ttl">${esc(hofTtl(e))}</i>` : ""}<small>${POS[e.pos] ? POS[e.pos].name : ""}${d && isNat(d.nat) ? " · " + natTag(d.nat) : ""}${ORIGINS[org] ? " · " + ORIGINS[org].flag + " " + ORIGINS[org].name : ""}${d && d.ag ? ` · retired at ${N(d.ag)}` : ""}</small><span>${esc(gradeOf(hofAdj(e)))}</span></div><em>${rank ? "#" + rank + "<br/>" : ""}${hofAdj(e)} pts</em></div>`;
+  const head = `<div class="hd-head"><div class="hav" id="hd-av"></div><div><b>${esc(e.name)}</b>${hofTtl(e) ? `<i class="ttl${hofTtlCls(e)}">${esc(hofTtl(e))}</i>` : ""}<small>${POS[e.pos] ? POS[e.pos].name : ""}${d && isNat(d.nat) ? " · " + natTag(d.nat) : ""}${ORIGINS[org] ? " · " + ORIGINS[org].flag + " " + ORIGINS[org].name : ""}${d && d.ag ? ` · retired at ${N(d.ag)}` : ""}</small><span>${esc(gradeOf(hofAdj(e)))}</span></div><em>${rank ? "#" + rank + "<br/>" : ""}${hofAdj(e)} pts</em></div>`;
   const chips = [["Apps", N(e.apps)], ["⚽ Goals", N(e.g)], ["🅰️ Assists", N(e.a)], ["Peak rating", N(e.peak)], ["🏆 Champions", N(e.trophies)], ["🏅 Ballon d'Or", N(e.ballon)]];
   if (d) chips.push(["⭐ MOM", N(d.mom)], [`Caps · ${N(d.ig)} goals`, N(d.caps)]);
   const isDef = e.pos === "df" || e.pos === "gk", dfT = d && A(d.df).length === 5 ? d.df : null;
@@ -2335,7 +2339,7 @@ function openHof(tab = "world") {
   if ((tab === "world" || tab === "week") && typeof openHofWorld === "function") { show("scr-hof"); return openHofWorld(tab === "week" ? "week" : "all"); }
   if (tab === "xi" && typeof openBestXI === "function") { show("scr-hof"); return openBestXI(); }
   const hof = JSON.parse(localStorage.getItem(HOF_KEY) || "[]").map((e) => ({ ...e, sc: hofAdj(e) })).sort((a, b) => b.sc - a.sc);
-  $("hof-list").innerHTML = hof.length ? hof.map((e, i) => `<div class="hof-row"><span>${i + 1}</span><div class="hav" data-i="${i}"></div><div><b>${NATIONS[natOf(e)].flag} ${esc(e.name)} ${hofTtl(e) ? `<i class="ttl">${esc(hofTtl(e))}</i> ` : ""}<small>${POS[e.pos].short} · Peak ${Math.round(e.peak)}${DIFF[e.diff] && e.diff !== "normal" ? ` · ${DIFF[e.diff].name}&nbsp;×${DIFF[e.diff].mult}` : ""}</small></b><span>${gradeOf(e.sc)}</span><small>⚽${e.g} 🅰️${e.a} 🏆${e.trophies} 🏅${e.ballon} · vs ${esc(e.rival)} ${e.h2h.w}-${e.h2h.d}-${e.h2h.l}</small></div><em>${e.sc}</em></div>`).join("") : `<p class="hint">No retired players yet.</p>`;
+  $("hof-list").innerHTML = hof.length ? hof.map((e, i) => `<div class="hof-row"><span>${i + 1}</span><div class="hav" data-i="${i}"></div><div><b>${NATIONS[natOf(e)].flag} ${esc(e.name)} ${hofTtl(e) ? `<i class="ttl${hofTtlCls(e)}">${esc(hofTtl(e))}</i> ` : ""}<small>${POS[e.pos].short} · Peak ${Math.round(e.peak)}${DIFF[e.diff] && e.diff !== "normal" ? ` · ${DIFF[e.diff].name}&nbsp;×${DIFF[e.diff].mult}` : ""}</small></b><span>${gradeOf(e.sc)}</span><small>⚽${e.g} 🅰️${e.a} 🏆${e.trophies} 🏅${e.ballon} · vs ${esc(e.rival)} ${e.h2h.w}-${e.h2h.d}-${e.h2h.l}</small></div><em>${e.sc}</em></div>`).join("") : `<p class="hint">No retired players yet.</p>`;
   document.querySelectorAll("#hof-list .hav").forEach((d) => { const e = hof[+d.dataset.i]; d.appendChild(avatarCanvas(e.look, e.kit, 44)); const row = d.closest(".hof-row"); if (row) row.onclick = () => openHofDetail(e, +d.dataset.i + 1); });
   show("scr-hof");
 }

@@ -181,6 +181,7 @@ async function sponsorTitleFlow(){
     const saved=new Map(); const tracked=[]; const names={};
     Object.assign(f.cx,{ACH_PFX:'test-',T:(ko,en)=>lang==='en'?en:ko,kstDay:()=> '2026-12-14',achRd:(k,fallback)=>saved.get(k)||fallback,achWr:(k,v)=>saved.set(k,v),track:(e,p)=>tracked.push([e,p]),STAT_NAME:names});
     f.document.addEventListener=()=>{};
+    delete f.cx.STAT_NAME; f.run(source('data.js'));   // 칭호가 NATIONS, LEAGUES, STAT_KEYS를 써요
     f.run(source(file).slice(source(file).indexOf('const TITLE_KEY =')));
     f.cx.S.title='maker';f.cx.S.rewardAdCount=99;
     assert.equal(f.run('titleCheck({ only:"h5partner" }).length'),0);

@@ -245,6 +245,29 @@ const NAT_TITLES = [
   ["sa", "초록 매", "Green Falcon"], ["ma", "아틀라스의 사자", "Atlas Lion"], ["ng", "슈퍼 이글", "Super Eagle"],
 ];
 const titleNat = (id) => id === "taeguk" ? "kr" : id.startsWith("nt_") ? id.slice(3) : null;
+/* ---------- 전설 칭호 판정 (v2.14.0): 화면 문구가 아니라 시즌 번호와 기록으로 봐요 ---------- */
+const topWin = (s) => s.rank === 1 && !!LEAGUES[s.league] && LEAGUES[s.league].div === 1;
+/* 대륙컵: cw(우승한 컵)가 있으면 그걸로, v2.14.0 전 시즌은 그 시즌 수상 목록의 컵 이름으로 봐요 */
+const cupWonIn = (s) => Array.isArray(s.cw) ? s.cw.length > 0 : (s.awards || []).some((a) => Object.values(CUPS).some((c) => String(a).includes(c.name)));
+/* 월드컵: wcW(우승한 시즌 번호). 예전 기록은 "4시즌 🏆 우승"처럼 시즌 번호와 🏆가 남아 있어요 */
+const wcWonIn = (n) => (S.career.wcW || []).includes(n) || (S.career.wc || []).some((x) => /🏆/.test(x) && +(/\d+/.exec(x) || [])[0] === n);
+const perfN = (s) => [topWin(s), cupWonIn(s), s.ballon === 1, wcWonIn(s.season)].filter(Boolean).length;
+/* 세계 제패: 이 기기에서 키운 모든 선수가 우승한 1부 리그 번호를 모아요. 은퇴하거나 새 선수를 시작해도 남아요 */
+const WK_KEY = ACH_PFX + "lgwon", WK_LG = [0, 1, 2, 3, 4, 5, 12, 13, 14, 18];
+function wkWon() {
+  const o = achRd(WK_KEY, null), ok = !!o && Array.isArray(o.w), had = ok ? o.w.filter((i) => WK_LG.includes(i)) : [], set = new Set(had);
+  const add = (lg, rank) => { if (rank === 1 && WK_LG.includes(lg)) set.add(lg); };
+  const addSeasons = (l) => { if (Array.isArray(l)) for (const s of l) if (s) add(s.league, s.rank); };
+  if (!ok) {   // 처음 한 번: 이 기기의 명예의 전당(은퇴 선수)과 저장된 선수로 되살려요. 깨진 기록은 건너뛰어요
+    let hof = []; try { hof = JSON.parse(localStorage.getItem(HOF_KEY)); } catch {}
+    for (const e of Array.isArray(hof) ? hof : []) try { const d = typeof e.d === "string" ? JSON.parse(e.d) : e.d; for (const s of d.s) if (Array.isArray(s)) add(s[2], s[3]); } catch {}
+    try { addSeasons(load().career.seasons); } catch {}
+  }
+  if (S && S.career) addSeasons(S.career.seasons);
+  if (!ok || set.size !== had.length) achWr(WK_KEY, { w: [...set] });
+  return set;
+}
+try { if (!achRd(WK_KEY, null)) wkWon(); } catch {}   // 업데이트 뒤 첫 실행: 새 선수를 시작해 저장이 덮이기 전에 되살려요
 const TITLES = [
   ["sniper", "⚽", ["골잡이", "Goal Hunter"], ["리그 한 시즌 20골", "20 league goals in a season"], () => (curS() && curS().g >= 20) || anySeason((s) => s.g >= 20)],
   ["hatmac", "🎩", ["해트트릭 머신", "Hat-trick Machine"], ["해트트릭 5번", "5 hat-tricks"], () => (S.career.hat || 0) >= 5],
@@ -283,23 +306,41 @@ const TITLES = [
   ["santa", "🎅", ["산타의 선물", "Santa’s Gift"], ["크리스마스 이벤트에서 선물 상자 5일 받기", "Open the Christmas gift box on 5 days"], () => S.flags && S.flags.xmas && S.flags.xmas.n >= 5],
   ["fever", "🔥", ["피버 레전드", "Fever Legend"], ["피버 중에 발롱도르", "Win the Ballon d'Or during a Fever"], () => S.flags && S.flags.feverBallon],
   ["h5partner", "🤝", ["후원 파트너", "Sponsorship Partner"], ["한 커리어에서 선택형 광고 보상 100회 수령", "Claim 100 optional ad rewards in one career"], () => W2Reward.sponsorCount() >= 100],
+  ["invincible", "🛡️", ["무패의 전설", "The Invincible"], ["1부 리그 한 시즌을 한 번도 지지 않고 우승", "Win a top-tier league season without a single loss"], () => anySeason((s) => topWin(s) && s.l === 0)],
+  ["euslam", "🏰", ["유럽 그랜드슬램", "European Grand Slam"], ["한 선수로 스페인, 잉글랜드, 독일, 이탈리아, 프랑스 1부 모두 우승", "Win the top tier in Spain, England, Germany, Italy and France with one player"], () => euWon() >= 5],
+  ["perfyear", "🌠", ["완벽한 한 해", "The Perfect Year"], ["한 시즌에 1부 리그, 대륙컵, 발롱도르, 월드컵 모두 차지", "Win a top-tier league, a continental cup, the Ballon d'Or and the World Cup in one season"], () => anySeason((s) => perfN(s) === 4)],
+  ["worldking", "🌐", ["세계 제패", "World Conqueror"], ["10개국 1부 리그 모두 우승 (이 기기에서 키운 선수들의 우승을 합쳐요)", "Win the top tier in all 10 countries (titles from every player on this device count)"], () => wkWon().size >= WK_LG.length],
 ];
 /* 칭호 효과: 달고 있는 칭호 하나만 적용돼요 (주간 보상보다 작게) */
+const allTr = (v) => Object.fromEntries(STAT_KEYS.map((k) => [k, v]));   // 모든 훈련
 const TITLE_FX = {
-  sniper: { tr: { sho: .08 } }, wizard: { tr: { pas: .08 } }, dribble: { tr: { dri: .08 } }, tackle: { tr: { def: .08 } }, wall: { tr: { def: .08 } }, prodigy: { tr: { spd: .08 } },
-  biggame: { fame: .1 }, ucl: { fame: .1 }, wchero: { fame: .1 }, taeguk: { fame: .1 }, king: { fame: .1 },
-  machine: { money: .1 }, maker: { money: .1 }, treble: { money: .1 }, h5partner: { money: .1 },
-  iron: { inj: -.25 }, oneclub: { trust: -.5 }, perfect: { trust: -.5 }, journey: { offer: 1 }, bottom: { offer: 1 },
-  rvkill: { rvRt: .2 }, rival: { rvRt: .2 }, beyond: { mast: .1 }, late: { mast: .1 }, fever: { fever: .2 },
-  bad: { fame: .15, trust: .5 }, hatmac: { goalFame: 1 }, holiday: { money: .1 }, dynasty: { fame: .1 }, underdog: { fame: .1 }, conqueror: { money: .1 }, globe: { offer: 1 }, desert: { money: .1 }, natural: { trust: -.5 }, lny: { money: .1 }, santa: { mast: .1 },
+  // 1단계 일반
+  sniper: { tr: { sho: .08 } }, wizard: { tr: { pas: .08 } }, dribble: { tr: { dri: .08 } }, tackle: { tr: { def: .08 } }, wall: { tr: { def: .08 }, inj: -.1 },
+  hatmac: { goalFame: 1 }, maker: { tr: { pas: .04 }, money: .1 }, journey: { offer: 1 }, globe: { fame: .05, offer: 1 }, natural: { trust: -.5 }, bad: { fame: .15, trust: .5 },
+  dynasty: { fame: .1, mast: .03 }, holiday: { fame: .03, money: .1 }, lny: { money: .1, mast: .03 }, santa: { mast: .1 }, h5partner: { money: .1 }, taeguk: { fame: .1 },
+  // 2단계 어려움
+  machine: { tr: { sho: .08 }, money: .12 }, iron: { tr: { sta: .08 }, inj: -.3 }, biggame: { fame: .12, goalFame: 1 }, treble: { fame: .12, money: .12 }, ucl: { fame: .15, money: .08 },
+  rvkill: { rvRt: .3 }, rival: { fame: .12, rvRt: .2 }, oneclub: { mast: .1, trust: -.5 }, perfect: { tr: allTr(.04), trust: -.5 }, bottom: { money: .12, offer: 1 },
+  desert: { money: .2 }, late: { mast: .15 }, fever: { fame: .1, fever: .2 },
+  // 3단계 매우 어려움
+  wchero: { fame: .2, goalFame: 1 }, king: { fame: .2, money: .12 }, prodigy: { tr: { spd: .12, dri: .12 } }, beyond: { tr: allTr(.04), mast: .2 }, underdog: { fame: .2, trust: -.5 }, conqueror: { money: .2, offer: 1 },
+  // 4단계 전설
+  invincible: { tr: allTr(.08), inj: -.4, trust: -.5 }, euslam: { tr: allTr(.08), money: .3, offer: 2 }, perfyear: { tr: allTr(.1), mast: .25, goalFame: 2 }, worldking: { tr: allTr(.1), fame: .3, money: .3 },
 };
+/* 칭호 단계: 여기 없으면 1단계 일반이에요 */
+const TITLE_TIER = { machine: 2, iron: 2, biggame: 2, treble: 2, ucl: 2, rvkill: 2, rival: 2, oneclub: 2, perfect: 2, bottom: 2, desert: 2, late: 2, fever: 2,
+  wchero: 3, king: 3, prodigy: 3, beyond: 3, underdog: 3, conqueror: 3, invincible: 4, euslam: 4, perfyear: 4, worldking: 4 };
+const titleTier = (id) => (Object.prototype.hasOwnProperty.call(TITLE_TIER, id) && TITLE_TIER[id]) || 1;
+const ttlLg = (id) => titleTier(id) === 4 ? " ttl-lg" : "";   // 전설 칭호 금색 꾸밈
 for (const [n] of NAT_TITLES) TITLE_FX["nt_" + n] = { fame: .1 };
 let _tfxC = { id: null, t: 0, v: {} };
 function titleFx() { if (typeof S === "undefined" || !S || !S.title) return {}; const now = Date.now(); if (_tfxC.id === S.title && now - _tfxC.t < 2000) return _tfxC.v; const got = achRd(TITLE_KEY, {}); _tfxC = { id: S.title, t: now, v: got[S.title] ? (TITLE_FX[S.title] || {}) : {} }; return _tfxC.v; }
 const tfx = (k) => titleFx()[k] || 0;
 function titleFxText(id) {
   const x = TITLE_FX[id] || {}, o = [];
-  if (x.tr) for (const [k, v] of Object.entries(x.tr)) o.push(T(`${STAT_NAME[k]} 훈련 +${Math.round(v * 100)}%`, `${STAT_NAME[k]} training +${Math.round(v * 100)}%`));
+  const tv = x.tr ? Object.values(x.tr) : [];
+  if (tv.length === STAT_KEYS.length && tv.every((v) => v === tv[0])) o.push(T(`모든 훈련 +${Math.round(tv[0] * 100)}%`, `All training +${Math.round(tv[0] * 100)}%`));
+  else if (x.tr) for (const [k, v] of Object.entries(x.tr)) o.push(T(`${STAT_NAME[k]} 훈련 +${Math.round(v * 100)}%`, `${STAT_NAME[k]} training +${Math.round(v * 100)}%`));
   if (x.fame) o.push(T(`명성 +${Math.round(x.fame * 100)}%`, `Fame +${Math.round(x.fame * 100)}%`));
   if (x.money) o.push(T(`수당 +${Math.round(x.money * 100)}%`, `Match fees +${Math.round(x.money * 100)}%`));
   if (x.inj) o.push(T(`부상 위험 ${Math.round(x.inj * 100)}%`, `Injury risk ${Math.round(x.inj * 100)}%`));
@@ -310,7 +351,7 @@ function titleFxText(id) {
   if (x.mast) o.push(T(`숙련 +${Math.round(x.mast * 100)}%`, `Mastery +${Math.round(x.mast * 100)}%`));
   if (x.fever) o.push(T(`피버 효과 +${Math.round(x.fever * 100)}%`, `Fever bonuses +${Math.round(x.fever * 100)}%`));
   if (x.goalFame) o.push(T(`골 넣은 경기 명성 +${x.goalFame}`, `+${x.goalFame} fame when you score`));
-  return o.join(" · ");
+  return o.join({ zh: "，", ja: "、" }[window.W2_LANG] || ", ");
 }
 /* 못 딴 칭호의 진행도 [지금, 목표] */
 const maxSeason = (k, cur) => Math.max(cur || 0, ...ssn().map((s) => s[k] || 0));
@@ -321,6 +362,7 @@ const TITLE_PROG = {
   biggame: () => [ssn().reduce((x, s) => x + ((s.cup && s.cup.g) || 0), 0) + ((S.pro && S.pro.cup && S.pro.cup.g) || 0), 10],
   ucl: () => [(S.career.trophies || []).filter((t) => t.endsWith(" " + CUPS.eu.name) && !t.includes(CUPS.as.name)).length, 2],
   taeguk: () => [myNat() === "kr" ? S.career.caps || 0 : 0, 50],
+  euslam: () => [euWon(), 5], perfyear: () => [Math.max(0, ...ssn().map(perfN)), 4], worldking: () => [wkWon().size, WK_LG.length],
   conqueror: () => [euWon(), 3], globe: () => [lgNats(), 5], journey: () => [new Set(S.career.clubs || []).size, 6], rvkill: () => [(S.h2h && S.h2h.w) || 0, 20],
   oneclub: () => { const c = {}; ssn().forEach((x) => (c[x.club] = (c[x.club] || 0) + 1)); return [Math.max(0, ...Object.values(c)), 10]; },
   rival: () => [ssn().filter((s) => s.ballon && s.ballon <= 3 && s.rv && s.rv.b && s.rv.b <= 3).length, 3], king: () => [S.career.ballon || 0, 3],
@@ -330,6 +372,11 @@ const TITLE_PROG = {
   santa: () => [(S.flags && S.flags.xmas && S.flags.xmas.n) || 0, 5],
 };
 for (const [n] of NAT_TITLES) TITLE_PROG["nt_" + n] = () => [myNat() === n ? S.career.caps || 0 : 0, 50];
+/* 못 딴 전설 칭호: 아직 우승 못 한 나라 */
+function titleLeft(id) {
+  const l = id === "worldking" ? WK_LG.filter((i) => !wkWon().has(i)) : id === "euslam" ? [4, 5, 12, 13, 14].filter((i) => !lgWon(i)) : [];
+  return l.length ? `<small class="ttl-left">${T("남은 나라", "Remaining")}: ${l.map((i) => `<span>${natTag(LEAGUES[i].nat)}</span>`).join(" ")}</small>` : "";
+}
 const TITLE_NEW = ACH_PFX + "titles-new";
 /* 나라 칭호는 지금 선수의 나라와 이미 딴 것만 보여요 */
 const shownTitles = got => TITLES.filter(([id]) => { const n = titleNat(id); return !n || got[id] || n === myNat(); }).filter(([id]) => id !== "h5partner" || got[id] || (typeof W2Reward !== "undefined" && W2Reward.sponsorVisible()));
@@ -337,7 +384,7 @@ function titleName(id) { const t = TITLES.find((x) => x[0] === id); return t ? `
 function titleTag() {
   if (!S) return "";
   const dot = localStorage.getItem(TITLE_NEW) ? `<i class="ttl-dot"></i>` : "";
-  if (S.title) return `<span class="ttl ttl-btn" data-ttl-open="1" role="button">${titleName(S.title)}${dot}</span>`;
+  if (S.title) return `<span class="ttl ttl-btn${ttlLg(S.title)}" data-ttl-open="1" role="button">${titleName(S.title)}${dot}</span>`;
   const got = achRd(TITLE_KEY, {}), list = shownTitles(got), n = list.filter((t) => got[t[0]]).length;
   return `<span class="ttl ttl-btn ttl-none" data-ttl-open="1" role="button">🎖️ ${T("칭호", "Titles")} ${n}/${list.length}${dot}</span>`;
 }
@@ -368,8 +415,10 @@ function openTitles() {
   if (typeof W2Reward !== "undefined" && W2Reward.sponsorCount() >= 100 && titleCheck({ only: "h5partner" }).length) save();
   localStorage.removeItem(TITLE_NEW);
   const got = achRd(TITLE_KEY, {}), list = shownTitles(got), n = list.filter((t) => got[t[0]]).length;
-  const prog = (id) => progBar(TITLE_PROG[id]);
-  const rows = list.map(([id, e, nm, ds]) => `<button class="ach ttl-row ${got[id] ? "on" : ""} ${S && S.title === id ? "eq" : ""}" data-ttl="${got[id] ? id : ""}"><i>${got[id] ? e : "🔒"}</i><div><b>${T(nm[0], nm[1])}</b><small>${T(ds[0], ds[1])}</small><small class="ttl-fx">✨ ${titleFxText(id)}</small>${got[id] ? "" : prog(id)}</div><em>${S && S.title === id ? T("장착 중", "Equipped") : got[id] ? T("달기", "Equip") : ""}</em></button>`).join("");
+  const prog = (id) => progBar(TITLE_PROG[id]) + (S && S.career ? titleLeft(id) : "");
+  const row = ([id, e, nm, ds]) => `<button class="ach ttl-row${ttlLg(id)} ${got[id] ? "on" : ""} ${S && S.title === id ? "eq" : ""}" data-ttl="${got[id] ? id : ""}"><i>${got[id] ? e : "🔒"}</i><div><b>${T(nm[0], nm[1])}</b><small>${T(ds[0], ds[1])}</small><small class="ttl-fx">✨ ${titleFxText(id)}</small>${got[id] ? "" : prog(id)}</div><em>${S && S.title === id ? T("장착 중", "Equipped") : got[id] ? T("달기", "Equip") : ""}</em></button>`;
+  const TIER_NM = [T("일반", "Common"), T("어려움", "Hard"), T("매우 어려움", "Very hard"), T("전설", "Legend")];
+  const rows = [4, 3, 2, 1].map((t) => { const g = list.filter((x) => titleTier(x[0]) === t); return g.length ? `<p class="ttl-tier t${t}"><b>${TIER_NM[t - 1]}</b> ${g.filter((x) => got[x[0]]).length}/${g.length}</p>${g.map(row).join("")}` : ""; }).join("");
   modal({ title: `🎖️ ${T("칭호", "Titles")} ${n}/${list.length}`, wide: true,
     html: `<p class="small">${T("열린 칭호를 눌러 내 선수에게 달아요. 달고 있는 칭호 하나의 효과(✨)가 적용돼요. 메인 화면과 명예의 전당에 보이고, 칭호는 기기에 남아서 새 선수도 쓸 수 있어요.", "Tap an unlocked title to equip it. Only the equipped title's effect (✨) applies. It shows on the main screen and in the Hall of Fame, and titles stay on this device for future players.")}</p><div class="ach-list">${rows}</div>`,
     buttons: [{ label: T("칭호 떼기", "Remove title"), value: "off" }, { label: T("닫기", "Close"), value: 1, cls: "btn-primary" }] }).then((v) => { if (v === "off" && S) { S.title = null; save(); renderMain(); } });
