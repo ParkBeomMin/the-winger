@@ -24,20 +24,39 @@ const t = (name, f) => { f(); n++; console.log("ok", name); };
 
 for (const lang of Object.keys(LANGS)) {
   const has = (id, seasons, career) => boot(lang, { S: st(seasons, career) }).has(id);
+  const x4 = Array.from({ length: 4 }, () => se({ l: 0 })), inv = (...s) => has("invincible", [...x4, ...s]);   // 이미 4번 채운 선수
+  t(`${lang} 무패: 4번은 안 되고 5번부터, 진행도 n / 5`, () => {
+    const prog = (s) => { const b = boot(lang, { S: st(s) }); return [JSON.parse(b.js("JSON.stringify(TITLE_PROG.invincible())")), b.js("progBar(TITLE_PROG.invincible)")]; };
+    assert.equal(inv(), false); assert.equal(inv(se({ l: 0 })), true); assert.equal(inv(se({ l: 0 }), se({ l: 0 })), true);
+    assert.deepEqual(prog([])[0], [0, 5]); assert.deepEqual(prog(x4)[0], [4, 5]); assert.match(prog(x4)[1], /4\s*\/\s*5/);
+    assert.ok(boot(lang).js("TITLES.find((t) => t[0] === 'invincible')[3].every((d) => d.includes('5'))"));
+  });
+  t(`${lang} 무패: 중간에 진 시즌이 있어도 누적, 출전이 모자란 시즌은 빠짐`, () => {
+    const w = se({ l: 0 }), lose = se({ l: 2 }), few = se({ l: 0, apps: 18 });
+    assert.equal(has("invincible", [w, lose, w, w, lose, se({ rank: 5 }), w, w]), true);
+    assert.equal(has("invincible", [w, lose, w, w, lose, w]), false);
+    assert.equal(has("invincible", [w, w, few, w, w]), false); assert.equal(has("invincible", [w, w, few, w, w, w]), true);
+  });
+  t(`${lang} 무패: 새 선수는 0부터, 이미 딴 칭호는 유지`, () => {
+    const b = boot(lang, { S: st(x4) }); b.js("titleCheck()"); assert.ok(!JSON.parse(b.store.get(b.pfx + "titles") || "{}").invincible);
+    b.js(`S = ${JSON.stringify(st([se({ l: 0 })]))}`); assert.equal(b.js("unbeatenN()"), 1); assert.equal(b.has("invincible"), false);
+    b.js(`S = ${JSON.stringify(st([...x4, se({ l: 0 })]))}; titleCheck()`); assert.ok(JSON.parse(b.store.get(b.pfx + "titles")).invincible);
+    b.js(`S = ${JSON.stringify(st([]))}; titleCheck()`); assert.equal(b.js("unbeatenN()"), 0); assert.ok(JSON.parse(b.store.get(b.pfx + "titles")).invincible);
+  });
   t(`${lang} 무패: 0패만, 1패와 옛 시즌과 2부와 2위는 안 됨`, () => {
-    assert.equal(has("invincible", [se({ l: 0 })]), true);
-    assert.equal(has("invincible", [se({ l: 1 })]), false);
-    const old = se(); delete old.l; assert.equal(has("invincible", [old]), false);
-    assert.equal(has("invincible", [se({ l: 0, league: 7 })]), boot(lang).js("LEAGUES[7].div") === 1);
+    assert.equal(inv(se({ l: 0 })), true);
+    assert.equal(inv(se({ l: 1 })), false);
+    const old = se(); delete old.l; assert.equal(inv(old), false);
+    assert.equal(inv(se({ l: 0, league: 7 })), boot(lang).js("LEAGUES[7].div") === 1);
     const second = boot(lang).js("LEAGUES.findIndex((l) => l.div === 2)"); assert.ok(second >= 0);
-    assert.equal(has("invincible", [se({ l: 0, league: second })]), false);
-    assert.equal(has("invincible", [se({ l: 0, rank: 2 })]), false);
+    assert.equal(inv(se({ l: 0, league: second })), false);
+    assert.equal(inv(se({ l: 0, rank: 2 })), false);
   });
   t(`${lang} 무패: 리그 경기의 절반 이상 출전`, () => {
-    assert.equal(has("invincible", [se({ l: 0, apps: 19 })]), true);
-    assert.equal(has("invincible", [se({ l: 0, apps: 18 })]), false);
-    assert.equal(has("invincible", [se({ l: 0, apps: 0 })]), false);
-    const x = se({ l: 0 }); delete x.gp; assert.equal(has("invincible", [x]), false);
+    assert.equal(inv(se({ l: 0, apps: 19 })), true);
+    assert.equal(inv(se({ l: 0, apps: 18 })), false);
+    assert.equal(inv(se({ l: 0, apps: 0 })), false);
+    const x = se({ l: 0 }); delete x.gp; assert.equal(inv(x), false);
   });
   t(`${lang} 유럽 그랜드슬램: 5개국만, 4개국과 중복은 안 됨`, () => {
     assert.equal(has("euslam", [4, 5, 12, 13, 14].map((league) => se({ league }))), true);
@@ -76,7 +95,7 @@ for (const lang of Object.keys(LANGS)) {
     assert.deepEqual(boot(lang, { store: { HOF: "5", [b.pfx + "lgwon"]: "깨짐" } }).wk(), []);
   });
   t(`${lang} 이미 딴 칭호와 장착 유지`, () => {
-    const b = boot(lang, { store: { [LANGS[lang][1] + "titles"]: JSON.stringify({ king: "2026-12-01", taeguk: "2026-12-02" }) }, S: { ...st([se({ l: 0 })]), title: "king" } });
+    const b = boot(lang, { store: { [LANGS[lang][1] + "titles"]: JSON.stringify({ king: "2026-12-01", taeguk: "2026-12-02" }) }, S: { ...st([...x4, se({ l: 0 })]), title: "king" } });
     b.js("titleCheck()"); const got = JSON.parse(b.store.get(b.pfx + "titles"));
     assert.equal(got.king, "2026-12-01"); assert.equal(got.taeguk, "2026-12-02"); assert.ok(got.invincible); assert.equal(b.js("S.title"), "king");
   });

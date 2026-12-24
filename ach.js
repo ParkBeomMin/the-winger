@@ -249,6 +249,7 @@ const titleNat = (id) => id === "taeguk" ? "kr" : id.startsWith("nt_") ? id.slic
 const topWin = (s) => s.rank === 1 && !!LEAGUES[s.league] && LEAGUES[s.league].div === 1;
 /* 무패 우승: l(패배 수)과 gp(리그 경기 수)가 남은 시즌만 봐요. 절반 이상 출전해야 해요 */
 const unbeaten = (s) => topWin(s) && s.l === 0 && s.gp > 0 && s.apps * 2 >= s.gp;
+const UNB_N = 5, unbeatenN = () => ssn().filter(unbeaten).length;   // 한 선수 기록에서 세고, 연속이 아니어도 돼요
 /* 대륙컵: cw(우승한 컵)가 있으면 그걸로, v2.14.0 전 시즌은 그 시즌 수상 목록의 컵 이름으로 봐요 */
 const cupWonIn = (s) => Array.isArray(s.cw) ? s.cw.length > 0 : (s.awards || []).some((a) => Object.values(CUPS).some((c) => String(a).includes(c.name)));
 /* 월드컵: wcW(우승한 시즌 번호). 예전 기록은 "4시즌 🏆 우승"처럼 시즌 번호와 🏆가 남아 있어요 */
@@ -322,7 +323,7 @@ const TITLES = [
   ["fever", "🔥", ["피버 레전드", "Fever Legend"], ["피버 중에 발롱도르", "Win the Ballon d'Or during a Fever"], () => S.flags && S.flags.feverBallon],
   ["h5partner", "🤝", ["후원 파트너", "Sponsorship Partner"], ["한 커리어에서 선택형 광고 보상 100회 수령", "Claim 100 optional ad rewards in one career"], () => W2Reward.sponsorCount() >= 100],
   ["weekchamp", "👑", ["주간 챔피언", "Weekly Champion"], ["세계 주간 랭킹(모든 나라 합산)에서 최종 1위", "Finish #1 in a weekly world ranking (all countries combined)"], () => !!achRd(WKCH_KEY, null)],
-  ["invincible", "🛡️", ["무패의 전설", "The Invincible"], ["1부 리그에서 절반 이상 출전하고 한 번도 지지 않고 우승", "Win a top-tier league unbeaten while playing at least half the games"], () => anySeason(unbeaten)],
+  ["invincible", "🛡️", ["무패의 전설", "The Invincible"], ["한 선수로 1부 리그 무패 우승 5번 (시즌마다 절반 이상 출전)", "Win 5 unbeaten top-tier league titles with one player (playing at least half the games each season)"], () => unbeatenN() >= UNB_N],
   ["euslam", "🏰", ["유럽 그랜드슬램", "European Grand Slam"], ["한 선수로 스페인, 잉글랜드, 독일, 이탈리아, 프랑스 1부 모두 우승", "Win the top tier in Spain, England, Germany, Italy and France with one player"], () => euWon() >= 5],
   ["perfyear", "🌠", ["완벽한 한 해", "The Perfect Year"], ["한 시즌에 1부 리그, 대륙컵, 발롱도르, 월드컵 모두 차지", "Win a top-tier league, a continental cup, the Ballon d'Or and the World Cup in one season"], () => anySeason((s) => perfN(s) === 4)],
   ["worldking", "🌐", ["세계 제패", "World Conqueror"], ["10개국 1부 리그 모두 우승 (이 기기에서 키운 선수들의 우승을 합쳐요)", "Win the top tier in all 10 countries (titles from every player on this device count)"], () => wkWon().size >= WK_LG.length],
@@ -378,7 +379,7 @@ const TITLE_PROG = {
   biggame: () => [ssn().reduce((x, s) => x + ((s.cup && s.cup.g) || 0), 0) + ((S.pro && S.pro.cup && S.pro.cup.g) || 0), 10],
   ucl: () => [(S.career.trophies || []).filter((t) => t.endsWith(" " + CUPS.eu.name) && !t.includes(CUPS.as.name)).length, 2],
   taeguk: () => [myNat() === "kr" ? S.career.caps || 0 : 0, 50],
-  euslam: () => [euWon(), 5], perfyear: () => [Math.max(0, ...ssn().map(perfN)), 4], worldking: () => [wkWon().size, WK_LG.length],
+  invincible: () => [unbeatenN(), UNB_N], euslam: () => [euWon(), 5], perfyear: () => [Math.max(0, ...ssn().map(perfN)), 4], worldking: () => [wkWon().size, WK_LG.length],
   conqueror: () => [euWon(), 3], globe: () => [lgNats(), 5], journey: () => [new Set(S.career.clubs || []).size, 6], rvkill: () => [(S.h2h && S.h2h.w) || 0, 20],
   oneclub: () => { const c = {}; ssn().forEach((x) => (c[x.club] = (c[x.club] || 0) + 1)); return [Math.max(0, ...Object.values(c)), 10]; },
   rival: () => [ssn().filter((s) => s.ballon && s.ballon <= 3 && s.rv && s.rv.b && s.rv.b <= 3).length, 3], king: () => [S.career.ballon || 0, 3],
