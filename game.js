@@ -377,6 +377,7 @@ function nextScheduleText() {
     return { left, name, text: left === 0 ? `🏆 이번 달 훈련 후 바로 <b>${name}</b>` : `📅 <b>${name}</b>까지 ${left}개월` };
   }
   const opp = S.pro.schedule[S.pro.round];
+  if (!opp) return { left: 0, name: "", over: true, text: "📋 이번 시즌 경기가 모두 끝났어요" };   // 시즌이 끝난 저장을 이어 할 때
   const rivalMatch = S.rival.club === opp;
   return { left: 0, name: opp, text: `📅 R${S.pro.round + 1}/${ROUNDS} 다음 상대 <b>${esc(opp)}</b> (전력 ${Math.round(clubStr(S.pro.league, opp))})${rivalMatch ? ` <em class="rv">⚔️ 라이벌 매치</em>` : ""}` };
 }
@@ -444,7 +445,7 @@ function renderMain() {
     <div class="hud-r"><b>${pro ? `${S.pro.season}시즌` : `${S.year}년차 ${S.month}월`}</b><span>💰 ${fmtMoney(S.money)}</span></div>`;
   $("hud-av").appendChild(avatarCanvas(S.look, myKit(), 48));
   const ns = nextScheduleText();
-  const warn = (S.phase === "youth" && ns.left <= 1 && S.cond < 55) || (pro && S.cond < 45);
+  const warn = (S.phase === "youth" && ns.left <= 1 && S.cond < 55) || (pro && !ns.over && S.cond < 45);
   $("sched").innerHTML = ns.text + (warn ? `<div class="warn">⚠️ 경기를 앞두고 컨디션이 낮아요 (${Math.round(S.cond)}). 이번 턴은 <b>휴식</b>을 추천해요.</div>` : "");
   $("sched").classList.toggle("warn-on", warn);
 

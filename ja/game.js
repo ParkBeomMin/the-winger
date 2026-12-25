@@ -377,6 +377,7 @@ function nextScheduleText() {
     return { left, name, text: left === 0 ? `🏆 今月の練習のあとすぐ<b>${name}</b>` : `📅 <b>${name}</b>まであと${left}か月` };
   }
   const opp = S.pro.schedule[S.pro.round];
+  if (!opp) return { left: 0, name: "", over: true, text: "📋 今シーズンの試合はすべて終わりました" };   // 시즌이 끝난 저장을 이어 할 때
   const rivalMatch = S.rival.club === opp;
   return { left: 0, name: opp, text: `📅 R${S.pro.round + 1}/${ROUNDS} 次の相手 <b>${esc(opp)}</b> （戦力 ${Math.round(clubStr(S.pro.league, opp))}）${rivalMatch ? ` <em class="rv">⚔️ ライバル対決</em>` : ""}` };
 }
@@ -444,7 +445,7 @@ function renderMain() {
     <div class="hud-r"><b>${pro ? `${S.pro.season}シーズン` : `${S.year}年目 ${S.month}月`}</b><span>💰 ${fmtMoney(S.money)}</span></div>`;
   $("hud-av").appendChild(avatarCanvas(S.look, myKit(), 48));
   const ns = nextScheduleText();
-  const warn = (S.phase === "youth" && ns.left <= 1 && S.cond < 55) || (pro && S.cond < 45);
+  const warn = (S.phase === "youth" && ns.left <= 1 && S.cond < 55) || (pro && !ns.over && S.cond < 45);
   $("sched").innerHTML = ns.text + (warn ? `<div class="warn">⚠️ 試合前なのにコンディションが低いです（${Math.round(S.cond)}）。このターンは<b>休養</b>がおすすめです。</div>` : "");
   $("sched").classList.toggle("warn-on", warn);
 

@@ -377,6 +377,7 @@ function nextScheduleText() {
     return { left, name, text: left === 0 ? `🏆 Right after this month's training: <b>${name}</b>` : `📅 ${left} month(s) until <b>${name}</b>` };
   }
   const opp = S.pro.schedule[S.pro.round];
+  if (!opp) return { left: 0, name: "", over: true, text: "📋 All matches this season are done" };   // 시즌이 끝난 저장을 이어 할 때
   const rivalMatch = S.rival.club === opp;
   return { left: 0, name: opp, text: `📅 R${S.pro.round + 1}/${ROUNDS} Next: <b>${esc(opp)}</b> (Str ${Math.round(clubStr(S.pro.league, opp))})${rivalMatch ? ` <em class="rv">⚔️ Rival Match</em>` : ""}` };
 }
@@ -444,7 +445,7 @@ function renderMain() {
     <div class="hud-r"><b>${pro ? `Season ${S.pro.season}` : `Year ${S.year} · Month ${S.month}`}</b><span>💰 ${fmtMoney(S.money)}</span></div>`;
   $("hud-av").appendChild(avatarCanvas(S.look, myKit(), 48));
   const ns = nextScheduleText();
-  const warn = (S.phase === "youth" && ns.left <= 1 && S.cond < 55) || (pro && S.cond < 45);
+  const warn = (S.phase === "youth" && ns.left <= 1 && S.cond < 55) || (pro && !ns.over && S.cond < 45);
   $("sched").innerHTML = ns.text + (warn ? `<div class="warn">⚠️ Condition is low before the match (${Math.round(S.cond)}). We recommend <b>Rest</b> this turn.</div>` : "");
   $("sched").classList.toggle("warn-on", warn);
 
