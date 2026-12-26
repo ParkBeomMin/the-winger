@@ -52,7 +52,7 @@ REST(Firestore `:commit`, `:runQuery`)로 직접 호출한다. 로그인은 익�
 - 실서비스 주소(parkbeommin.github.io)에서만 켜진다. `?noga=1`, `?noads=1`로 끌 수 있고, `?adbg=1`은 하단 띠 진단 모드다.
 - GA4 측정 ID `G-BN3LZG4ZSS`. 주요 이벤트: game_start, pro_debut, season_end, retire, shop_buy, share, pwa_install, ad_break, js_error(오류 수집).
 - 애드센스 하단 배너 슬롯 `4368581183` (the-winger-bottom, 320x50). v2.3.1부터 화면 고정이 아니라 콘텐츠 맨 아래(모바일 고정 광고 정책 때문). 광고가 비면 "광고 문의" 하우스 배너를 띄운다.
-- H5 게임 광고 전면 광고(`adNext`, adBreak type next)는 시즌 결산(`season_end`)과 유스 대회 끝 같은 쉬는 지점에서만 부른다. 2초 안에 안 뜨면 기다리지 않고 넘어가고, 뜬 광고는 최대 60초. 애드센스 H5 승인 전에는 아무것도 안 뜬다. 노출 빈도 간격은 코드가 아니라 구글 쪽 설정에 맡긴다.
+- H5 게임 광고 전면 광고(`adNext`, adBreak type next)는 시즌 결산(`season_end`)에서만 부른다. 2초 안에 안 뜨면 기다리지 않고 넘어가고, 뜬 광고는 최대 60초. 애드센스 H5 승인 전에는 아무것도 안 뜬다. 노출 빈도 간격은 코드가 아니라 구글 쪽 설정에 맡긴다.
 
 ### 선택형 웹 광고 후보
 
