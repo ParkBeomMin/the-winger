@@ -9,12 +9,12 @@ const nm = (p) => p ? p.id || p.n : "-";
   let runs = 0, okRuns = 0, holds = 0, plays = 0, total = 0, late = 0, badCut = 0, cuts = 0, badBall = 0; const bad = [];
   for (let g = 1; g <= +N_; g++) {
     const seen = []; let prev = null, lastN = -1, pl = 0;
+    const at = (n) => { if (n >= 0 && n !== lastN) { lastN = n; seen.push({ n, who: [] }); } };
+    globalThis.TOUCH = (n, c) => { at(n); if (!seen.length) return; const w = seen[seen.length - 1].who; if (w[w.length - 1] !== c) w.push(c); };
     globalThis.PROBE = (s) => {
       if (s.playback) { prev = null; return; }
       pl = s.late;
-      if (s.n >= 0 && s.n !== lastN) { lastN = s.n; seen.push({ n: s.n, who: [] }); }
-      const c = s.carrier && s.roster[s.carrier.side][s.carrier.i];
-      if (c && seen.length) { const w = seen[seen.length - 1].who; if (w[w.length - 1] !== c) w.push(c); }
+      at(s.n);
       /* 순간이동(3m 넘게)은 화면이 꺼진 순간에만 있어야 해요 */
       const now = new Map(); for (const sd of ["home", "away"]) for (const p of s.teams[sd]) if (s.active(p)) now.set(s.roster[sd][p.i], [p.x * 105, p.y * 68]);
       if (prev) { let j = 0; for (const [k, v] of now) { const o = prev.now.get(k); if (o && Math.hypot(v[0] - o[0], v[1] - o[1]) > 3) j++; } if (j) { cuts++; if (Math.min(s.fade, prev.fade) > .2) { badCut++; if (badCut < 6) console.log("화면이 켜진 채 순간이동", g, "플레이", s.n, "명", j, s.fade); } } }
@@ -24,7 +24,7 @@ const nm = (p) => p ? p.id || p.n : "-";
       prev = { now, ball, fade: s.fade };
     };
     const r = await h.play({ seed: g, pos: ["fw", "wg", "mf", "df"][g % 4], away: g % 3 === 0, bench: g % 5 === 0, speed: 1 });
-    globalThis.PROBE = null; late += pl; const A = r.sim.acts; total += A.length; plays += seen.length;
+    globalThis.PROBE = globalThis.TOUCH = null; late += pl; const A = r.sim.acts; total += A.length; plays += seen.length;
     for (let i = 1; i < seen.length; i++) if (seen[i].n <= seen[i - 1].n) bad.push(`경기 ${g}: 플레이 번호가 거꾸로 ${seen[i - 1].n} → ${seen[i].n}`);
     let i = 0;
     while (i < seen.length) {
