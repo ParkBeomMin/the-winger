@@ -274,7 +274,7 @@ function initWorld() {
 const STAR_POT = 7, STAR_ANCHOR = .4, STAR_GROW = [.3, 1];
 const isStar = (p) => p && p.id !== "me" && p.id !== "rv" && (p.pot || 0) >= STAR_POT;
 function anchorClub(name, k) {
-  const c = W.c[name], diff = (c.base - xiAvg(name)) * k;
+  const c = W.c[name], diff = (c.base - mateAvg(name)) * k;   // 나와 라이벌은 빼고 재요 (내가 잘한다고 동료가 깎이지 않게)
   c.ids.forEach((id) => {
     if (id === "me" || id === "rv") return;
     const p = W.p[id];
@@ -283,6 +283,8 @@ function anchorClub(name, k) {
     refreshO(p);
   });
 }
+/* 나와 라이벌을 뺀 베스트11 평균 */
+function mateAvg(club) { const xi = bestXI(clubPlayers(club).filter((p) => p.id !== "me" && p.id !== "rv"), false, formOf(club)); return Math.round(xi.reduce((s, p) => s + p.o, 0) / Math.max(1, xi.length) * 10) / 10; }
 function clubStr(lg, name) { return W && W.c[name] ? xiAvg(name) : (clubData(lg, name) || [0, 60])[1]; }
 function xiAvg(club) { const xi = bestXI(clubPlayers(club), false, formOf(club)); return Math.round(xi.reduce((s, p) => s + pOvr(p), 0) / xi.length * 10) / 10; }
 
@@ -845,10 +847,11 @@ function worldOffseason() {
  *  · 투자·리빌딩: 리그마다 랜덤으로 한두 팀이 크게 오르거나 내려가요(뉴스)
  *  · 원래 전력(data.js) ±BASE_SWING 안에서만 */
 /* 💰 구단 자금 (억 단위): 이적료는 판 구단 자금으로 들어가고 산 구단 자금에서 빠져요.
- *  · 시즌마다 리그 수입으로 기본 자금(리그 수당 × FUND.base)까지만 채워져요 (수입만으로는 넘치지 않게)
- *  · 기본 자금을 넘는 돈(=이적료 수입)은 다음 오프시즌에 전력 보강에 써요 → 스타를 판 팀은 그 돈으로 강해져요
+ *  · 시즌마다 리그 수입으로 기본 자금(리그 수당 × FUND.base)까지 채우고, 순위 상금과 스타 관중 수입을 더 받아요
+ *  · 그 돈으로 오프시즌에 실제 선수를 사요(needBuys) → 성적이 좋거나 스타를 판 팀이 강해져요
  *  · 빚이 많으면(기본 자금의 -FUND.debt배 아래) 영입을 못 하고 전력이 조금 떨어져요 */
-const FUND = { base: .8, refill: .4, spend: .7, k: 1.2, maxUp: 4.5, debt: .6 };
+const FUND = { base: .8, refill: .4, prizeHi: .8, prizeLo: .05, star: .02, starMax: .6, wage: .07, cap: 3, debt: .6 };
+const fundTarget = (name) => Math.round(LEAGUES[W.c[name].l].pay * FUND.base * Math.pow(Math.max(40, (CLUB_T[name] || [0, W.c[name].base])[1]) / 70, 2));
 function clubFund(name) {
   const C = W && W.c[name]; if (!C) return 0;
   if (C.fund == null) C.fund = Math.round(LEAGUES[C.l].pay * FUND.base * Math.pow(Math.max(40, C.base) / 70, 2));
@@ -860,22 +863,26 @@ function payFee(buyer, seller, fee) {
   if (seller && W.c[seller]) { clubFund(seller); W.c[seller].fund = Math.round(W.c[seller].fund + fee); W.c[seller].sold = (W.c[seller].sold || 0) + fee; }
 }
 function clubFinance() {
-  for (const lg of LEAGUES) for (const c of lg.clubs) {
-    const name = c[0], C = W.c[name]; if (!C) continue;
-    const pay = LEAGUES[C.l].pay, target = Math.round(pay * FUND.base * Math.pow(Math.max(40, (CLUB_T[name] || [0, C.base])[1]) / 70, 2));
-    let f = clubFund(name);
-    if (f < target) f = Math.min(target, f + pay * FUND.refill);           // 리그 수입은 기본 자금까지만
-    else if (f > target * 1.15) {                                          // 이적료 수입이 남았으면 전력 보강
-      const spend = (f - target) * FUND.spend, d = shiftBase(name, Math.min(FUND.maxUp, spend / pay * FUND.k));
-      f -= spend;
-      if (d >= 1 && lg.div !== 2) news(T(`💰 ${name}, 이적료 수입 ${fmtMV(Math.round(spend))}으로 전력 보강 (전력 +${d.toFixed(1)})`, `💰 ${name} reinvest ${fmtMV(Math.round(spend))} of transfer income (+${d.toFixed(1)})`));
+  for (const lg of LEAGUES) {
+    const TB = S.lgs && S.lgs[lg.id], row = TB && TB.table && Object.values(TB.table)[0];
+    const tbl = row && row.p ? sortedTable(lg.id).map((x) => x[0]) : [];
+    const avg = lg.clubs.reduce((s, c) => s + (W.c[c[0]] ? mateAvg(c[0]) : 0), 0) / Math.max(1, lg.clubs.length);
+    for (const c of lg.clubs) {
+      const name = c[0], C = W.c[name]; if (!C) continue;
+      const pay = LEAGUES[C.l].pay, target = fundTarget(name), i = tbl.indexOf(name);
+      let f = clubFund(name);
+      if (f < target) f = Math.min(target, f + pay * FUND.refill);           // 기본 리그 수입
+      if (i >= 0) f += pay * (FUND.prizeHi - (FUND.prizeHi - FUND.prizeLo) * i / Math.max(1, tbl.length - 1));   // 순위 상금
+      f += pay * Math.min(FUND.starMax, clubPlayers(name).reduce((s, p) => s + Math.max(0, pOvr(p) - C.base - 6), 0) * FUND.star);   // 스타 관중 수입
+      f -= pay * FUND.wage * Math.max(0, mateAvg(name) - avg);                // 인건비: 리그 평균보다 강한 만큼 더 들어요 (독주 방지)
+      if (f > target * FUND.cap) f -= (f - target * FUND.cap) * .5;          // 너무 쌓인 돈은 시설에 써요
+      if (f < -target * FUND.debt) { const d = shiftBase(name, -1); if (d < -.5 && lg.div !== 2 && Math.random() < .5) news(T(`💸 ${name}, 재정난으로 주축 정리 (전력 ${d.toFixed(1)})`, `💸 ${name} cut costs (${d.toFixed(1)})`)); }
+      C.fund = Math.round(f); C.sold = 0;
     }
-    if (f < -target * FUND.debt) { const d = shiftBase(name, -1); if (d < -.5 && lg.div !== 2 && Math.random() < .5) news(T(`💸 ${name}, 재정난으로 주축 정리 (전력 ${d.toFixed(1)})`, `💸 ${name} cut costs (${d.toFixed(1)})`)); }
-    C.fund = Math.round(f); C.sold = 0;
   }
 }
 const canAfford = (club, fee) => clubFund(club) - fee >= -LEAGUES[W.c[club].l].pay * FUND.base * FUND.debt;
-const MOM_W = [.3, .15, -.15, -.3], BASE_REV = .2, BASE_SWING = 7, INV_P = .8, INV_UP = [2.5, 4.5], INV_DN = [2, 4];
+const MOM_W = [.3, .15, -.15, -.3], BASE_REV = .12, BASE_SWING = 10, BASE_KEEP = .8, INV_P = .5, INV_UP = [2.5, 4.5], INV_DN = [2, 4];
 function shiftBase(club, d) {
   const C = W.c[club]; if (!C) return 0;
   const o = (CLUB_T[club] || [0, C.base])[1], b0 = C.base;
@@ -899,9 +906,47 @@ function clubMomentum() {
     }
   }
 }
+/* 🛒 전력 보강 영입: 자금이 있는 팀이 가장 약한 자리에 더 나은 선수를 실제로 사 와요.
+ *  · 우리와 비슷하거나 약한 팀의 선수, 또는 강한 팀에서 벤치에 있는 선수만 와요
+ *  · 자금이 넉넉할수록 먼저, 더 많이, 더 강한 팀에서도 데려와요 (기본 자금의 몇 배인지로 재요)
+ *  · 판 팀은 선수를 잃고 이적료를 받아 다시 보강해요. 한 팀에서 한 번에 BUY.sell명까지만 빠져요 */
+const BUY = { max: 4, sell: 3, up: 2, wide: 9, age: 30, keep: .35, p: -.25, pRich: .4, reach: 2 };
+function needBuys(inCount) {
+  const done = [], all = Object.values(W.p).filter((p) => p.c && p.id !== "me" && p.id !== "rv" && p.a <= BUY.age), start = new Set();
+  for (const name in W.c) bestXI(clubPlayers(name), false, formOf(name)).forEach((p) => start.add(p.id));
+  const rich = (n) => clubFund(n) / Math.max(1, fundTarget(n)), names = LEAGUES.flatMap((l) => l.clubs.map((c) => c[0])).filter((n) => W.c[n]);
+  const moved = new Set(), sold = {};
+  for (let k = 0; k < BUY.max; k++) for (const name of names.map((n) => [rich(n) + Math.random(), n]).sort((a, b) => b[0] - a[0]).map((x) => x[1])) {
+    if ((inCount[name] || 0) >= BUY.max || Math.random() > BUY.p + BUY.pRich * rich(name)) continue;
+    const C = W.c[name], budget = clubFund(name) - fundTarget(name) * BUY.keep;
+    if (budget <= 0) continue;
+    const reach = Math.min(3, rich(name)) * BUY.reach;
+    const xi = bestXI(clubPlayers(name), false, formOf(name)).filter((p) => p.id !== "me" && p.id !== "rv").sort((a, b) => a.o - b.o);
+    for (const cur of xi.slice(0, 3)) {
+      const c = all.filter((p) => p.r === cur.r && p.c !== name && !moved.has(p.id) && p.o >= cur.o + BUY.up && p.o <= cur.o + BUY.wide
+        && (sold[p.c] || 0) < BUY.sell && (W.c[p.c].base <= C.base + reach || !start.has(p.id)) && marketValue(p) <= budget).sort((a, b) => b.o - a.o).slice(0, 5);
+      if (!c.length) continue;
+      const p = pick(c), from = p.c, fee = marketValue(p), back = moveToClub(p.id, name);
+      payFee(name, from, Math.max(0, fee - (back ? Math.round(marketValue(back) * .5) : 0)));
+      moved.add(p.id); start.add(p.id); sold[from] = (sold[from] || 0) + 1; inCount[name] = (inCount[name] || 0) + 1;
+      done.push([p, from, name, fee]);
+      break;
+    }
+  }
+  return done;
+}
+/* 이적으로 달라진 전력을 기준 전력에 남겨요 → 다음 시즌에도 이어져요 */
+function keepTransfers(before) {
+  const d = {}, names = Object.keys(W.c);
+  names.forEach((n) => { d[n] = mateAvg(n) - before[n]; });
+  const mid = names.reduce((s, n) => s + d[n], 0) / Math.max(1, names.length);   // 모두가 같이 오른 몫은 빼요 (전체 전력이 부풀지 않게)
+  names.forEach((n) => shiftBase(n, (d[n] - mid) * BASE_KEEP));
+}
+function transferNews(p, from, dest, fee) { news(`🔁 ${p.n}(${NATIONS[p.nat].flag}) ${from} → ${dest.name}, 이적료 ${fmtMV(fee)}`); }
 /* AI 이적시장: 리그보다 잘하는 젊은 선수는 위로, 늙고 떨어진 스타는 아래로 */
 function aiTransfers() {
-  const moves = [];
+  const moves = [], before = {};
+  for (const name in W.c) before[name] = mateAvg(name);
   const allClubs = LEAGUES.flatMap((l) => l.clubs.map((c) => ({ l: l.id, tier: l.tier, name: c[0], base: W.c[c[0]].base })));
   for (const p of Object.values(W.p)) {
     if (!p.c || p.id === "me" || p.id === "rv") continue;
@@ -924,8 +969,13 @@ function aiTransfers() {
     if ((inCount[dest.name] = (inCount[dest.name] || 0) + 1) > 2) continue;   // 한 클럽은 한 번에 2명까지만 영입해요
     const back = moveToClub(p.id, dest.name);
     payFee(dest.name, from, Math.max(0, fee - (back ? Math.round(marketValue(back) * .5) : 0)));   // 밀려난 선수가 반대로 가면 그 몫은 빼요
-    if (shown < 10 && (p.o >= 76 || dest.tier === 3)) { news(`🔁 ${p.n}(${NATIONS[p.nat].flag}) ${from} → ${dest.name}, 이적료 ${fmtMV(fee)}`); shown++; }
+    if (shown < 10 && (p.o >= 76 || dest.tier === 3)) { transferNews(p, from, dest, fee); shown++; }
   }
+  const mine = S.pro && S.pro.club;
+  for (const [p, from, to, fee] of needBuys(inCount).sort((a, b) => (b[2] === mine) - (a[2] === mine) || b[0].o - a[0].o)) {
+    if (to === mine || from === mine || shown < 14) { transferNews(p, from, { name: to }, fee); shown++; }
+  }
+  keepTransfers(before);
 }
 
 /* ---------- 월드컵 (4시즌마다) ---------- */
