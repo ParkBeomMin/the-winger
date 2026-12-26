@@ -7,6 +7,6 @@ for (const l of ["", "en/", "ja/", "zh/"]) {
   assert.deepStrictEqual(Array.from({ length: 20 }, (_, i) => i + 1).filter(seasonAd), [3, 5, 7, 9, 11, 13, 15, 17, 19]);
   const calls = game.split("\n").filter((x) => x.includes('adNext("season_end")'));
   assert.strictEqual(calls.length, 1); assert(calls[0].includes("&& seasonAd(P.season)"));
-  assert(/adNext\("youth_cup"\)/.test(game), "유스 대회 광고는 그대로");
+  assert(!/adNext\("youth_cup"\)/.test(game), "유스 대회 끝 광고는 없음 (v2.17.1)");
   console.log("ok", l || "ko");
 }

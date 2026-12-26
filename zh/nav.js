@@ -23,6 +23,9 @@
   }
   addEventListener("popstate", async () => {
     if (leaving) return;
+    // 전면 광고는 열릴 때 주소에 #google_vignette 같은 기록을 얹고 닫힐 때 되돌아와요. 뒤로가기가 아니니 넘겨요
+    const st = history.state && history.state.w2;
+    if (st === "guard" || (!st && /^#goog/.test(location.hash))) return;
     if (W2Reward.audioPaused) return guard();
     if (closeModal()) return guard();
     const ov = document.querySelector(".m-overlay:not([hidden])");

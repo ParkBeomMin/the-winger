@@ -1182,7 +1182,7 @@ async function runTournament() {
       ${scoutHTML()}`,
   });
   S.pending = null;
-  if (typeof adNext === "function" && S.month === 12) { await loadingOn(S.year === 3 ? "프로 제안 기다리는 중" : "다음 시즌 준비 중"); await adNext("youth_cup"); }
+  if (S.month === 12) await loadingOn(S.year === 3 ? "프로 제안 기다리는 중" : "다음 시즌 준비 중");
   if (S.year === 3 && S.month === 12) { save(); return youthEnd(); }
   nextMonth(); save();
   loadingOff();

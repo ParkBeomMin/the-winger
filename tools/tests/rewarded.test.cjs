@@ -161,9 +161,16 @@ async function trainingFlow(){
  assert.equal(f.cx.S.stats.sho,99);assert.equal(f.cx.S.stats.pas,45);assert.equal(f.cx.S.money,100);assert.equal(f.cx.S.pending,'match');assert.equal(mark(f),'');assert.equal(mark(duel),''); assert.equal(f.saves,1);
  const same=fixture(root+'?rewardtest=viewed',common);same.cx.S=JSON.parse(shared.get('career-save'));assert.equal(mark(same),'');
  for(let i=1;i<5;i++){f.cx.S.pro.round=i;assert.match(mark(f),new RegExp((5-i)+'/5'));const p=f.run('W2Reward.openTraining()');assert.deepEqual(Array.from(f.modal.firstElementChild.options.buttons,x=>x.value),['pas',null]);click(f,0);await flush();click(f,0);f.tick(650);await p;}
- assert.equal(f.cx.S.stats.pas,49);assert.equal(f.cx.S.rewardAdCount,5);assert.equal(f.saves,5);assert.deepEqual(JSON.parse(shared.get(ledger)),{day:'2026-12-14',used:5});assert.equal(shared.has('w2-h5-pro-cash-last-kst-day-v1'),false);
+ assert.equal(f.cx.S.stats.pas,53);assert.equal(f.cx.S.rewardAdCount,5);assert.equal(f.saves,5);assert.deepEqual(JSON.parse(shared.get(ledger)),{day:'2026-12-14',used:5});assert.equal(shared.has('w2-h5-pro-cash-last-kst-day-v1'),false);
  f.cx.S.pro.round=5;assert.equal(mark(f),'');await f.run('W2Reward.openTraining()');assert.equal(f.saves,5);
- time.now+=120000;assert.match(mark(f),/5\/5/);const next=f.run('W2Reward.openTraining()');click(f,0);await flush();click(f,0);f.tick(650);await next;assert.equal(f.cx.S.stats.pas,50);
+ time.now+=120000;assert.match(mark(f),/5\/5/);const next=f.run('W2Reward.openTraining()');click(f,0);await flush();click(f,0);f.tick(650);await next;assert.equal(f.cx.S.stats.pas,55);
+ // 화면 표시값 80이 경계: 79 → +2, 79.6(표시 80)·80 → +1. 문구·지급·완료 알림이 네 언어에서 모두 같은 값
+ for(const lang of ['ko','en','zh','ja'])for(const [from,n] of [[45,2],[79,2],[79.4,2],[79.6,1],[80,1],[97,1]]){
+  const g=fixture(root+'?rewardtest=viewed',{shared:new Map(),lang});ready(g);g.cx.S.stats={sho:from};const toasts=[];g.cx.toast=x=>toasts.push(x);
+  const q=g.run('W2Reward.openTraining()');assert.match(g.modal.firstElementChild.options.buttons[0].label,new RegExp('\\+'+n+'$'));click(g,0);await flush();
+  const html=g.modal.firstElementChild.options.html;assert.ok(!html.includes('{n}'));assert.match(html,new RegExp(lang==='en'?'permanently by '+n:lang==='zh'?'永久提升'+n+'点':'\\+'+n));
+  click(g,0);g.tick(650);await q;assert.ok(Math.abs(g.cx.S.stats.sho-(from+n))<1e-9,lang+from);assert.ok(!toasts.join().includes('{n}'));assert.match(toasts.join(),new RegExp(String(n)));clean(g);
+ }
  const locked=fixture(prod);ready(locked);assert.equal(mark(locked),'');
  for(const why of ['cancel','dismissed','nofill','timeout','error','savefail','kickoff','newcareer']){
   const store=new Map();const f2=fixture(root+'?rewardtest='+(['cancel','savefail','kickoff','newcareer'].includes(why)?'viewed':why),{shared:store,failSave:why==='savefail'});ready(f2);
@@ -173,7 +180,7 @@ async function trainingFlow(){
   if(why==='timeout')f2.tick(2000);
   await p;assert.equal(f2.cx.S.stats.sho,98,why);assert.equal(f2.cx.S.rewardAdCount,undefined,why);assert.equal(f2.saves,0,why);assert.equal(store.has(ledger),false,why);clean(f2);
  }
- console.log('PASS training: pre-match only, +1 permanent, caps, one per match, five per KST day, persisted reload, concurrency and reward cancellation');
+ console.log('PASS training: pre-match only, +2 below 80 / +1 from 80 permanent, caps, one per match, five per KST day, persisted reload, concurrency and reward cancellation');
 }
 async function sponsorTitleFlow(){
   for(const [lang,file,expected] of [['ko','ach.js','후원 파트너'],['en','ach.js','Sponsorship Partner'],['zh','zh/ach.js','赞助伙伴']]){
