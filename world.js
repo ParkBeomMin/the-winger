@@ -938,7 +938,8 @@ function clubMomentum() {
  *  · 판 팀은 선수를 잃고 이적료를 받아 다시 보강해요. 한 팀에서 한 번에 BUY.sell명까지만 빠져요 */
 const BUY = { max: 4, sell: 3, up: 2, wide: 9, age: 30, keep: .35, p: -.25, pRich: .4, reach: 2, bench: .5 };
 function needBuys(inCount) {
-  const done = [], all = Object.values(W.p).filter((p) => p.c && p.id !== "me" && p.id !== "rv" && p.a <= BUY.age), start = new Set();
+  const done = [], all = Object.values(W.p).filter((p) => p.c && p.id !== "me" && p.id !== "rv" && p.a <= BUY.age), start = new Set(), byRole = {};
+  all.forEach((p) => (byRole[p.r] = byRole[p.r] || []).push(p));   // 자리별로 나눠 두면 폰에서도 빨라요
   for (const name in W.c) bestXI(clubPlayers(name), false, formOf(name)).forEach((p) => start.add(p.id));
   const rich = (n) => clubFund(n) / Math.max(1, fundTarget(n)), names = LEAGUES.flatMap((l) => l.clubs.map((c) => c[0])).filter((n) => W.c[n]);
   const price = (p) => Math.max(1, Math.round(marketValue(p) * (start.has(p.id) ? 1 : BUY.bench)));   // 벤치 선수는 싸게 와요
@@ -950,7 +951,7 @@ function needBuys(inCount) {
     const reach = Math.min(3, rich(name)) * BUY.reach;
     const xi = bestXI(clubPlayers(name), false, formOf(name)).filter((p) => p.id !== "me" && p.id !== "rv").sort((a, b) => a.o - b.o);
     for (const cur of xi.slice(0, 3)) {
-      const c = all.filter((p) => p.r === cur.r && p.c !== name && !moved.has(p.id) && p.o >= cur.o + BUY.up && p.o <= cur.o + BUY.wide
+      const c = (byRole[cur.r] || []).filter((p) => p.o >= cur.o + BUY.up && p.o <= cur.o + BUY.wide && p.c !== name && !moved.has(p.id)
         && (sold[p.c] || 0) < BUY.sell && (W.c[p.c].base <= C.base + reach || !start.has(p.id)) && price(p) <= budget).sort((a, b) => b.o - a.o).slice(0, 5);
       if (!c.length) continue;
       const p = pick(c), from = p.c, fee = price(p), back = moveToClub(p.id, name);
