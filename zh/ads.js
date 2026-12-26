@@ -30,6 +30,8 @@ if (ADS.on && ADS.prod) {
   document.head.appendChild(s);
   adConfig({ preloadAdBreaks: "on", sound: "on" });
 }
+/* 시즌 결산 뒤 전면 광고는 2시즌에 한 번: 3, 5, 7시즌… (첫 시즌과 4의 배수인 월드컵 시즌에는 안 떠요) */
+const seasonAd = (n) => n >= 3 && n % 2 === 1;
 /* 📺 전면 광고 (H5 Games Ads) — 시즌 결산, 유스 대회 끝, 은퇴식처럼 쉬어 가는 지점에서만.
  * 애드센스 H5 게임 광고 승인 전에는 아무것도 안 뜨고 바로 넘어가요(adBreakDone이 곧장 불려요). 5초 안에 응답이 없어도 넘어가요. */
 function adNext(name) {

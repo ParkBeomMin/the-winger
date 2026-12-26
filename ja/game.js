@@ -23,7 +23,7 @@ const ROVR = () => Math.round(ovrOf(S.rival.stats, S.rival.pos));
 const talentMul = (stars) => .7 + stars * .15;
 const starStr = (n) => "★".repeat(n) + "☆".repeat(5 - n);
 function randomName(origin) {
-  return origin === "kr" ? pick(KR_SUR) + " " + pick(KR_GIVEN) : origin === "jp" ? pick(NAME_POOL.jp[1]) + " " + pick(NAME_POOL.jp[0]) : NAME_POOL[origin] ? pick(NAME_POOL[origin][0]) + " " + pick(NAME_POOL[origin][1]) : pick(EU_FIRST) + " " + pick(EU_LAST);
+  return origin === "kr" ? pick(KR_SUR) + " " + pick(KR_GIVEN) : origin === "cn" ? cnName() : origin === "jp" ? pick(NAME_POOL.jp[1]) + " " + pick(NAME_POOL.jp[0]) : NAME_POOL[origin] ? pick(NAME_POOL[origin][0]) + " " + pick(NAME_POOL[origin][1]) : pick(EU_FIRST) + " " + pick(EU_LAST);
 }
 /* 내 선수 이름 추천: 고른 국적의 이름. 랭킹에 12자까지만 올라가서 그 안에서 골라요 */
 function myName(nat) { let b = randomName(nat); for (let i = 0; i < 60 && b.length > 12; i++) { const n = randomName(nat); if (n.length < b.length) b = n; } return b; }
@@ -179,6 +179,7 @@ function heirName(pn, nat = "kr") {
       const all = NAME_POOL[nat][0].map((g) => jp ? t[0] + " " + g : g + " " + t.slice(1).join(" ")), ok = all.filter((n) => n.length <= 12);
       return ok.length ? pick(ok) : all.sort((a, b) => a.length - b.length)[0].slice(0, 12).trim();
     }
+    if (nat === "cn") { const f = NAME_POOL.cn[1].find((x) => t[0].startsWith(x)); if (f) return cnJoin(pick(NAME_POOL.cn[0]), f); }   // 붙여 쓴 중국 이름: 맨 앞 성을 이어요
     return myName(nat);
   }
   const toks = String(pn || "").trim().split(/\s+/);
@@ -294,7 +295,7 @@ function makeRival() {
   const type = pick(RIVAL_TYPES);
   return {
     name: randomName(origin), origin, pos, type: type.id, stats: r.stats, talent: r.talent,
-    look: { skin: randi(0, 4), hair: randi(0, 5), hairColor: randi(0, 6), number: pick([7, 9, 10, 17, 19, 23]), face: pick(FACE_IDS.filter((f) => f !== C.look.face && (origin === "kr" || origin === "jp" ? true : !["p01", "p02", "p14", "p18"].includes(f)))) },
+    look: { skin: randi(0, 4), hair: randi(0, 5), hairColor: randi(0, 6), number: pick([7, 9, 10, 17, 19, 23]), face: pick(FACE_IDS.filter((f) => f !== C.look.face && (["kr", "jp", "cn"].includes(origin) ? true : !["p01", "p02", "p14", "p18"].includes(f)))) },
     rel: 0, age: 16, league: null, club: null, season: { g: 0, a: 0, r: [], apps: 0 },
     career: { g: 0, a: 0, trophies: 0, ballon: 0, awards: [] }, hurt: 0,
   };
@@ -1860,7 +1861,7 @@ async function seasonEnd() {
     const r = $("ss-retire"); if (r) r.onclick = () => res("retire");
   });
   if (choice !== "retire") await loadingOn(wcNext ? "ワールドカップ準備中" : "移籍市場オープン中");
-  if (typeof adNext === "function") await adNext("season_end");
+  if (typeof adNext === "function" && seasonAd(P.season)) await adNext("season_end");
   if (choice === "retire") return retire();
   if (wcNext) { await loadingOn("ワールドカップ準備中"); await worldCup(); }
   await loadingOn("移籍市場オープン中");

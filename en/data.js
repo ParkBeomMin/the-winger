@@ -50,23 +50,25 @@ const ORIGINS = {
         nat: "nl", fame: 1.05, kit: ["#ff8c3a", "#1b2a4a"], team: "Blauwhaven Youth", desc: "Grows passing and shooting. Weak at the back", injury: 1 },
   ar: { name: "Argentina Youth", flag: "🇦🇷", tag: "Street football", mul: { sho: 1.15, pas: 1.1, dri: 1.25, def: .85, sta: .95, spd: 1 },
         nat: "ar", fame: 1.15, kit: ["#8fc4ff", "#ffffff"], team: "Pampero Youth", desc: "Dribbling and shooting. Rough play, more injuries", injury: 1.1 },
+  cn: { name: "China Youth", flag: "🇨🇳", tag: "Solid stamina and defending", mul: { sho: 1.05, pas: .95, dri: .9, def: 1.2, sta: 1.2, spd: 1 },
+        nat: "cn", fame: 1.0, kit: ["#d7262e", "#ffd84a"], team: "Canglong Youth", desc: "Defending and stamina. Rarely injured, but dribbling grows slowly", injury: 0.9 },
 };
 
 /* 리그 — 전부 가상 클럽. mix: 그 리그 선수들의 국적 비율 */
 const LEAGUES = [
-  { id: 0, name: "K League 1", flag: "🇰🇷", nat: "kr", tier: 1, pay: 30, prestige: 1, mix: [["kr", 86], ["br", 6], ["jp", 3], ["pt", 2], ["ar", 3]],
+  { id: 0, name: "K League 1", flag: "🇰🇷", nat: "kr", tier: 1, pay: 30, prestige: 1, mix: [["kr", 86], ["br", 6], ["jp", 3], ["pt", 2], ["ar", 3], ["cn", 2]],
     clubs: [["Seoul Redstorm", 68, "#c62f3a", "#111"], ["Hangang United", 66, "#2a62c9", "#fff"], ["Busan Sea Breeze FC", 64, "#1c8fb5", "#fff"],
             ["Incheon Marines", 62, "#14325c", "#59b4ff"], ["Daegu Sky", 61, "#69b8f0", "#123"], ["Ulsan Whales FC", 65, "#1a4ea0", "#ffd23f"],
             ["Gwangju Thunder", 58, "#f2c21b", "#222"], ["Jeonju Green", 67, "#16733a", "#fff"], ["Jeju Oreum FC", 59, "#ef7a1a", "#fff"], ["Gangwon Ridge FC", 57, "#ff8c3a", "#16325c"]] },
-  { id: 1, name: "J.League", flag: "🇯🇵", nat: "jp", tier: 1, pay: 34, prestige: 1, mix: [["jp", 85], ["br", 8], ["kr", 4], ["es", 3]],
+  { id: 1, name: "J.League", flag: "🇯🇵", nat: "jp", tier: 1, pay: 34, prestige: 1, mix: [["jp", 85], ["br", 8], ["kr", 4], ["es", 3], ["cn", 2]],
     clubs: [["Yokohama Blue Wind", 69, "#1c3f94", "#fff"], ["Kawasaki Frontiers", 68, "#2c9fd6", "#111"], ["Osaka Cherry FC", 65, "#e05a8a", "#fff"],
             ["Nagoya Grampustone", 64, "#d6202a", "#ffd23f"], ["Kashima Antlers", 66, "#8a1c2b", "#fff"], ["Urawa Red Diamonds", 67, "#c8102e", "#111"],
             ["Sapporo Snow", 60, "#222", "#e03030"], ["Fukuoka Wave", 61, "#1a4ea0", "#c0c0c0"], ["Sendai Gold", 58, "#f2c21b", "#1c3f94"], ["Kyoto Purple Sanga", 62, "#5a2a82", "#fff"]] },
-  { id: 2, name: "Dutch League", flag: "🇳🇱", nat: "nl", tier: 2, pay: 80, prestige: 2, mix: [["nl", 55], ["br", 8], ["de", 8], ["fr", 6], ["kr", 4], ["jp", 5], ["ar", 4], ["es", 4], ["en", 6], ["us", 2], ["mx", 1], ["ma", 4], ["ng", 2]],
+  { id: 2, name: "Dutch League", flag: "🇳🇱", nat: "nl", tier: 2, pay: 80, prestige: 2, mix: [["nl", 55], ["br", 8], ["de", 8], ["fr", 6], ["kr", 4], ["jp", 5], ["ar", 4], ["es", 4], ["en", 6], ["us", 2], ["mx", 1], ["ma", 4], ["ng", 2], ["cn", 1]],
     clubs: [["Eind FC", 77, "#d6202a", "#fff"], ["Haarlem Star", 75, "#ffffff", "#c22"], ["Zwolle United", 70, "#2457b7", "#fff"],
             ["Leiden SV", 69, "#1f8a4c", "#fff"], ["Breda Kings", 68, "#f6d23a", "#222"], ["Tilburg FC", 66, "#5a2a82", "#fff"],
             ["Arnhem Rovers", 67, "#111", "#ffd23f"], ["Maastricht VV", 64, "#e4572e", "#fff"], ["Utrecht SC", 72, "#c8102e", "#fff"], ["Delft 09", 63, "#0e6e8c", "#fff"]] },
-  { id: 3, name: "Portuguese League", flag: "🇵🇹", nat: "pt", tier: 2, pay: 85, prestige: 2, mix: [["pt", 50], ["br", 22], ["ar", 8], ["es", 6], ["fr", 5], ["jp", 3], ["kr", 3], ["nl", 3], ["mx", 1], ["ma", 2], ["ng", 2]],
+  { id: 3, name: "Portuguese League", flag: "🇵🇹", nat: "pt", tier: 2, pay: 85, prestige: 2, mix: [["pt", 50], ["br", 22], ["ar", 8], ["es", 6], ["fr", 5], ["jp", 3], ["kr", 3], ["nl", 3], ["mx", 1], ["ma", 2], ["ng", 2], ["cn", 1]],
     clubs: [["Lisboa Eagles", 78, "#c8102e", "#fff"], ["Porto Dragons", 77, "#1c3f94", "#fff"], ["Braga Warriors", 72, "#e03030", "#fff"],
             ["Lisboa Lions", 75, "#16733a", "#fff"], ["Guimarães FC", 68, "#fff", "#111"], ["Coimbra Académica", 64, "#111", "#fff"],
             ["Faro Ocean", 62, "#2c9fd6", "#fff"], ["Madeira SC", 63, "#1f8a4c", "#ffd23f"], ["Aveiro FC", 65, "#1a4ea0", "#ffd23f"], ["Setúbal Vitória", 66, "#222", "#1f8a4c"]] },
@@ -79,11 +81,11 @@ const LEAGUES = [
             ["Harbour City FC", 80, "#1c1c1c", "#ffd23f"], ["Stonegate", 78, "#6a0d34", "#9ed0f0"], ["Redmill FC", 77, "#e03030", "#111"],
             ["Ashfield", 75, "#f5f5f5", "#122"], ["Brightwater", 74, "#2d7ad6", "#fff"], ["Westholm", 73, "#7a2b4a", "#9fd3ff"], ["Crown Park", 71, "#0b5b3a", "#fff"]] },
   // ---------- 2부 리그 (나라마다 10팀, 시즌 끝나면 1부 하위 2팀 ↔ 2부 상위 2팀 승강) ----------
-  { id: 6, name: "K League 2", flag: "🇰🇷", nat: "kr", tier: .5, pay: 14, prestige: .6, up: 0, mix: [["kr", 92], ["br", 5], ["jp", 3]],
+  { id: 6, name: "K League 2", flag: "🇰🇷", nat: "kr", tier: .5, pay: 14, prestige: .6, up: 0, mix: [["kr", 92], ["br", 5], ["jp", 3], ["cn", 3]],
     clubs: [["Suwon Bluehawk", 57, "#1c3f94", "#fff"], ["Anyang Red Fox", 56, "#d6202a", "#fff"], ["Seongnam Silver", 55, "#9aa3ad", "#111"],
             ["Cheongju Fire", 54, "#e4572e", "#111"], ["Cheonan Stars", 53, "#2c9fd6", "#ffd23f"], ["Gimpo River FC", 52, "#0e6e8c", "#fff"],
             ["Asan Sunrise", 51, "#f2c21b", "#c62f3a"], ["Pohang Iron", 56, "#222", "#e03030"], ["Changwon Marine", 50, "#14325c", "#fff"], ["Yeosu Dragonhill", 49, "#1f8a4c", "#ffd23f"]] },
-  { id: 7, name: "J2 League", flag: "🇯🇵", nat: "jp", tier: .5, pay: 16, prestige: .6, up: 1, mix: [["jp", 90], ["br", 6], ["kr", 4]],
+  { id: 7, name: "J2 League", flag: "🇯🇵", nat: "jp", tier: .5, pay: 16, prestige: .6, up: 1, mix: [["jp", 90], ["br", 6], ["kr", 4], ["cn", 3]],
     clubs: [["Shimizu Orange Pulse", 58, "#ff8c3a", "#fff"], ["Kobe Harbor", 57, "#8a1c2b", "#fff"], ["Niigata White Swan", 56, "#ffffff", "#ff8c3a"],
             ["Hiroshima Purple Wing", 55, "#5a2a82", "#fff"], ["Okayama Red Bridge", 54, "#c8102e", "#fff"], ["Tokushima Blue Soul", 53, "#1a4ea0", "#fff"],
             ["Yamagata Monte", 52, "#14325c", "#c0c0c0"], ["Nagasaki Sailor", 54, "#2c9fd6", "#ff8c3a"], ["Kanazawa Gold", 51, "#d4af37", "#111"], ["Oita Trinity", 50, "#1c3f94", "#f2c21b"]] },
@@ -135,7 +137,7 @@ const LEAGUES = [
             ["Ajaccio Corse", 57, "#c8102e", "#fff"], ["Amiens Somme", 56, "#fff", "#111"], ["Dijon Bourgogne", 56, "#c8102e", "#f6d23a"],
             ["Nîmes Gard", 55, "#e4572e", "#fff"]] },
   // ---------- 걸프 스타 리그 (v2.13.0): 연봉은 최고, 수준은 낮아요. 2부 없음, 29세 이상 OVR 75 이상만 제안 ----------
-  { id: 18, name: "Gulf Star League", flag: "🇸🇦", nat: "sa", tier: 1.5, pay: 400, prestige: 0.8, gulf: true, mix: [["sa", 45], ["br", 12], ["fr", 7], ["pt", 7], ["es", 6], ["ar", 6], ["en", 4], ["de", 4], ["it", 3], ["nl", 2], ["mx", 2], ["kr", 1], ["jp", 1], ["ma", 4], ["ng", 2]],
+  { id: 18, name: "Gulf Star League", flag: "🇸🇦", nat: "sa", tier: 1.5, pay: 400, prestige: 0.8, gulf: true, mix: [["sa", 45], ["br", 12], ["fr", 7], ["pt", 7], ["es", 6], ["ar", 6], ["en", 4], ["de", 4], ["it", 3], ["nl", 2], ["mx", 2], ["kr", 1], ["jp", 1], ["ma", 4], ["ng", 2], ["cn", 4]],
     clubs: [["Riyadh Falcons", 72, "#1c3f94", "#fff"], ["Jeddah Oasis", 71, "#f6d23a", "#111"], ["Doha Pearl", 70, "#8a1c2b", "#fff"],
             ["Dubai Skyline", 70, "#c8102e", "#d4af37"], ["Abu Dhabi Sandstorm", 68, "#d4af37", "#111"], ["Dammam Gulf FC", 66, "#1f8a4c", "#fff"],
             ["Medina Palms", 65, "#16733a", "#f6d23a"], ["Muscat Coast", 64, "#2457b7", "#fff"], ["Kuwait Towers", 63, "#2c9fd6", "#fff"],
@@ -162,7 +164,7 @@ const NATIONS = {
   es: { name: "Spain", flag: "🇪🇸" }, pt: { name: "Portugal", flag: "🇵🇹" }, en: { name: "England", flag: "🏴" }, fr: { name: "France", flag: "🇫🇷" },
   de: { name: "Germany", flag: "🇩🇪" }, nl: { name: "Netherlands", flag: "🇳🇱" }, it: { name: "Italy", flag: "🇮🇹" },
   us: { name: "United States", flag: "🇺🇸" }, mx: { name: "Mexico", flag: "🇲🇽" }, sa: { name: "Saudi Arabia", flag: "🇸🇦" },
-  ma: { name: "Morocco", flag: "🇲🇦" }, ng: { name: "Nigeria", flag: "🇳🇬" },
+  ma: { name: "Morocco", flag: "🇲🇦" }, ng: { name: "Nigeria", flag: "🇳🇬" }, cn: { name: "China", flag: "🇨🇳" },
 };
 /* 내 선수 국적 (v2.13.0). 값이 없는 옛 저장은 한국이에요 */
 const isNat = (n) => typeof n === "string" && Object.prototype.hasOwnProperty.call(NATIONS, n);
@@ -185,7 +187,11 @@ const NAME_POOL = {
   sa: [["Salem", "Fahad", "Abdullah", "Nawaf", "Yasser", "Mohammed", "Sultan", "Saud", "Hattan", "Ali", "Turki"], ["Al-Qahtani", "Al-Shahrani", "Al-Ghanamdi", "Al-Harbi", "Al-Ameri", "Al-Zahrani", "Al-Otaibi", "Al-Mutairi", "Al-Mahdi", "Al-Saqri"]],
   ma: [["Youssef", "Ayoub", "Bilal", "Hamza", "Ilias", "Anas", "Zakaria", "Ismail", "Karim", "Mehdi", "Omar", "Rachid"], ["El Amrani", "Bensalah", "El Haddad", "Benyoussef", "El Fassi", "Tazi", "El Idrissi", "Bouaziz", "Cherkaoui", "Berrada", "El Mansouri", "Rahmouni"]],
   ng: [["Chidi", "Emeka", "Ifeanyi", "Kelechi", "Obi", "Tunde", "Segun", "Uche", "Godwin", "Samson", "Ade", "Nnamdi"], ["Okafor", "Nwosu", "Okonkwo", "Olatunji", "Eken", "Akin", "Adebayo", "Ibe", "Musa", "Obinna", "Bala", "Ezebilo"]],
+  cn: [["Zihan", "Mingze", "Ruifeng", "Kaiwen", "Jingxuan", "Zeyu", "Yichen", "Haoyu", "Junxi", "Zimo", "Xinghe", "Tianle"], ["Wang", "Li", "Tang", "Chen", "Zhao", "Zhou", "Xu", "Sun", "Lin", "Gao", "Guo", "He"]],
 };
+/* 중국 이름은 성이 먼저예요: 왕쯔한. 영어판은 다른 나라처럼 이름 뒤에 성 */
+const cnJoin = (g, s) => window.W2_LANG === "en" ? g + " " + s : s + g;
+const cnName = () => cnJoin(pick(NAME_POOL.cn[0]), pick(NAME_POOL.cn[1]));
 NAME_POOL.nl[0][1] = "Sem";
 /* 세계 스타 (발롱도르 경쟁자) — 가상 인물 */
 const WORLD_STARS = [
