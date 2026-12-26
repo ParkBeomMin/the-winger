@@ -844,13 +844,13 @@ function worldOffseason() {
 /* 📈 팀 전력 흐름: 매 시즌 기준 전력(base)이 움직여요
  *  · 성적: 우승 +, 2~3위 +, 하위권 −, 강등권 − (MOM_W)
  *  · 원래 전력 쪽으로 조금씩 돌아가요(평균 회귀) → 한 팀이 끝없이 강해지지 않게
- *  · 투자·리빌딩: 리그마다 랜덤으로 한두 팀이 크게 오르거나 내려가요(뉴스)
+ *  · 인수(RISE)·리빌딩: 리그마다 랜덤으로 한 팀씩 크게 오르거나 내려가요(뉴스)
  *  · 원래 전력(data.js) ±BASE_SWING 안에서만 */
 /* 💰 구단 자금 (억 단위): 이적료는 판 구단 자금으로 들어가고 산 구단 자금에서 빠져요.
  *  · 시즌마다 리그 수입으로 기본 자금(리그 수당 × FUND.base)까지 채우고, 순위 상금과 스타 관중 수입을 더 받아요
  *  · 그 돈으로 오프시즌에 실제 선수를 사요(needBuys) → 성적이 좋거나 스타를 판 팀이 강해져요
  *  · 빚이 많으면(기본 자금의 -FUND.debt배 아래) 영입을 못 하고 전력이 조금 떨어져요 */
-const FUND = { base: .8, refill: .4, prizeHi: .8, prizeLo: .05, star: .02, starMax: .6, wage: .07, cap: 3, debt: .6 };
+const FUND = { base: .8, refill: .4, prizeHi: .8, prizeLo: .3, star: .02, starMax: .6, wage: .07, cap: 3, debt: .6 };
 const fundTarget = (name) => Math.round(LEAGUES[W.c[name].l].pay * FUND.base * Math.pow(Math.max(40, (CLUB_T[name] || [0, W.c[name].base])[1]) / 70, 2));
 function clubFund(name) {
   const C = W && W.c[name]; if (!C) return 0;
@@ -883,23 +883,49 @@ function clubFinance() {
 }
 const canAfford = (club, fee) => clubFund(club) - fee >= -LEAGUES[W.c[club].l].pay * FUND.base * FUND.debt;
 const MOM_W = [.3, .15, -.15, -.3], BASE_REV = .12, BASE_SWING = 10, BASE_KEEP = .8, INV_P = .5, INV_UP = [2.5, 4.5], INV_DN = [2, 4];
+/* 현실 축구의 부침
+ *  · 구단 인수: 드물게 중하위 팀에 큰돈이 들어와 몇 시즌 동안 위상(C.lift)이 올라요. 끝나면 천천히 원래대로
+ *  · 왕조의 끝: 연속 우승(C.run)이 길수록 세대교체가 올 확률이 커져요 */
+const RISE = { p: .2, years: 5, fund: 1.2, lift: 2.2, max: 11, fade: .85, run: .25, drop: [4, 7], star: 12 };
+const clubHome = (club) => (CLUB_T[club] || [0, W.c[club].base])[1] + (W.c[club].lift || 0);
+/* 인수될 팀 고르기: 팀 수준보다 뛰어난 스타가 있으면 투자자가 더 잘 와요 (나도 포함) */
+function riseClub(list) {
+  const w = list.map((c) => 1 + Math.max(0, ...clubPlayers(c).map((p) => pOvr(p) - W.c[c].base)) / RISE.star);
+  let r = Math.random() * w.reduce((a, b) => a + b, 0);
+  return list.find((c, i) => (r -= w[i]) < 0) || list[list.length - 1];
+}
 function shiftBase(club, d) {
   const C = W.c[club]; if (!C) return 0;
-  const o = (CLUB_T[club] || [0, C.base])[1], b0 = C.base;
+  const o = clubHome(club), b0 = C.base;
   C.base = Math.round(clamp(C.base + d, o - BASE_SWING, o + BASE_SWING) * 10) / 10;
   return C.base - b0;
 }
 function clubMomentum() {
+  const mine = S.pro && S.pro.club;   // 우리 팀 소식은 2부여도 알려요
   for (const lg of LEAGUES) {
     const TB = S.lgs && S.lgs[lg.id], row = TB && TB.table && Object.values(TB.table)[0];
     if (!row || !row.p) continue;
     const tbl = sortedTable(lg.id).map((x) => x[0]), n = tbl.length;
     tbl.forEach((club, i) => {
-      const o = (CLUB_T[club] || [0, W.c[club].base])[1];
+      const o = clubHome(club);
       const res = i === 0 ? MOM_W[0] : i < 3 ? MOM_W[1] : i >= n - 2 ? MOM_W[3] : i >= n - 4 ? MOM_W[2] : 0;
       shiftBase(club, res + (o - W.c[club].base) * BASE_REV);
     });
-    // 투자(중하위 팀) 한 팀, 리빌딩(상위 절반 팀) 한 팀, 각각 INV_P 확률
+    tbl.forEach((club, i) => {
+      const C = W.c[club];
+      C.run = i === 0 ? (C.run || 0) + 1 : 0;
+      if (C.rise > 0) { C.rise--; C.lift = Math.min(RISE.max, (C.lift || 0) + RISE.lift); shiftBase(club, RISE.lift); tbl.forEach((x) => { if (x !== club) shiftBase(x, -RISE.lift / (n - 1)); }); C.fund = clubFund(club) + Math.round(LEAGUES[C.l].pay * RISE.fund); }
+      else if (C.lift) C.lift = C.lift < .4 ? 0 : Math.round(C.lift * RISE.fade * 10) / 10;
+    });
+    if (Math.random() < RISE.p) {
+      const club = riseClub(tbl.slice(Math.floor(n * .3))), C = W.c[club];
+      if (!C.rise && !C.lift) { C.rise = RISE.years; if (lg.div !== 2 || club === mine) news(T(`🏦 ${club}、新オーナーが買収！大型投資を開始`, `🏦 ${club} taken over! The new owner starts spending big`)); }
+    }
+    if (W.c[tbl[0]].run >= 2 && Math.random() < W.c[tbl[0]].run * RISE.run) {
+      const d = shiftBase(tbl[0], -rand(RISE.drop[0], RISE.drop[1])); W.c[tbl[0]].run = 0;
+      if (d < -.5 && (lg.div !== 2 || tbl[0] === mine)) news(T(`🍂 ${tbl[0]}、王朝の終わり。主力の世代交代（戦力 ${d.toFixed(1)}）`, `🍂 End of a dynasty: ${tbl[0]} lose their core (${d.toFixed(1)})`));
+    }
+    // 리빌딩: 상위 절반 팀 중 한 팀, INV_P 확률
     if (Math.random() < INV_P) {
       const club = pick(tbl.slice(0, Math.ceil(n / 2))), d = shiftBase(club, -rand(INV_DN[0], INV_DN[1]));
       if (d < -.5 && lg.div !== 2) news(T(`📉 ${club}、主力の世代交代で再建へ（戦力 ${d.toFixed(1)}）`, `📉 ${club} rebuild as a generation moves on (${d.toFixed(1)})`));
@@ -910,11 +936,12 @@ function clubMomentum() {
  *  · 우리와 비슷하거나 약한 팀의 선수, 또는 강한 팀에서 벤치에 있는 선수만 와요
  *  · 자금이 넉넉할수록 먼저, 더 많이, 더 강한 팀에서도 데려와요 (기본 자금의 몇 배인지로 재요)
  *  · 판 팀은 선수를 잃고 이적료를 받아 다시 보강해요. 한 팀에서 한 번에 BUY.sell명까지만 빠져요 */
-const BUY = { max: 4, sell: 3, up: 2, wide: 9, age: 30, keep: .35, p: -.25, pRich: .4, reach: 2 };
+const BUY = { max: 4, sell: 3, up: 2, wide: 9, age: 30, keep: .35, p: -.25, pRich: .4, reach: 2, bench: .5 };
 function needBuys(inCount) {
   const done = [], all = Object.values(W.p).filter((p) => p.c && p.id !== "me" && p.id !== "rv" && p.a <= BUY.age), start = new Set();
   for (const name in W.c) bestXI(clubPlayers(name), false, formOf(name)).forEach((p) => start.add(p.id));
   const rich = (n) => clubFund(n) / Math.max(1, fundTarget(n)), names = LEAGUES.flatMap((l) => l.clubs.map((c) => c[0])).filter((n) => W.c[n]);
+  const price = (p) => Math.max(1, Math.round(marketValue(p) * (start.has(p.id) ? 1 : BUY.bench)));   // 벤치 선수는 싸게 와요
   const moved = new Set(), sold = {};
   for (let k = 0; k < BUY.max; k++) for (const name of names.map((n) => [rich(n) + Math.random(), n]).sort((a, b) => b[0] - a[0]).map((x) => x[1])) {
     if ((inCount[name] || 0) >= BUY.max || Math.random() > BUY.p + BUY.pRich * rich(name)) continue;
@@ -924,9 +951,9 @@ function needBuys(inCount) {
     const xi = bestXI(clubPlayers(name), false, formOf(name)).filter((p) => p.id !== "me" && p.id !== "rv").sort((a, b) => a.o - b.o);
     for (const cur of xi.slice(0, 3)) {
       const c = all.filter((p) => p.r === cur.r && p.c !== name && !moved.has(p.id) && p.o >= cur.o + BUY.up && p.o <= cur.o + BUY.wide
-        && (sold[p.c] || 0) < BUY.sell && (W.c[p.c].base <= C.base + reach || !start.has(p.id)) && marketValue(p) <= budget).sort((a, b) => b.o - a.o).slice(0, 5);
+        && (sold[p.c] || 0) < BUY.sell && (W.c[p.c].base <= C.base + reach || !start.has(p.id)) && price(p) <= budget).sort((a, b) => b.o - a.o).slice(0, 5);
       if (!c.length) continue;
-      const p = pick(c), from = p.c, fee = marketValue(p), back = moveToClub(p.id, name);
+      const p = pick(c), from = p.c, fee = price(p), back = moveToClub(p.id, name);
       payFee(name, from, Math.max(0, fee - (back ? Math.round(marketValue(back) * .5) : 0)));
       moved.add(p.id); start.add(p.id); sold[from] = (sold[from] || 0) + 1; inCount[name] = (inCount[name] || 0) + 1;
       done.push([p, from, name, fee]);

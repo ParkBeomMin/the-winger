@@ -1177,6 +1177,8 @@
  "`🔄 ${club}, ${co.n} 감독 ${co.a >= 68 ? \"은퇴\" : \"경질\"} → 새 감독 ${nc.n}(${NATIONS[nc.nat].flag}) · ${nc.f} ${STYLES[nc.s].name}`": "`🔄 ${club}、${co.n}監督が${co.a >= 68 ? \"引退\" : \"解任\"} → 新監督 ${nc.n}（${NATIONS[nc.nat].flag}） · ${nc.f} ${STYLES[nc.s].name}`",
  "`💰 ${name}, 이적료 수입 ${fmtMV(Math.round(spend))}으로 전력 보강 (전력 +${d.toFixed(1)})`": "`💰 ${name}、移籍金収入${fmtMV(Math.round(spend))}で戦力補強（戦力 +${d.toFixed(1)}）`",
  "`💸 ${name}, 재정난으로 주축 정리 (전력 ${d.toFixed(1)})`": "`💸 ${name}、財政難で主力を放出（戦力 ${d.toFixed(1)}）`",
+ "`🏦 ${club}, 새 구단주가 인수! 대대적인 투자를 시작해요`": "`🏦 ${club}、新オーナーが買収！大型投資を開始`",
+ "`🍂 ${tbl[0]}, 왕조의 끝. 주축 세대교체 (전력 ${d.toFixed(1)})`": "`🍂 ${tbl[0]}、王朝の終わり。主力の世代交代（戦力 ${d.toFixed(1)}）`",
  "`📉 ${club}, 주축 세대교체로 리빌딩 (전력 ${d.toFixed(1)})`": "`📉 ${club}、主力の世代交代で再建へ（戦力 ${d.toFixed(1)}）`",
  "`🔁 ${p.n}(${NATIONS[p.nat].flag}) ${from} → ${dest.name}, 이적료 ${fmtMV(fee)}`": "`🔁 ${p.n}（${NATIONS[p.nat].flag}） ${from} → ${dest.name}、移籍金 ${fmtMV(fee)}`",
  "\"청해 유스\"": "\"清海ユース\"",
