@@ -29,7 +29,7 @@ function feverNorm(o) {
   const rep = o.rep === "daily" || o.rep === "weekly" ? o.rep : "none";
   const t0 = clamp(+o.t0 || 0, 0, 1440), t1 = clamp(+o.t1 || 0, 0, 1440);
   const days = String(o.days || "0123456").replace(/[^0-6]/g, "");
-  return { id: String(o.id || "fever"), emoji: String(o.emoji || "🎉").slice(0, 4), title: String((o.title_en) || o.title || "狂热时间").slice(0, 40), note: String((window.W2_LANG === "en" && o.note_en) || o.note || "").slice(0, 120), from, to, eff, rep, t0, t1, days };
+  return { id: String(o.id || "fever"), emoji: String(o.emoji || "🎉").slice(0, 4), title: String((o.title_en) || o.title || "狂热时间").slice(0, 40), note: String((o.note_en) || o.note || "").slice(0, 120), from, to, eff, rep, t0, t1, days };
 }
 /* 반복 피버: 기간(from~to) 안에서 매일 또는 고른 요일의 t0~t1분(한국 시각)만 켜져요. 자정을 넘기는 구간(22:00~02:00)도 돼요.
  * 돌려주는 값은 '이번 회차'의 시작·끝(알림을 회차마다 한 번 띄우려고) */
