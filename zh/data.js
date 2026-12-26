@@ -50,23 +50,25 @@ const ORIGINS = {
         nat: "nl", fame: 1.05, kit: ["#ff8c3a", "#1b2a4a"], team: "布劳哈芬青训", desc: "传球和射门一起成长。防守较弱", injury: 1 },
   ar: { name: "阿根廷青训", flag: "🇦🇷", tag: "街头足球", mul: { sho: 1.15, pas: 1.1, dri: 1.25, def: .85, sta: .95, spd: 1 },
         nat: "ar", fame: 1.15, kit: ["#8fc4ff", "#ffffff"], team: "潘佩罗青训", desc: "盘带与射门。对抗凶狠，伤病偏多", injury: 1.1 },
+  cn: { name: "中国青训", flag: "🇨🇳", tag: "扎实的体能与防守", mul: { sho: 1.05, pas: .95, dri: .9, def: 1.2, sta: 1.2, spd: 1 },
+        nat: "cn", fame: 1.0, kit: ["#d7262e", "#ffd84a"], team: "苍龙青训", desc: "防守与体能。不易受伤，但盘带成长较慢", injury: 0.9 },
 };
 
 /* 리그 — 전부 가상 클럽. mix: 그 리그 선수들의 국적 비율 */
 const LEAGUES = [
-  { id: 0, name: "K联赛1", flag: "🇰🇷", nat: "kr", tier: 1, pay: 30, prestige: 1, mix: [["kr", 86], ["br", 6], ["jp", 3], ["pt", 2], ["ar", 3]],
+  { id: 0, name: "K联赛1", flag: "🇰🇷", nat: "kr", tier: 1, pay: 30, prestige: 1, mix: [["kr", 86], ["br", 6], ["jp", 3], ["pt", 2], ["ar", 3], ["cn", 2]],
     clubs: [["首尔红风暴", 68, "#c62f3a", "#111"], ["汉江联", 66, "#2a62c9", "#fff"], ["釜山海风FC", 64, "#1c8fb5", "#fff"],
             ["仁川海军陆战队", 62, "#14325c", "#59b4ff"], ["大邱天空", 61, "#69b8f0", "#123"], ["蔚山鲸鱼FC", 65, "#1a4ea0", "#ffd23f"],
             ["光州雷霆", 58, "#f2c21b", "#222"], ["全州绿", 67, "#16733a", "#fff"], ["济州岳FC", 59, "#ef7a1a", "#fff"], ["江原山脉FC", 57, "#ff8c3a", "#16325c"]] },
-  { id: 1, name: "J联赛", flag: "🇯🇵", nat: "jp", tier: 1, pay: 34, prestige: 1, mix: [["jp", 85], ["br", 8], ["kr", 4], ["es", 3]],
+  { id: 1, name: "J联赛", flag: "🇯🇵", nat: "jp", tier: 1, pay: 34, prestige: 1, mix: [["jp", 85], ["br", 8], ["kr", 4], ["es", 3], ["cn", 2]],
     clubs: [["横滨蓝风", 69, "#1c3f94", "#fff"], ["川崎先锋", 68, "#2c9fd6", "#111"], ["大阪樱花FC", 65, "#e05a8a", "#fff"],
             ["名古屋鲸石", 64, "#d6202a", "#ffd23f"], ["鹿岛鹿角", 66, "#8a1c2b", "#fff"], ["浦和红钻", 67, "#c8102e", "#111"],
             ["札幌白雪", 60, "#222", "#e03030"], ["福冈海浪", 61, "#1a4ea0", "#c0c0c0"], ["仙台金", 58, "#f2c21b", "#1c3f94"], ["京都紫曦", 62, "#5a2a82", "#fff"]] },
-  { id: 2, name: "荷兰联赛", flag: "🇳🇱", nat: "nl", tier: 2, pay: 80, prestige: 2, mix: [["nl", 55], ["br", 8], ["de", 8], ["fr", 6], ["kr", 4], ["jp", 5], ["ar", 4], ["es", 4], ["en", 6], ["us", 2], ["mx", 1], ["ma", 4], ["ng", 2]],
+  { id: 2, name: "荷兰联赛", flag: "🇳🇱", nat: "nl", tier: 2, pay: 80, prestige: 2, mix: [["nl", 55], ["br", 8], ["de", 8], ["fr", 6], ["kr", 4], ["jp", 5], ["ar", 4], ["es", 4], ["en", 6], ["us", 2], ["mx", 1], ["ma", 4], ["ng", 2], ["cn", 1]],
     clubs: [["艾恩德FC", 77, "#d6202a", "#fff"], ["哈勒姆之星", 75, "#ffffff", "#c22"], ["兹沃勒联", 70, "#2457b7", "#fff"],
             ["莱顿SV", 69, "#1f8a4c", "#fff"], ["布雷达国王", 68, "#f6d23a", "#222"], ["蒂尔堡FC", 66, "#5a2a82", "#fff"],
             ["阿纳姆流浪者", 67, "#111", "#ffd23f"], ["马斯特里赫特VV", 64, "#e4572e", "#fff"], ["乌得勒支SC", 72, "#c8102e", "#fff"], ["代尔夫特09", 63, "#0e6e8c", "#fff"]] },
-  { id: 3, name: "葡萄牙联赛", flag: "🇵🇹", nat: "pt", tier: 2, pay: 85, prestige: 2, mix: [["pt", 50], ["br", 22], ["ar", 8], ["es", 6], ["fr", 5], ["jp", 3], ["kr", 3], ["nl", 3], ["mx", 1], ["ma", 2], ["ng", 2]],
+  { id: 3, name: "葡萄牙联赛", flag: "🇵🇹", nat: "pt", tier: 2, pay: 85, prestige: 2, mix: [["pt", 50], ["br", 22], ["ar", 8], ["es", 6], ["fr", 5], ["jp", 3], ["kr", 3], ["nl", 3], ["mx", 1], ["ma", 2], ["ng", 2], ["cn", 1]],
     clubs: [["里斯本之鹰", 78, "#c8102e", "#fff"], ["波尔图之龙", 77, "#1c3f94", "#fff"], ["布拉加勇士", 72, "#e03030", "#fff"],
             ["里斯本之狮", 75, "#16733a", "#fff"], ["吉马良斯FC", 68, "#fff", "#111"], ["科英布拉学院", 64, "#111", "#fff"],
             ["法鲁海洋", 62, "#2c9fd6", "#fff"], ["马德拉SC", 63, "#1f8a4c", "#ffd23f"], ["阿威罗FC", 65, "#1a4ea0", "#ffd23f"], ["塞图巴尔胜利", 66, "#222", "#1f8a4c"]] },
@@ -79,11 +81,11 @@ const LEAGUES = [
             ["港城FC", 80, "#1c1c1c", "#ffd23f"], ["石门", 78, "#6a0d34", "#9ed0f0"], ["红磨坊FC", 77, "#e03030", "#111"],
             ["灰烬原", 75, "#f5f5f5", "#122"], ["明水", 74, "#2d7ad6", "#fff"], ["西霍尔姆", 73, "#7a2b4a", "#9fd3ff"], ["皇冠公园", 71, "#0b5b3a", "#fff"]] },
   // ---------- 2부 리그 (나라마다 10팀, 시즌 끝나면 1부 하위 2팀 ↔ 2부 상위 2팀 승강) ----------
-  { id: 6, name: "K联赛2", flag: "🇰🇷", nat: "kr", tier: .5, pay: 14, prestige: .6, up: 0, mix: [["kr", 92], ["br", 5], ["jp", 3]],
+  { id: 6, name: "K联赛2", flag: "🇰🇷", nat: "kr", tier: .5, pay: 14, prestige: .6, up: 0, mix: [["kr", 92], ["br", 5], ["jp", 3], ["cn", 3]],
     clubs: [["水原蓝鹰", 57, "#1c3f94", "#fff"], ["安养红狐", 56, "#d6202a", "#fff"], ["城南银", 55, "#9aa3ad", "#111"],
             ["清州烈火", 54, "#e4572e", "#111"], ["天安之星", 53, "#2c9fd6", "#ffd23f"], ["金浦河FC", 52, "#0e6e8c", "#fff"],
             ["牙山朝阳", 51, "#f2c21b", "#c62f3a"], ["浦项钢铁", 56, "#222", "#e03030"], ["昌原海军", 50, "#14325c", "#fff"], ["丽水龙丘", 49, "#1f8a4c", "#ffd23f"]] },
-  { id: 7, name: "J2联赛", flag: "🇯🇵", nat: "jp", tier: .5, pay: 16, prestige: .6, up: 1, mix: [["jp", 90], ["br", 6], ["kr", 4]],
+  { id: 7, name: "J2联赛", flag: "🇯🇵", nat: "jp", tier: .5, pay: 16, prestige: .6, up: 1, mix: [["jp", 90], ["br", 6], ["kr", 4], ["cn", 3]],
     clubs: [["清水橙脉", 58, "#ff8c3a", "#fff"], ["神户海港", 57, "#8a1c2b", "#fff"], ["新潟白天鹅", 56, "#ffffff", "#ff8c3a"],
             ["广岛紫翼", 55, "#5a2a82", "#fff"], ["冈山红桥", 54, "#c8102e", "#fff"], ["德岛蓝魂", 53, "#1a4ea0", "#fff"],
             ["山形蒙特", 52, "#14325c", "#c0c0c0"], ["长崎水手", 54, "#2c9fd6", "#ff8c3a"], ["金泽金", 51, "#d4af37", "#111"], ["大分三位一体", 50, "#1c3f94", "#f2c21b"]] },
@@ -135,7 +137,7 @@ const LEAGUES = [
             ["阿雅克肖科西嘉", 57, "#c8102e", "#fff"], ["亚眠索姆", 56, "#fff", "#111"], ["第戎勃艮第", 56, "#c8102e", "#f6d23a"],
             ["尼姆加尔", 55, "#e4572e", "#fff"]] },
   // ---------- 海湾之星联赛 (v2.13.0): 年薪最高，水平较低。无乙级，只向29岁以上、OVR 75以上的球员报价 ----------
-  { id: 18, name: "海湾之星联赛", flag: "🇸🇦", nat: "sa", tier: 1.5, pay: 400, prestige: 0.8, gulf: true, mix: [["sa", 45], ["br", 12], ["fr", 7], ["pt", 7], ["es", 6], ["ar", 6], ["en", 4], ["de", 4], ["it", 3], ["nl", 2], ["mx", 2], ["kr", 1], ["jp", 1], ["ma", 4], ["ng", 2]],
+  { id: 18, name: "海湾之星联赛", flag: "🇸🇦", nat: "sa", tier: 1.5, pay: 400, prestige: 0.8, gulf: true, mix: [["sa", 45], ["br", 12], ["fr", 7], ["pt", 7], ["es", 6], ["ar", 6], ["en", 4], ["de", 4], ["it", 3], ["nl", 2], ["mx", 2], ["kr", 1], ["jp", 1], ["ma", 4], ["ng", 2], ["cn", 4]],
     clubs: [["利雅得猎鹰", 72, "#1c3f94", "#fff"], ["吉达绿洲", 71, "#f6d23a", "#111"], ["多哈珍珠", 70, "#8a1c2b", "#fff"],
             ["迪拜天际线", 70, "#c8102e", "#d4af37"], ["阿布扎比沙暴", 68, "#d4af37", "#111"], ["达曼海湾FC", 66, "#1f8a4c", "#fff"],
             ["麦地那棕榈", 65, "#16733a", "#f6d23a"], ["马斯喀特海岸", 64, "#2457b7", "#fff"], ["科威特塔楼", 63, "#2c9fd6", "#fff"],
@@ -162,7 +164,7 @@ const NATIONS = {
   es: { name: "西班牙", flag: "🇪🇸" }, pt: { name: "葡萄牙", flag: "🇵🇹" }, en: { name: "英格兰", flag: "🏴" }, fr: { name: "法国", flag: "🇫🇷" },
   de: { name: "德国", flag: "🇩🇪" }, nl: { name: "荷兰", flag: "🇳🇱" }, it: { name: "意大利", flag: "🇮🇹" },
   us: { name: "美国", flag: "🇺🇸" }, mx: { name: "墨西哥", flag: "🇲🇽" }, sa: { name: "沙特阿拉伯", flag: "🇸🇦" },
-  ma: { name: "摩洛哥", flag: "🇲🇦" }, ng: { name: "尼日利亚", flag: "🇳🇬" },
+  ma: { name: "摩洛哥", flag: "🇲🇦" }, ng: { name: "尼日利亚", flag: "🇳🇬" }, cn: { name: "中国", flag: "🇨🇳" },
 };
 /* 내 선수 국적 (v2.13.0). 값이 없는 옛 저장은 한국이에요 */
 const isNat = (n) => typeof n === "string" && Object.prototype.hasOwnProperty.call(NATIONS, n);
@@ -185,7 +187,11 @@ const NAME_POOL = {
   sa: [["Salem", "Fahad", "Abdullah", "Nawaf", "Yasser", "Mohammed", "Sultan", "Saud", "Hattan", "Ali", "Turki"], ["Al-Qahtani", "Al-Shahrani", "Al-Ghanamdi", "Al-Harbi", "Al-Ameri", "Al-Zahrani", "Al-Otaibi", "Al-Mutairi", "Al-Mahdi", "Al-Saqri"]],
   ma: [["Youssef", "Ayoub", "Bilal", "Hamza", "Ilias", "Anas", "Zakaria", "Ismail", "Karim", "Mehdi", "Omar", "Rachid"], ["El Amrani", "Bensalah", "El Haddad", "Benyoussef", "El Fassi", "Tazi", "El Idrissi", "Bouaziz", "Cherkaoui", "Berrada", "El Mansouri", "Rahmouni"]],
   ng: [["Chidi", "Emeka", "Ifeanyi", "Kelechi", "Obi", "Tunde", "Segun", "Uche", "Godwin", "Samson", "Ade", "Nnamdi"], ["Okafor", "Nwosu", "Okonkwo", "Olatunji", "Eken", "Akin", "Adebayo", "Ibe", "Musa", "Obinna", "Bala", "Ezebilo"]],
+  cn: [["子涵", "明泽", "瑞峰", "凯文", "景轩", "泽宇", "逸辰", "浩宇", "俊熙", "子墨", "星河", "天乐"], ["王", "李", "唐", "陈", "赵", "周", "徐", "孙", "林", "高", "郭", "何"]],
 };
+/* 중국 이름은 성이 먼저예요: 왕쯔한. 영어판은 다른 나라처럼 이름 뒤에 성 */
+const cnJoin = (g, s) => window.W2_LANG === "en" ? g + " " + s : s + g;
+const cnName = () => cnJoin(pick(NAME_POOL.cn[0]), pick(NAME_POOL.cn[1]));
 NAME_POOL.nl[0][1] = "Sem";
 /* 세계 스타 (발롱도르 경쟁자) — 가상 인물 */
 const WORLD_STARS = [

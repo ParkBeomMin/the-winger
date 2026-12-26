@@ -66,7 +66,7 @@ button:disabled{opacity:.4;cursor:default}
 .aw-row.wc-me{color:#ffd23f}.aw-row.wc-me b{color:inherit}
 .pos-grid,.org-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .card{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:12px;text-align:left;display:flex;flex-direction:column;gap:3px}
-.card.on{border-color:var(--acc);box-shadow:0 0 0 2px rgba(110,231,160,.25) inset;background:#1b3d29}
+.card.on{border-color:var(--acc);background:#1b3d29}
 .card small{color:var(--dim);font-size:.78rem;font-family:"Gowun Dodum"}
 .card.org .flag{font-size:1.6rem}.card.org em{color:var(--sky);font-style:normal;font-size:.85rem}.card.org i{font-style:normal;color:var(--acc2);font-size:.75rem}
 .tl-list{display:flex;flex-direction:column;gap:6px;margin:6px 0}.tl-row{display:block;width:100%;text-align:left;padding:8px 10px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg2);color:var(--text)}.tl-row.on{border-color:var(--acc);background:#1b3d29}.tl-row:disabled{opacity:.45}.tl-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:.86rem}.tl-top b{color:var(--acc2)}.tl-st{color:var(--acc2);font-size:.76rem;margin-left:auto}.tl-bd{font-style:normal;font-size:.66rem;padding:1px 6px;border-radius:8px;background:rgba(110,231,160,.15);color:var(--acc)}.tl-bd.near{background:rgba(255,228,90,.15);color:var(--acc2)}.tl-bar{position:relative;height:8px;border-radius:5px;background:rgba(0,0,0,.35);margin:6px 0 4px;overflow:hidden}.tl-bar i{position:absolute;left:0;top:0;bottom:0;background:#a78bfa;border-radius:5px}.tl-bar.tg i{background:#60a5fa}.tl-bar.done i{background:var(--acc2)}.tl-bar b{position:absolute;top:0;bottom:0;background:var(--acc);opacity:.9}.tl-row small{font-size:.72rem;color:var(--dim)}.tl-row.on small{color:var(--text)}.tl-qty{display:flex;align-items:center;gap:6px;margin:8px 0}.tl-qty span{font-size:.8rem;color:var(--dim)}.tl-qty button{flex:1;padding:7px 0;border-radius:10px;border:1.5px solid var(--line);background:var(--bg2);color:var(--text)}.tl-qty button.on{border-color:var(--acc);color:var(--acc)}.tl-qty button:disabled{opacity:.35}.tl-go{width:100%}.tl-go small{display:block;font-size:.7rem;opacity:.8}.tl-note{color:var(--dim);font-size:.7rem}.tl-aw{font-size:1.05rem;line-height:1.7;text-align:center}.wk-info{background:rgba(255,228,90,.08);border:1px solid rgba(255,228,90,.35);border-radius:12px;padding:8px 10px;margin:6px 0 8px}.wk-info .small{margin-top:4px;line-height:1.5}.wk-me{color:var(--acc2);font-weight:700;margin-top:4px}#hof-more{width:100%;margin:8px 0}.r-key{text-align:center;font-size:.86rem;font-weight:700;color:var(--acc2);margin:2px 0 6px;line-height:1.5}.seg{display:flex;gap:6px}.seg.wrap{flex-wrap:wrap}
@@ -445,6 +445,8 @@ body.ad-on #toast{bottom:84px}.ad-ph{width:320px;height:50px;border:1px dashed #
 .lg-seg:has([data-tab]) button{flex:0 0 auto;padding:6px 12px}
 .lg-seg button{overflow:hidden;text-overflow:ellipsis}
 .lg-seg:has([data-lg]) button{white-space:normal;word-break:keep-all;overflow-wrap:anywhere;line-height:1.15;padding:6px 4px;min-height:40px;font-size:.74rem;text-overflow:clip}
+.lg-seg:has([data-cat]){display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.lg-seg:has([data-cat]) button{white-space:normal;line-height:1.2;padding:8px 6px;min-height:38px;overflow:visible}
 .tbl th{white-space:nowrap;font-size:.72rem}
 .m-html{overflow-x:auto}
 .mbox .tbl td{white-space:nowrap}
@@ -489,6 +491,7 @@ body.ad-on #toast{bottom:84px}.ad-ph{width:320px;height:50px;border:1px dashed #
 .act.auto.first{animation:needPulse 1s ease 3;border-color:#ffd23f;box-shadow:0 0 0 2px rgba(255,210,63,.35)}
 #btn-quick small{display:block;font-size:.72rem;opacity:.85;font-weight:400}
 .heir-box{background:rgba(255,210,63,.1);border:1px solid rgba(255,210,63,.35);border-radius:12px;padding:8px 10px;margin:6px 0 10px;text-align:left;font-size:.85rem}.heir-box small{opacity:.85}
+.hgen{display:inline-block;font-style:normal;font-family:Jua;font-size:.68rem;color:#8fd0ff;background:rgba(90,170,255,.12);border:1px solid rgba(90,170,255,.4);border-radius:999px;padding:1px 7px;margin:0 4px 0 0;vertical-align:middle;white-space:nowrap}.hd-head .hgen{align-self:flex-start;margin:2px 0}#heir-end{text-align:center;margin:14px 0 10px}
 #btn-heir small,#b-heir small{display:block;font-size:.72rem;opacity:.85;font-weight:400}
 .h5-extra{display:flex;flex-direction:column;gap:6px;margin-top:8px;grid-column:1/-1}.h5-extra .btn small{display:block;font-size:.72rem;opacity:.8}
 .result #b-h5-pay{margin:8px 0 6px}.result #b-h5-pay small{display:block;font-size:.72rem;opacity:.8}.result #b-h5-pay.done{opacity:.75}
@@ -584,27 +587,27 @@ h1,h2,h3,h4,b,.btn,button{font-family:"Jua","Hiragino Maru Gothic ProN","Hiragin
 </main>
 <div id="modal" hidden></div>
 <div id="toast" hidden></div>
-<script src="ja/ads.js?v=2.17.2"></script>
-<script src="rewarded.js?v=2.17.2"></script>
-<script src="ja/data.js?v=2.17.2"></script>
-<script src="avatar.js?v=2.17.2"></script>
-<script src="replay.js?v=2.17.2"></script>
-<script src="ja/match.js?v=2.17.2"></script>
-<script src="sound.js?v=2.17.2"></script>
-<script src="ja/minigames.js?v=2.17.2"></script>
-<script src="ja/events.js?v=2.17.2"></script>
-<script src="ja/stories.js?v=2.17.2"></script>
-<script src="ja/life.js?v=2.17.2"></script>
-<script src="ja/world.js?v=2.17.2"></script>
-<script src="engine.js?v=2.17.2"></script>
-<script src="ja/game.js?v=2.17.2"></script>
-<script src="ja/cloud.js?v=2.17.2"></script>
-<script src="ja/online.js?v=2.17.2"></script>
-<script src="ja/nav.js?v=2.17.2"></script>
+<script src="ja/ads.js?v=2.18.2"></script>
+<script src="rewarded.js?v=2.18.2"></script>
+<script src="ja/data.js?v=2.18.2"></script>
+<script src="avatar.js?v=2.18.2"></script>
+<script src="replay.js?v=2.18.2"></script>
+<script src="ja/match.js?v=2.18.2"></script>
+<script src="sound.js?v=2.18.2"></script>
+<script src="ja/minigames.js?v=2.18.2"></script>
+<script src="ja/events.js?v=2.18.2"></script>
+<script src="ja/stories.js?v=2.18.2"></script>
+<script src="ja/life.js?v=2.18.2"></script>
+<script src="ja/world.js?v=2.18.2"></script>
+<script src="engine.js?v=2.18.2"></script>
+<script src="ja/game.js?v=2.18.2"></script>
+<script src="ja/cloud.js?v=2.18.2"></script>
+<script src="ja/online.js?v=2.18.2"></script>
+<script src="ja/nav.js?v=2.18.2"></script>
 <script src="ja/ja-patch.js"></script>
-<script src="ja/share.js?v=2.17.2"></script>
-<script src="ja/ach.js?v=2.17.2"></script>
-<script src="no1.js?v=2.17.2"></script>
-<script src="xmas.js?v=2.17.2"></script>
+<script src="ja/share.js?v=2.18.2"></script>
+<script src="ja/ach.js?v=2.18.2"></script>
+<script src="no1.js?v=2.18.2"></script>
+<script src="xmas.js?v=2.18.2"></script>
 </body>
 </html>

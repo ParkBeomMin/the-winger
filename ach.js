@@ -242,7 +242,7 @@ const NAT_TITLES = [
   ["jp", "푸른 사무라이", "Blue Samurai"], ["br", "삼바의 심장", "Heart of Samba"], ["ar", "탱고의 지휘자", "Tango Maestro"], ["es", "붉은 투우사", "Red Matador"],
   ["pt", "대항해의 선장", "Master Navigator"], ["en", "삼사자의 기사", "Three Lions Knight"], ["fr", "푸른 수탉", "Blue Rooster"], ["de", "강철 전차", "Steel Machine"],
   ["nl", "오렌지 폭풍", "Orange Storm"], ["it", "푸른 방패", "Azure Shield"], ["us", "별들의 대장", "Star-Spangled Captain"], ["mx", "아즈텍의 독수리", "Aztec Eagle"],
-  ["sa", "초록 매", "Green Falcon"], ["ma", "아틀라스의 사자", "Atlas Lion"], ["ng", "슈퍼 이글", "Super Eagle"],
+  ["sa", "초록 매", "Green Falcon"], ["ma", "아틀라스의 사자", "Atlas Lion"], ["ng", "슈퍼 이글", "Super Eagle"], ["cn", "황금 용", "Golden Dragon"],
 ];
 const titleNat = (id) => id === "taeguk" ? "kr" : id.startsWith("nt_") ? id.slice(3) : null;
 /* ---------- 전설 칭호 판정 (v2.14.0): 화면 문구가 아니라 시즌 번호와 기록으로 봐요 ---------- */
@@ -299,7 +299,7 @@ const TITLES = [
   ["wchero", "🌍", ["월드컵 영웅", "World Cup Hero"], ["월드컵 우승", "Win the World Cup"], () => (S.career.wc || []).some((x) => /🏆/.test(x))],
   ["taeguk", "🇰🇷", ["태극전사", "Taegeuk Warrior"], ["한국 대표로 A매치 50경기", "50 caps for South Korea"], () => myNat() === "kr" && (S.career.caps || 0) >= 50],
   ...NAT_TITLES.map(([n, nm, en]) => ["nt_" + n, NATIONS[n].flag, [nm, en], [`${NATIONS[n].name} 대표로 A매치 50경기`, `50 caps for ${n === "us" || n === "nl" ? "the " : ""}${NATIONS[n].name}`], () => myNat() === n && (S.career.caps || 0) >= 50]),
-  ["underdog", "🐺", ["언더독의 기적", "Underdog Miracle"], ["미국, 멕시코, 사우디, 모로코, 나이지리아 대표로 월드컵 우승", "Win the World Cup with the USA, Mexico, Saudi Arabia, Morocco or Nigeria"], () => ["us", "mx", "sa", "ma", "ng"].includes(myNat()) && (S.career.wc || []).some((x) => /🏆/.test(x))],
+  ["underdog", "🐺", ["언더독의 기적", "Underdog Miracle"], ["미국, 멕시코, 사우디, 모로코, 나이지리아, 중국 대표로 월드컵 우승", "Win the World Cup with the USA, Mexico, Saudi Arabia, Morocco, Nigeria or China"], () => ["us", "mx", "sa", "ma", "ng", "cn"].includes(myNat()) && (S.career.wc || []).some((x) => /🏆/.test(x))],
   ["conqueror", "🏰", ["유럽 정복자", "Conqueror of Europe"], ["스페인, 잉글랜드, 독일, 이탈리아, 프랑스 1부 중 3개국에서 우승", "Win the top tier in 3 of Spain, England, Germany, Italy and France"], () => euWon() >= 3],
   ["globe", "🗺️", ["세계 일주", "Around the World"], ["5개국 리그에서 뛰기 (1부와 2부는 같은 나라)", "Play in the leagues of 5 countries (both tiers count as one)"], () => lgNats() >= 5],
   ["desert", "🏜️", ["사막의 왕", "King of the Desert"], ["걸프 스타 리그 우승", "Win the Gulf Star League"], () => lgWon(18)],

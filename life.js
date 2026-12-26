@@ -19,6 +19,9 @@ function fameGrade(f) {
 const SHOP2 = [
   { id: "boots", cat: "gear", emoji: "👟", name: "맞춤 축구화", desc: "슈팅·드리블 +2", price: [150, 500, 1500, 5000, 15000] },
   { id: "insole", cat: "gear", emoji: "🦶", name: "스피드 깔창", desc: "스피드 +2", price: [200, 800, 3000, 10000] },
+  { id: "guard", cat: "gear", emoji: "🧲", name: "수비 밸런스 벨트", desc: "수비 +2", price: [200, 800, 3000, 10000] },
+  { id: "passball", cat: "gear", emoji: "🎯", name: "패스 감각 훈련공", desc: "패스 +2", price: [200, 800, 3000, 10000] },
+  { id: "compress", cat: "gear", emoji: "🎽", name: "컴프레션 웨어", desc: "체력 +2", price: [200, 800, 3000, 10000] },
   { id: "shin", cat: "gear", emoji: "🛡️", name: "카본 정강이 보호대", desc: "부상 위험 -20%", price: [300, 1200, 5000] },
   { id: "gps", cat: "gear", emoji: "📡", name: "GPS 트래킹 조끼", desc: "훈련 효율 +6%", price: [400, 1500, 6000] },
   { id: "jump", cat: "gear", emoji: "🦘", name: "점프 트레이너", desc: "헤더 결정력 +4 · 코너킥 헤더 기회 +30% (레벨마다)", price: [500, 2000, 7000] },
@@ -106,6 +109,8 @@ function shopBuy(it, key) {
   if (!it.repeat) S.gear[it.id] = lv + 1;
   if (it.id === "boots") { S.stats.sho = clamp(S.stats.sho + 2, 1, statCap("sho")); S.stats.dri = clamp(S.stats.dri + 2, 1, statCap("dri")); }
   if (it.id === "insole") S.stats.spd = clamp(S.stats.spd + 2, 1, statCap("spd"));
+  const gk = { guard: "def", passball: "pas", compress: "sta" }[it.id];   // 능력치 장비 (v2.18.0)
+  if (gk) S.stats[gk] = clamp(S.stats[gk] + 2, 1, statCap(gk));
   const fameAdd = { clinic: 30, car: 15, house: 25, foundation: 150, stadium: 400, scholar: 60 }[it.id];
   if (fameAdd) { S.fame += fameAdd; if (it.id === "foundation" || it.id === "stadium" || it.id === "scholar") S.career.awardScore = (S.career.awardScore || 0) + (it.id === "stadium" ? 40 : it.id === "scholar" ? 10 : 20); news(`💝 ${S.name}, ${it.name}${it.id === "clinic" ? "" : "!"}`); }
   if (it.repeat) S.flags["give_" + it.id] = S.pro ? S.pro.season : S.year;

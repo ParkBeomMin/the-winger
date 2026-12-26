@@ -3,16 +3,19 @@
  *  · 사용: const { load } = require("./watch_harness.cjs"); const h = load(<게임 폴더>); await h.play({ seed, pos, speed, away, bench, skip }) */
 const fs = require("node:fs"), path = require("node:path");
 const mul = (seed) => () => { seed = (seed + 0x6D2B79F5) | 0; let t = seed; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-function load(root) {
+function load(root, patch) {   // patch(파일 이름, 내용): 시험용으로 상황을 만들 때만 써요. 게임 파일은 그대로
   globalThis.fetch = () => { throw new Error("network blocked"); };
   const here = path.join(__dirname, "../..");
   let src = fs.readFileSync(path.join(here, "tools/sim.js"), "utf8");
   src = src.slice(0, src.indexOf("(async () => {\n  const all = []"));
   process.argv = [process.argv[0], "sim", root, "1", "wg", "kr"];
-  const fsx = { ...fs, readFileSync: (f, ...a) => { let s = fs.readFileSync(f, ...a); if (String(f).endsWith("match.js")) { s = s.replace(/Math\.random\(\) >= \(a\.ps/g, "ENG_R() >= (a.ps");
+  const fsx = { ...fs, readFileSync: (f, ...a) => { let s = fs.readFileSync(f, ...a); if (patch) s = patch(path.basename(String(f)), s); if (String(f).endsWith("match.js")) { s = s.replace(/Math\.random\(\) >= \(a\.ps/g, "ENG_R() >= (a.ps");
     /* 측정용 엿보기: 그리기 직전에 화면 상태를 넘겨요 (읽기만 해요. 게임 파일은 그대로) */
     if (s.split("    function render() {\n").length !== 2) throw new Error("render() 자리를 못 찾음");
-    s = s.replace("    function render() {\n", "    function render() {\n      if (globalThis.PROBE) globalThis.PROBE({ teams, ball, carrier, flight, roster, active, minute, playback: !!playback });\n".replace("{ teams, ball, carrier, flight, roster, active, minute, playback: !!playback }", s.includes("makeReplay(") ? "{ ...RP.probe(), SM, minute, live, playback: !!playback }" : "{ teams, ball, carrier, flight, roster, active, minute, playback: !!playback }")); } return s; } };
+    s = s.replace("    function render() {\n", "    function render() {\n      if (globalThis.PROBE) globalThis.PROBE({ teams, ball, carrier, flight, roster, active, minute, playback: !!playback });\n".replace("{ teams, ball, carrier, flight, roster, active, minute, playback: !!playback }", s.includes("makeReplay(") ? "{ ...RP.probe(), SM, minute, live, playback: !!playback }" : "{ teams, ball, carrier, flight, roster, active, minute, playback: !!playback }")); }
+    /* 공을 잡는 순간마다 알려요. 프레임마다 보면 잡자마자 교체되거나 뺏긴 선수를 놓쳐요 */
+    if (String(f).endsWith("replay.js")) { const k = "R.carrier = p; R.flight = null;"; if (s.split(k).length !== 2) throw new Error("공 잡는 자리를 못 찾음"); s = s.replace(k, k + " if (globalThis.TOUCH) globalThis.TOUCH(R.n, R.probe().roster[p.side][p.i]);"); }
+    return s; } };
   const run = new Function("require", "process", src + "\nreturn run;")((m) => m === "fs" || m === "node:fs" ? fsx : require(m), process);
   const RND = globalThis.RND = { eng: Math.random, scr: Math.random };
   globalThis.ENG_R = () => RND.eng();
@@ -26,7 +29,7 @@ function load(root) {
   globalThis.setTimeout = (f, ms = 0) => { V.timers.push({ at: V.now + ms, f }); };
   run("sleepMs = (ms) => new Promise((r) => setTimeout(r, ms));");
   const mkEl = () => {
-    const sub = {}, el = { style: {}, dataset: {}, hidden: false, clientWidth: 336, children: [], classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, setAttribute() {}, appendChild(c) { this.children.push(c); }, prepend(c) { this.children.push(c); }, querySelectorAll: () => [], querySelector: (q) => sub[q] || (sub[q] = mkEl()), getContext: () => ctx2d };
+    const sub = {}, el = { style: {}, dataset: {}, hidden: false, clientWidth: 336, children: [], classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, setAttribute() {}, appendChild(c) { this.children.push(c); }, prepend(c) { this.children.push(c); }, querySelectorAll: () => [], querySelector(q) { if (!sub[q]) { sub[q] = mkEl(); /* 처음 HTML에 적힌 글자(0:0 점수 등)도 읽어요 */ const m = q[0] === "#" && String(this.innerHTML || "").match(new RegExp(`id="${q.slice(1)}"[^>]*>([^<]*)<`)); if (m) sub[q].textContent = m[1]; } return sub[q]; }, getContext: () => ctx2d };
     return el;
   };
   const ctx2d = new Proxy({}, { get: (t, k) => k in t ? t[k] : k === "measureText" ? () => ({ width: 20 }) : () => {}, set: (t, k, v) => { t[k] = v; return true; } });

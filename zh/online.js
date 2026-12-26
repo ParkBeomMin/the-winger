@@ -29,7 +29,7 @@ function feverNorm(o) {
   const rep = o.rep === "daily" || o.rep === "weekly" ? o.rep : "none";
   const t0 = clamp(+o.t0 || 0, 0, 1440), t1 = clamp(+o.t1 || 0, 0, 1440);
   const days = String(o.days || "0123456").replace(/[^0-6]/g, "");
-  return { id: String(o.id || "fever"), emoji: String(o.emoji || "🎉").slice(0, 4), title: String((o.title_en) || o.title || "狂热时间").slice(0, 40), note: String((window.W2_LANG === "en" && o.note_en) || o.note || "").slice(0, 120), from, to, eff, rep, t0, t1, days };
+  return { id: String(o.id || "fever"), emoji: String(o.emoji || "🎉").slice(0, 4), title: String((o.title_en) || o.title || "狂热时间").slice(0, 40), note: String((o.note_en) || o.note || "").slice(0, 120), from, to, eff, rep, t0, t1, days };
 }
 /* 반복 피버: 기간(from~to) 안에서 매일 또는 고른 요일의 t0~t1분(한국 시각)만 켜져요. 자정을 넘기는 구간(22:00~02:00)도 돼요.
  * 돌려주는 값은 '이번 회차'의 시작·끝(알림을 회차마다 한 번 띄우려고) */
@@ -355,7 +355,7 @@ async function statRank(mode, box, tok, head, bind, mine, N) {
     rows = rows.filter((e) => val(e) > 0).sort((a, b) => val(b) - val(a) || b.sc - a.sc).slice(0, STAT_TOP);
     const sub = (e) => v === "d" ? `${T("抢断", "Tackles")} ${defPts(e).tc}, ${T("拦截", "Int.")} ${defPts(e).ic}, ${T("零封", "Clean sheets")} ${defPts(e).cs}`
       : `${N(e.apps)}${T("场", " apps")}, ${v === "g" ? `🅰️ ${N(e.a)}` : `⚽ ${N(e.g)}`}`;
-    const row = (e, i) => `<div class="hof-row xi-sr${mine.has(e.id) ? " me" : ""}" data-sr="${i}"><span>${i < 3 ? ["🥇", "🥈", "🥉"][i] : i + 1}</span><div class="hav"></div><div><b>${NATIONS[natOf(e)].flag} ${esc(e.name)} <small>${POS[e.pos] ? POS[e.pos].short : ""}</small></b><small>${sub(e)}</small></div><em>${val(e)}</em></div>`;
+    const row = (e, i) => `<div class="hof-row xi-sr${mine.has(e.id) ? " me" : ""}" data-sr="${i}"><span>${i < 3 ? ["🥇", "🥈", "🥉"][i] : i + 1}</span><div class="hav"></div><div><b>${NATIONS[natOf(e)].flag} ${esc(e.name)} ${hofGen(e)}<small>${POS[e.pos] ? POS[e.pos].short : ""}</small></b><small>${sub(e)}</small></div><em>${val(e)}</em></div>`;
     const ttl = v === "g" ? T("⚽ 进球榜", "⚽ Top scorers") : v === "a" ? T("🅰️ 助攻榜", "🅰️ Top assists") : T("🛡️ 防守榜", "🛡️ Top defenders");
     const rule = v === "d" ? `<li>${T("仅限后卫：抢断 + 拦截 + 零封 合计", "Defenders only: tackles + interceptions + clean sheets")}</li><li>${T("防守数据保存之前退役的球员不在榜内", "Players retired before defense stats were saved are not listed")}</li>` : `<li>${v === "g" ? T("退役时的生涯进球", "Career goals at retirement") : T("退役时的生涯助攻", "Career assists at retirement")}</li>`;
     box.innerHTML = head + `<p class="xi-st">${ttl} TOP ${STAT_TOP}</p>` + (rows.length ? rows.map(row).join("") : `<p class="hint">${nat ? natNone(nat) : T("还没有记录。", "No records yet.")}</p>`)
@@ -377,7 +377,7 @@ async function openHofWorld(mode = "all", view = RK_VIEW) {
   const N = (x) => Number.isFinite(+x) ? Math.round(+x) : 0;
   bindV();
   if (view !== "sum") { if (typeof track === "function") track("hof_rank_open", { mode, view }); return statRank(mode, box, tok, views, bindV, mine, N); }
-  const row = (e, i) => `<div class="hof-row ${mine.has(e.id) ? "me" : ""}"><span>${i + 1}</span><div class="hav" data-w="${i}"></div><div><b>${NATIONS[natOf(e)].flag} ${esc(e.name)} ${typeof no1Tag === "function" ? no1Tag(e) : ""}${hofTtl(e) ? `<i class="ttl${hofTtlCls(e)}">${esc(hofTtl(e))}</i> ` : ""}<small>${POS[e.pos] ? POS[e.pos].short : ""} · ${T("最高", "peak")} ${N(e.peak)}${DIFF[e.diff] && e.diff !== "normal" ? ` · ${DIFF[e.diff].name}&nbsp;×${DIFF[e.diff].mult}` : ""}</small></b><span>${esc(gradeOf(e.sc))}</span><small>⚽${N(e.g)} 🅰️${N(e.a)} 🏆${N(e.trophies)} 🏅${N(e.ballon)} · ${esc(e.club)}</small></div><em>${N(e.sc)}</em></div>`;
+  const row = (e, i) => `<div class="hof-row ${mine.has(e.id) ? "me" : ""}"><span>${i + 1}</span><div class="hav" data-w="${i}"></div><div><b>${NATIONS[natOf(e)].flag} ${esc(e.name)} ${typeof no1Tag === "function" ? no1Tag(e) : ""}${hofTtl(e) ? `<i class="ttl${hofTtlCls(e)}">${esc(hofTtl(e))}</i> ` : ""}${hofGen(e)}<small>${POS[e.pos] ? POS[e.pos].short : ""} · ${T("最高", "peak")} ${N(e.peak)}${DIFF[e.diff] && e.diff !== "normal" ? ` · ${DIFF[e.diff].name}&nbsp;×${DIFF[e.diff].mult}` : ""}</small></b><span>${esc(gradeOf(e.sc))}</span><small>⚽${N(e.g)} 🅰️${N(e.a)} 🏆${N(e.trophies)} 🏅${N(e.ballon)} · ${esc(e.club)}</small></div><em>${N(e.sc)}</em></div>`;
   const draw = (rows, head, more, foot) => {
     if (tok !== openHofWorld.tok) return;
     box.innerHTML = views + head + (rows.length ? rows.map(row).join("") : `<p class="hint">${nat ? natNone(nat) : mode === "week" ? T("本周还没有退役的球员。来当第一个吧！", "No retirements this week yet. Be the first!") : T("还没有登记的球员。来当第一个传奇吧！", "No players yet. Be the first legend!")}</p>`)
