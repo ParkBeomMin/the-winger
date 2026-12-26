@@ -264,14 +264,11 @@ function renderCreate() {
       }).join("")}</div>
       <p class="label">${T("국적", "Nationality")} <small>(${T("A매치와 월드컵에 이 나라로 나가요", "You play internationals and World Cups for this country")})</small></p>
       <div class="nat-grid">${Object.entries(NATIONS).map(([k, n]) => `<button class="nat ${C.nat === k && (C.origin || C.natSet) ? "on" : ""}" data-nat="${k}"><span>${n.flag}</span>${n.name}</button>`).join("")}</div>
-      <p class="label">${T("이름", "Name")}</p>
-      <div class="name-row"><input id="in-name" maxlength="12" value="${esc(C.name)}" placeholder="이름"/><button class="btn btn-ghost sm" id="b-rname">🎲</button></div>
+      <p class="label">${T("선수 이름", "Player name")} <b>${esc(C.name)}</b></p>
       <button class="btn btn-primary" id="b-next" ${C.origin ? "" : "disabled"}>입단하기 ⚽</button>
       <button class="btn btn-ghost" id="b-back">← 뒤로</button>`;
     el.querySelectorAll("[data-org]").forEach((b) => b.onclick = () => { C.origin = b.dataset.org; if (!C.natSet) setNat(ORIGINS[C.origin].nat); renderCreate(); });
     el.querySelectorAll("[data-nat]").forEach((b) => b.onclick = () => { C.natSet = true; setNat(b.dataset.nat); Sfx.tap(); renderCreate(); });
-    $("in-name").oninput = (e) => { C.name = e.target.value.trim(); C.nameSet = true; };
-    $("b-rname").onclick = () => { C.name = myName(C.nat); C.nameSet = true; renderCreate(); };
     // 유스를 안 고르고 누르면 이유를 알려주고 카드를 강조해요 (예전엔 흐린 버튼이라 아무 반응이 없었어요)
     const bn = $("b-next");
     if (!C.origin) { bn.disabled = false; bn.classList.add("soft"); }
@@ -948,14 +945,18 @@ async function showResult(r, lines, btnLabel = "계속") {
  * 그보다 못하면 명성이 깎이고, 팀이 지면 조금 더 깎여요. 유명할수록 비판도 커요. */
 const FAME_RES = { W: 1, D: 0, L: -1.5 };
 function fameCapG(prestige) { return Math.round(3 + prestige * 2.7); }   // K리그1 6(국가대표급) · 네덜란드·포르투갈 8(월드스타) · 스페인·프리미어 11
+/* 최고 리그(명성 2.4 이상)와 대륙컵·월드컵에서는 상한을 넘은 등급도 잘하면 계속 올라요 (v2.17.0). 못하면 전처럼 깎여요 */
+const FAME_TOP = 2.4;
 function fameDelta(r, prestige) {
-  const gi = fameGrade(S.fame).i, cap = fameCapG(prestige), ov = Math.max(0, gi - cap);
+  const g = fameGrade(S.fame).i, cap = fameCapG(prestige), top = prestige >= FAME_TOP, gi = Math.min(g, 13), ov = top ? Math.min(1, Math.max(0, g - cap)) : Math.max(0, g - cap);
   const bar = 6.3 + gi * .07 + ov * .4;
   let d = (r.rating - bar) * 3 + r.goals * 2 + r.assists * 1.5 + (r.mom ? 3 : 0) + (S.phase === "pro" ? FAME_RES[r.res] || 0 : 0);
   if (d < 0) d *= 1 + gi * .06;                        // 유명할수록 부진에 대한 비판이 커요
-  else d *= Math.pow(.5, Math.max(0, gi - cap + 1));    // 리그 수준에 닿으면 더 오르기 어려워요
-  return d - ov * 3;                                    // 리그 수준보다 높은 명성은 서서히 내려와요
+  else { const up = Math.pow(.5, Math.max(0, g - cap + 1)); d *= top ? Math.max(.5, up) : up; }   // 리그 수준에 닿으면 더 오르기 어려워요
+  return top && d > 0 ? d : d - ov * 3;                 // 리그 수준보다 높은 명성은 서서히 내려와요
 }
+/* 🌍 월드컵에서 이긴 경기는 명성이 깎이지 않아요: 최소 +3, 평점 7 이상이면 최소 +8 (승부차기 승리 포함) */
+const wcFameMin = (f, r, won) => won ? Math.max(f, r.rating >= 7 ? 8 : 3) : f;
 function applyMatch(r, opts = {}) {
   const lines = [];
   if (opts.rival) {
@@ -968,10 +969,11 @@ function applyMatch(r, opts = {}) {
   if (!r.played) {
     /* 유명한 선수가 계속 못 뛰면 조금씩 잊혀요 (리그의 얼굴 이상) */
     const gi = fameGrade(S.fame).i;
-    if (S.phase === "pro" && gi >= 7 && !opts.big) { const d = Math.round(gi * .4); S.fame = Math.max(0, S.fame - d); lines.push(`⭐ 명성 -${d} (결장)`); }
+    if (S.phase === "pro" && gi >= 7 && !opts.big) { const d = Math.round(Math.min(gi, 13) * .4); S.fame = Math.max(0, S.fame - d); lines.push(`⭐ 명성 -${d} (결장)`); }
     return lines;
   }
-  const f = Math.round(fameDelta(r, prestige) * ORIGINS[S.origin].fame * (S.phase === "youth" ? .6 : .6 + prestige * .2) * (opts.big || 1));
+  let f = Math.round(fameDelta(r, prestige) * ORIGINS[S.origin].fame * (S.phase === "youth" ? .6 : .6 + prestige * .2) * (opts.big || 1));
+  if (opts.wc) f = wcFameMin(f, r, opts.won);
   const fb = typeof F === "function" ? F("fame") : 0;
   const tf = (typeof tfx === "function" ? tfx("fame") : 0), gF = r.goals > 0 ? (typeof tfx === "function" ? tfx("goalFame") : 0) : 0;
   const f2 = (f > 0 && (fb || tf) ? Math.round(f * (1 + fb + tf)) : f) + gF;
@@ -1812,6 +1814,7 @@ async function seasonEnd() {
   const plRow = (p, v) => `<div class="bl ${p.id === "me" ? "me" : p.id === "rv" ? "rv" : ""}"><b>${pl(p)}${p.id === "rv" ? " ⚔️" : ""}</b><small>${esc(shortName(p.c))}</small><em>${v}</em></div>`;
   const awLine = (l) => { const A = AW[l.id]; return `<div class="aw-row"><b>${l.flag} ${l.name}</b> 🏆 ${esc(A.champ)} · 👟 ${A.boot ? `${pl(A.boot)} ${A.boot.s.g}골` : "-"} · 👑 ${A.mvp ? pl(A.mvp) : "-"}</div>`; };
   const cupLine = Object.entries(S.cups).map(([k, c]) => `<div class="aw-row"><b>${CUPS[k].emoji} ${CUPS[k].name}</b> 우승 ${esc(c.winner || "-")}${c.teams.includes(P.club) ? ` · 우리 ${c.winner === P.club ? "🏆 우승" : "탈락"}` : ""}</div>`).join("");
+  const wcWon = !!WCW && cands.some((c) => c.id === "me" && c.wc === 15) && (S.career.wcW || []).includes(P.season - 1);   // 지난 시즌 뒤에 열린 월드컵
   const heroAw = awards.find((a) => a.k === "ballon") || awards[0];
   $("ss-body").innerHTML = `${heroAw ? `<div class="ss-hero" style="background-image:url(assets/ceremony.webp)"><div class="ss-aw">${awards.map((a) => `<span class="${a.k === "ballon" ? "gold" : ""}">${a.name}</span>`).join("")}</div></div>` : ""}
     <div class="ss-card"><h4>${lg.flag} ${lg.name} 최종 순위</h4>
@@ -1823,7 +1826,7 @@ async function seasonEnd() {
       <div class="ss-me"><div id="ss-av"></div><div>리그 ${P.s.apps}경기 (선발 ${P.s.starts})<br/>⚽ ${P.s.g}골 · 🅰️ ${P.s.a}도움 · MOM ${P.s.mom}<br/>평균 평점 <b>${myAvg ? myAvg.toFixed(2) : "-"}</b>${P.cup.ap ? `<br/>대륙컵 ${P.cup.ap}경기 ⚽ ${P.cup.g} 🅰️ ${P.cup.a}` : ""}<br/>
       ${awards.length ? awards.map((a) => `<span class="aw">${a.name}</span>`).join(" ") : "<small>이번 시즌 수상은 없어요</small>"}
       ${prize ? `<br/>💰 우승 상금 +${prize}만` : ""}<br/>⭐ 명성 +${fameGain}</div></div></div>
-    ${goalsHTML}${achNew.length ? `<div class="ss-card"><h4>🏅</h4>${achNew.map((m) => `<div class="small">${m}</div>`).join("")}</div>` : ""}
+    ${wcWon ? `<div class="ss-card"><h4>${T("🌍 지난 월드컵 우승", "🌍 Reigning World Cup winner")}</h4><div class="small">${T("이번 발롱도르 점수에 +15가 들어갔어요", "+15 counted in this season's Ballon d'Or score")}</div></div>` : ""}${goalsHTML}${achNew.length ? `<div class="ss-card"><h4>🏅</h4>${achNew.map((m) => `<div class="small">${m}</div>`).join("")}</div>` : ""}
     <div class="ss-card two"><div><h4>👟 득점 순위</h4>${topBy(P.league, "g", 5).map((p) => plRow(p, p.s.g + "골")).join("")}</div>
       <div><h4>🎯 도움 순위</h4>${topBy(P.league, "a", 5).map((p) => plRow(p, p.s.a + "도움")).join("")}</div></div>
     <div class="ss-card two"><div><h4>🎩 키패스 순위</h4>${topBy(P.league, "kp", 5).map((p) => plRow(p, (p.s.kp || 0) + "회")).join("")}</div>
@@ -1912,7 +1915,7 @@ async function worldCup() {
     if (mine) {
       S.career.caps = (S.career.caps || 0) + (r.played ? 1 : 0);
       S.career.wcG = (S.career.wcG || 0) + r.goals;
-      const lines = applyMatch(r, { prestige: 3, big: 2 });
+      const lines = applyMatch(r, { prestige: 3, big: 2, wc: true, won: win === MN });
       lines.push(win === MN ? `${MT} 승리!` : win ? "💧 패배" : "🤝 무승부");
       rec(res, out);
       if (gi != null) { const was = TB[gi]; TB[gi] = JSON.parse(JSON.stringify(was)); recG(gi, out); lines.push(wcTable(gi)); TB[gi] = was; }
@@ -1964,7 +1967,7 @@ async function worldCup() {
     addLog(`🌍 월드컵 ${NATIONS[MN].name} ${krRes}`);
   }
   await modal({ emoji: "🌍", title: `월드컵 우승: ${NATIONS[champ].flag} ${NATIONS[champ].name}`, wide: true, img: "assets/ceremony.webp",
-    html: `<p>${MT}: <b>${krRes}</b>${boot ? ` · 👟 득점왕 ${esc(boot.n)} ${scorer[topId]}골` : ""}</p><div class="wc-log">${log.map((l) => `<div>${l}</div>`).join("")}</div>`,
+    html: (meIn && champ === MN ? `<p class="wc-fame"><b>${T("⭐ 명성 +60", "⭐ Fame +60")}</b></p>` : "") + `<p>${MT}: <b>${krRes}</b>${boot ? ` · 👟 득점왕 ${esc(boot.n)} ${scorer[topId]}골` : ""}</p><div class="wc-log">${log.map((l) => `<div>${l}</div>`).join("")}</div>`,
     buttons: [{ label: "이적 시장으로", value: 1, cls: "btn-primary" }] });
   if (meIn && champ === MN && typeof achToast === "function") achToast();   // 월드컵 우승으로 열리는 업적과 칭호를 바로 알려요
 }

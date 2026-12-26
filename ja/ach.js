@@ -162,7 +162,7 @@ const ACH = [
   ["goals3", "🎯", ["完璧なシーズン", "Perfect season"], ["監督の目標をすべて達成", "Clear all coach goals in a season"], 2, () => (S.career.goalsAll || 0) >= 1],
   ["cs10", "🧱", ["鉄壁", "The wall"], ["1シーズン無失点10試合", "10 clean sheets in a season"], 2, () => S.phase === "pro" && W && (W.p.me.s.cs || 0) >= 10],
   ["rich", "💰", ["資産10億", "Big money"], ["お金を10億貯める", "Save ₩1B"], 2, () => S.money >= 100000],
-  ["icon", "👑", ["サッカーアイコン", "Football icon"], ["名声が最高ランク", "Reach the top fame tier"], 3, () => typeof fameGrade === "function" && !fameGrade(S.fame).next],
+  ["icon", "👑", ["サッカーアイコン", "Football icon"], ["名声3800を達成", "Reach 3,800 fame"], 3, () => S.fame >= 3800],
   ["legend", "🏛️", ["伝説の引退", "Legendary farewell"], ["キャリアスコア1000点以上で引退", "Retire with 1000+ career score"], 3, (c) => c.retire && typeof careerScore === "function" && careerScore() >= 1000],
 ];
 const ACH_W = { 1: [2, 2], 2: [5, 5], 3: [12, 12] };   // [수당 배수, 명성]

@@ -6,6 +6,7 @@ const FAME_GRADES = [
   [0, "🌱 Unknown"], [30, "🌿 Prospect"], [100, "⭐ Rising Talent"], [170, "👕 First-team Regular"], [250, "🌟 League Star"],
   [370, "📣 Fan Favourite"], [500, "🏅 International Class"], [680, "🎯 Face of the League"], [900, "💫 World Star"], [1200, "🚀 Superstar"],
   [1600, "👑 Legend Class"], [2100, "🏛️ Living Legend"], [2800, "🐐 Football Icon"], [3800, "⚡ God of Football"],
+  [4400, "🌠 Icon of the Era"], [5200, "🗿 Immortal"], [6200, "🪐 Beyond Legend"], [7500, "🌌 Football Itself"],
 ];
 function fameGrade(f) {
   let i = 0; for (let k = 0; k < FAME_GRADES.length; k++) if (f >= FAME_GRADES[k][0]) i = k;

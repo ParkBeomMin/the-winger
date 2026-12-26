@@ -162,7 +162,7 @@ const ACH = [
   ["goals3", "🎯", ["완벽한 시즌", "Perfect season"], ["감독 목표 전부 달성", "Clear all coach goals in a season"], 2, () => (S.career.goalsAll || 0) >= 1],
   ["cs10", "🧱", ["철벽", "The wall"], ["한 시즌 무실점 10경기", "10 clean sheets in a season"], 2, () => S.phase === "pro" && W && (W.p.me.s.cs || 0) >= 10],
   ["rich", "💰", ["10억 자산", "Big money"], ["돈 10억 모으기", "Save ₩1B"], 2, () => S.money >= 100000],
-  ["icon", "👑", ["축구 아이콘", "Football icon"], ["명성 최고 등급", "Reach the top fame tier"], 3, () => typeof fameGrade === "function" && !fameGrade(S.fame).next],
+  ["icon", "👑", ["축구 아이콘", "Football icon"], ["명성 3800 달성", "Reach 3,800 fame"], 3, () => S.fame >= 3800],
   ["legend", "🏛️", ["전설의 은퇴", "Legendary farewell"], ["커리어 점수 1000점 이상으로 은퇴", "Retire with 1000+ career score"], 3, (c) => c.retire && typeof careerScore === "function" && careerScore() >= 1000],
 ];
 const ACH_W = { 1: [2, 2], 2: [5, 5], 3: [12, 12] };   // [수당 배수, 명성]
