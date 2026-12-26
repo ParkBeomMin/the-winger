@@ -417,9 +417,12 @@ function balanceCycle(pos) {
   for (let t = 0; t < tot; t++) { let bi = 0; ks.forEach(([, n], i) => { cur[i] += n; if (cur[i] > cur[bi]) bi = i; }); cur[bi] -= tot; out.push(ks[bi][0]); }   // 고르게 섞인 가중 순번
   return out;
 }
+/* 훈련할 게 남은 능력치: 최대치 전이거나, 최대치여도 각성(★5 전)·초월(III 전)이 남았으면 true.
+ * 자동 진행이 최대치에 닿은 능력치를 건너뛰면 각성·초월이 다른 능력치가 다 찰 때까지 밀려요 */
+function canGrow(k) { return S.stats[k] < statCap(k) || trOf(k) < 3; }
 function bestTrainKey() {
-  const cyc = balanceCycle(S.pos);
-  for (let j = 0; j < cyc.length; j++) { const k = cyc[((S.turn || 0) + j) % cyc.length]; if (S.stats[k] < statCap(k)) return k; }
+  const cyc = balanceCycle(S.pos), ready = cyc.every((k) => S.stats[k] >= 90);   // 핵심 능력치가 모두 90이 되기 전엔 덜 찬 것부터 (초월만 파면 종합이 낮아져요)
+  for (let j = 0; j < cyc.length; j++) { const k = cyc[((S.turn || 0) + j) % cyc.length]; if (S.stats[k] < statCap(k) || (ready && canGrow(k))) return k; }
   let best = null, bv = -1;
   for (const [k, w] of Object.entries(POS[S.pos].w)) {
     if (w <= 0 || S.stats[k] >= statCap(k)) continue;
@@ -665,7 +668,7 @@ async function turn(a, btn, fromAuto = false) {
     const wasInjured = S.injured;
     applyAction(a, btn);
     S.turn++;
-    if (!fromAuto) await showAwake(); else if (S.awake) S.awake.length = 0;
+    if (!fromAuto) await showAwake(); else if (S.awake && S.awake.length) toast(S.awake.splice(0).map((x) => x.msg).join("<br/>"), 3500);   // 자동 진행은 멈추지 않고 짧게만 알려요
     rivalGrow();
     if (G("nutrition")) S.cond = clamp(S.cond + G("nutrition") * 2, 0, 100);
     if (S.money >= 150 && !S.shopOpen) { S.shopOpen = true; addLog("🛍️ ショップがオープン！"); }
@@ -719,7 +722,7 @@ async function openAuto() {
   if (S.phase === "pro") {
     let a;
     if (S.injured > 0 || S.cond < 45) a = { kind: "rest" };
-    else { let k = v; if (v === "bal" || S.stats[v] >= statCap(v)) k = bestTrainKey(); a = { kind: "train", key: k }; }
+    else { let k = v; if (v === "bal" || !canGrow(v)) k = bestTrainKey(); a = { kind: "train", key: k }; }
     const btn = $("actions").querySelector(a.kind === "rest" ? "[data-rest]" : `[data-train="${a.key}"]`);
     return turn(a, btn, true);
   }
@@ -730,7 +733,7 @@ async function openAuto() {
     if (S.injured > 0 || S.cond < 42 || (left <= 1 && S.cond < 62)) a = { kind: "rest" };
     else {
       let k = v;
-      if (v === "bal" || S.stats[v] >= statCap(v)) k = bestTrainKey();
+      if (v === "bal" || !canGrow(v)) k = bestTrainKey();
       a = { kind: "train", key: k };
     }
     const btn = $("actions").querySelector(a.kind === "rest" ? "[data-rest]" : `[data-train="${a.key}"]`);
@@ -1555,6 +1558,7 @@ async function quickSeason(skipAsk) {
       renderMain(); await sleepMs(60);
     }
   } finally { busy = false; }
+  await showAwake();   // 빠르게 넘긴 동안 생긴 각성·초월을 한 번에 알려요
   S.pending = "season"; save();
   seasonEnd();
 }
@@ -1869,6 +1873,31 @@ async function seasonEnd() {
 }
 
 /* ---------- 🌍 월드컵 ---------- */
+/* 월드컵 선수별 기록 (run.st). 이어하기에도 남게 S.wcRun 안에 모아요 */
+function wcAddStat(st, res, a, b) {
+  for (const [p, r] of res.ratings) {
+    const x = res.all.get(p); if (!x || !(x.mins > 0)) continue;
+    const home = x.side === "home", e = st[p.id] = st[p.id] || { n: p.n, nat: home ? a : b, r: p.r, ag: ageOf(p), m: 0, g: 0, a: 0, rt: 0, cs: 0 };
+    e.m++; e.g += x.g; e.a += x.a; e.rt = Math.round((e.rt + r) * 10) / 10;
+    if (p.r === "gk" && x.mins >= 60 && (home ? res.ag : res.hg) === 0) e.cs++;
+  }
+}
+/* 대회 개인상. MVP·골키퍼는 8강 이상(4경기~), 영플레이어는 21세 이하.
+ * 저장 문구(rec)에는 👟·👑를 넣지 않아요: 리그 득점왕·리그 MVP 업적이 그 글자를 찾아요 */
+function wcAwards(st, champ, runner) {
+  const all = Object.entries(st).map(([id, e]) => ({ id, ...e, avg: e.rt / e.m }));
+  const sc = (e) => e.rt - 6.3 * e.m + e.g * .4 + e.a * .3 + (e.nat === champ ? 1.5 : e.nat === runner ? .7 : 0);
+  const top = (xs, ...fs) => xs.sort((x, y) => { for (const f of fs) if (f(y) !== f(x)) return f(y) - f(x); return 0; })[0];
+  const G = (e) => `${e.g}${T("ゴール", e.g === 1 ? " goal" : " goals")}`, A = (e) => `${e.a}${T("アシスト", e.a === 1 ? " assist" : " assists")}`, R = (e) => `${T("評価", "Rating")} ${e.avg.toFixed(1)}`;
+  const line = (e) => [R(e), e.g ? G(e) : "", e.a ? A(e) : ""].filter(Boolean).join(" · ");
+  const out = [], add = (k, em, name, rec, w, e, txt) => { if (e) out.push({ k, em, name, rec, w, id: e.id, n: e.n, nat: e.nat, txt: txt(e) }); };
+  add("mvp", "🏅", T("大会MVP", "Tournament MVP"), T("ワールドカップ大会MVP", "WC MVP"), 25, top(all.filter((e) => e.m >= 4), sc), line);
+  add("boot", "👟", T("得点王", "Golden Boot"), T("ワールドカップ得点王", "WC Golden Boot"), 20, top(all.filter((e) => e.g), (e) => e.g, (e) => e.a, (e) => e.avg), G);
+  add("ast", "🎯", T("アシスト王", "Top Assists"), T("ワールドカップアシスト王", "WC Top Assists"), 15, top(all.filter((e) => e.a), (e) => e.a, (e) => e.g, (e) => e.avg), A);
+  add("gk", "🧤", T("最優秀GK", "Golden Glove"), T("ワールドカップ最優秀GK", "WC Golden Glove"), 15, top(all.filter((e) => e.r === "gk" && e.m >= 4), (e) => sc(e) + e.cs), (e) => `${R(e)} · ${e.cs}${T("試合無失点", e.cs === 1 ? " clean sheet" : " clean sheets")}`);
+  add("yp", "🌱", T("最優秀若手", "Young Player"), T("ワールドカップ最優秀若手", "WC Young Player"), 10, top(all.filter((e) => e.ag <= 21 && e.m >= 3), sc), (e) => `${T("", "Age ")}${e.ag}${T("歳", "")} · ${line(e)}`);
+  return out;
+}
 async function worldCup() {
   const { sq, field } = wcField();
   if (field.length < WC_N) return;
@@ -1880,7 +1909,7 @@ async function worldCup() {
   const MN = myNat(), MF = NATIONS[MN].flag, MT = natTag(MN), kr = sq[MN];   // 내 국적: 출전, 강조, 결과가 모두 이 나라를 따라요
   const meIn = run ? run.meIn : !!(kr && [...kr.xi, ...kr.bench].some((p) => p.id === "me"));
   if (!resumed && kr && !meIn && OVR() >= 66) pushSig("wcdropped");
-  if (!run) { run = S.wcRun = { season: year, meIn, groups: wcDraw(sq, field), g: [], sc: {}, sn: {} }; save(); }
+  if (!run) { run = S.wcRun = { season: year, meIn, groups: wcDraw(sq, field), g: [], sc: {}, sn: {}, st: {} }; save(); }
   const groups = run.groups, ABC = "ABCD";
   if (!run.g.length) await modal({ emoji: "🌍", title: `${year}シーズン目 ワールドカップ開幕`, wide: true, html: `<p>16か国が4つのグループに分かれて優勝を争います。各組2位までが準々決勝へ進みます。</p>
     ${groups.map((g, i) => `<div class="aw-row"><b>グループ${ABC[i]}</b> ${g.map((n) => `${NATIONS[n].flag} ${NATIONS[n].name} <small>(${Math.round(sq[n].str)})</small>`).join(" · ")}</div>`).join("")}
@@ -1893,7 +1922,7 @@ async function worldCup() {
   const TB = groups.map(tableOf);
   const scorer = run.sc;
   let at = 0;
-  const rec = (res, m) => { for (const g of res.goals) { scorer[g.sh.id] = (scorer[g.sh.id] || 0) + 1; run.sn[g.sh.id] = g.sh.n; } run.g.push(m); save(); };
+  const rec = (res, m) => { for (const g of res.goals) { scorer[g.sh.id] = (scorer[g.sh.id] || 0) + 1; run.sn[g.sh.id] = g.sh.n; } if (run.st) wcAddStat(run.st, res, m.a, m.b); run.g.push(m); save(); };   // st가 없는 옛 이어하기 저장은 득점왕만
   const play = async (...a) => { const k = at++; return k < run.g.length ? run.g[k] : playOne(...a); };
   const playOne = async (a, b, stage, mustWin, gi) => {
     const A = natTeam(sq, a), B = natTeam(sq, b);
@@ -1923,13 +1952,13 @@ async function worldCup() {
     } else rec(res, out);
     return out;
   };
-  const log = [];
+  const gm = [[], [], [], []];
   for (let gi = 0; gi < 4; gi++) {
     const g = groups[gi];
     for (const [i, j] of [[0, 1], [2, 3], [0, 2], [1, 3], [0, 3], [1, 2]]) {
       const m = await play(g[i], g[j], `グループ${ABC[gi]}`, false, gi);
       recG(gi, m);
-      log.push(`グループ${ABC[gi]} ${NATIONS[m.a].flag} ${m.hg}:${m.ag} ${NATIONS[m.b].flag}`);
+      gm[gi].push(m);
     }
   }
   const adv = TB.map((t) => grpSort(t).slice(0, 2).map((x) => x[0]));
@@ -1942,32 +1971,34 @@ async function worldCup() {
     await modal({ emoji: "🌍", title: T(`${year}シーズン ワールドカップ グループステージ結果`, `Season ${year} World Cup group stage`), wide: true, html: `${groups.map((_, i) => wcTable(i, true)).join("")}<p class="small">${T("各組2位までが準々決勝へ（緑の行）", "Top 2 of each group reach the quarter-finals (green)")}${krOut ? "<br/>" + krOut : ""}</p>`, buttons: [{ label: T("準々決勝の組み合わせ", "See the quarter-finals"), value: 1, cls: "btn-primary" }] });
     await modal({ emoji: "🌍", title: T(`${year}シーズン ワールドカップ 準々決勝`, `Season ${year} World Cup quarter-finals`), wide: true, html: `${QF.map((x) => koRow(x)).join("")}${krQ ? `<p class="small">${krOut}</p>` : ""}`, buttons: [{ label: T("準々決勝へ", "Start the quarter-finals"), value: 1, cls: "btn-primary" }] });
   }
-  const koLog = (nm, m) => log.push(`${nm} ${NATIONS[m.a].flag} ${m.hg}:${m.ag} ${NATIONS[m.b].flag}${m.pk}`);
   const qf = [];
-  for (const [a, b] of QF) { const m = await play(a, b, "準々決勝", true); qf.push(m); koLog("準々決勝", m); }
+  for (const [a, b] of QF) { const m = await play(a, b, "準々決勝", true); qf.push(m); }
   const SF = [[qf[0].win, qf[1].win], [qf[2].win, qf[3].win]], krS = SF.flat().includes(MN);
   if (run.g.length <= koFrom + 4) await modal({ emoji: "🌍", title: T(`${year}シーズン ワールドカップ 準々決勝結果`, `Season ${year} World Cup quarter-final results`), wide: true, html: `${qf.map((m) => koRow([m.a, m.b], m)).join("")}<p class="label">${T("準決勝の組み合わせ", "Semi-final fixtures")}</p>${SF.map((x) => koRow(x)).join("")}${krQ ? `<p class="small">${krS ? T(`${MT}、準決勝進出！`, `${MT} reach the semi-finals!`) : T(`${MT}、準々決勝敗退`, `${MT} out in the quarter-finals`)}</p>` : ""}`, buttons: [{ label: T("準決勝へ", "To the semis"), value: 1, cls: "btn-primary" }] });
   const sf1 = await play(...SF[0], "準決勝", true), sf2 = await play(...SF[1], "準決勝", true);
-  koLog("準決勝", sf1); koLog("準決勝", sf2);
   const fin = await play(sf1.win, sf2.win, "決勝", true);
-  log.push(`決勝 ${NATIONS[fin.a].flag} ${fin.hg}:${fin.ag} ${NATIONS[fin.b].flag}${fin.pk}`);
   const champ = fin.win;
   const wcGoals = { ...scorer };
   S.wcWinner = { nat: champ, runner: champ === fin.a ? fin.b : fin.a, season: year + 1, goals: wcGoals };
   delete S.wcRun;
   const topId = Object.keys(scorer).sort((x, y) => scorer[y] - scorer[x])[0];
-  const boot = topId ? { id: topId, n: run.sn[topId] } : null;
-  news(`🌍 ワールドカップ優勝：${NATIONS[champ].flag} ${NATIONS[champ].name}！得点王 ${boot ? boot.n + " " + scorer[topId] + "ゴール" : "-"}`);
+  const aws = run.st ? wcAwards(run.st, champ, S.wcWinner.runner) : topId ? [{ k: "boot", em: "👟", name: T("得点王", "Golden Boot"), rec: T("ワールドカップ得点王", "WC Golden Boot"), w: 20, id: topId, n: run.sn[topId], nat: "", txt: `${scorer[topId]}${T("ゴール", " goals")}` }] : [];
+  const boot = aws.find((x) => x.k === "boot");
+  news(`🌍 ワールドカップ優勝：${NATIONS[champ].flag} ${NATIONS[champ].name}! 得点王 ${boot ? boot.n + " " + scorer[boot.id] + "ゴール" : "-"}`);
   const krRes = krQ ? (krS ? ([sf1, sf2].some((m) => (m.a === MN || m.b === MN) && m.win === MN) ? (champ === MN ? "🏆 優勝" : "🥈 準優勝") : "準決勝") : "準々決勝") : groups.flat().includes(MN) ? "グループステージ敗退" : "出場なし";
   if (meIn) {
     S.career.wc = (S.career.wc || []).concat([`${year}シーズン ${krRes}`]);
     if (champ === MN) S.career.wcW = (S.career.wcW || []).concat([year]);
     if (champ === MN) { S.career.trophies.push(`${year}シーズン ワールドカップ`); S.career.awards.push(`${year}シーズン 🌍 ワールドカップ優勝`); S.career.awardScore = (S.career.awardScore || 0) + 60; S.fame += 60; }
-    if (boot && boot.id === "me") { S.career.awards.push(`${year}シーズン 🌍 ワールドカップ得点王`); S.career.awardScore = (S.career.awardScore || 0) + 20; }
+    for (const x of aws) if (x.id === "me") { S.career.awards.push(`${year}シーズン 🌍 ${x.rec}`); S.career.awardScore = (S.career.awardScore || 0) + x.w; }
     addLog(`🌍 ワールドカップ ${NATIONS[MN].name} ${krRes}`);
   }
+  const mRow = (m) => `<div class="wc-m ${m.a === MN || m.b === MN ? "me" : ""}"><span class="${m.win === m.a ? "w" : ""}">${NATIONS[m.a].name} ${NATIONS[m.a].flag}</span><b>${m.hg} : ${m.ag}</b><span class="${m.win === m.b ? "w" : ""}">${NATIONS[m.b].flag} ${NATIONS[m.b].name}</span>${m.pk ? `<small>${m.pk.trim()}</small>` : ""}</div>`;
+  const wcResult = `<div class="wc-res"><p class="label">${T("大会表彰", "Awards")}</p>${aws.map((x) => `<div class="wc-aw ${x.id === "me" ? "me" : ""}"><span>${x.em} ${x.name}</span><div><b>${x.nat ? NATIONS[x.nat].flag + " " : ""}${esc(x.n)}</b><small>${x.txt}</small></div></div>`).join("")}
+    <p class="label">${T("決勝", "Final")}</p>${mRow(fin)}<p class="label">${T("準決勝", "Semi-finals")}</p>${[sf1, sf2].map(mRow).join("")}<p class="label">${T("準々決勝", "Quarter-finals")}</p>${qf.map(mRow).join("")}
+    <p class="label">${T("グループリーグ（タップで開く）", "Group stage (tap to open)")}</p>${groups.map((g, i) => `<details class="wc-g"><summary>${T(ABC[i] + "組", "Group " + ABC[i])} <span>${adv[i].map((n) => `${NATIONS[n].flag} ${NATIONS[n].name}`).join(" · ")}</span></summary>${wcTable(i, true)}${gm[i].map(mRow).join("")}</details>`).join("")}</div>`;
   await modal({ emoji: "🌍", title: `ワールドカップ優勝：${NATIONS[champ].flag} ${NATIONS[champ].name}`, wide: true, img: "assets/ceremony.webp",
-    html: (meIn && champ === MN ? `<p class="wc-fame"><b>${T("⭐ 名声 +60", "⭐ Fame +60")}</b></p>` : "") + `<p>${MT}：<b>${krRes}</b>${boot ? ` · 👟 得点王 ${esc(boot.n)} ${scorer[topId]}ゴール` : ""}</p><div class="wc-log">${log.map((l) => `<div>${l}</div>`).join("")}</div>`,
+    html: (meIn && champ === MN ? `<p class="wc-fame"><b>${T("⭐ 名声 +60", "⭐ Fame +60")}</b></p>` : "") + `<p class="wc-my">${MT} <b>${krRes}</b></p>` + wcResult,
     buttons: [{ label: "移籍市場へ", value: 1, cls: "btn-primary" }] });
   if (meIn && champ === MN && typeof achToast === "function") achToast();   // 월드컵 우승으로 열리는 업적과 칭호를 바로 알려요
 }
