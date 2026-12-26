@@ -2234,6 +2234,21 @@ function defTotals(seasons) {
   for (const s of seasons || []) { if (s.ic != null) t.n++; t.tc += s.tc || 0; t.ic += s.ic || 0; t.cl += s.cl || 0; t.cs += s.cs || 0; t.sv += s.sv || 0; }
   return t;
 }
+/* 우승과 수상을 시즌별로 묶어요. 시즌은 문구 맨 앞("8시즌 ", "Season 8 ", "第8赛季 ")에서 읽고, 시즌이 없는 문구는 맨 아래에 모아요.
+ * list: [문구, 시즌 뒤에 붙일 말, 종류("tr" 우승 · "wc" 월드컵 성적 · 없으면 수상)]. 수상에 이미 있는 우승은 한 번만 보여요 */
+function awardsBySeason(list) {
+  const by = new Map();
+  for (const [raw, pre = "", kind = ""] of list) {
+    const t = String(raw), m = /^(\D{0,8}(\d+)[^\s\d]*?(?:季|\s))\s*(.+)$/.exec(t), n = m ? +m[2] : Infinity, text = m ? m[3] : t;
+    if (!by.has(n)) by.set(n, { label: m ? m[1].trim() : "", items: [] });
+    by.get(n).items.push({ text, pre, kind });
+  }
+  return `<div class="aw-seasons">${[...by].sort((a, b) => (a[0] === b[0] ? 0 : a[0] - b[0])).map(([, g]) => {
+    const aw = g.items.filter((x) => !x.kind).map((x) => x.text);
+    const show = g.items.filter((x) => !(x.kind === "tr" && aw.some((a) => a.includes(x.text))) && !(x.kind === "wc" && x.text.includes("🏆") && aw.some((a) => a.includes("🌍"))));
+    return `<div class="aw-season"><b>${esc(g.label)}</b><div class="aw-list">${show.map((x) => `<span>${esc(x.pre + x.text)}</span>`).join("")}</div></div>`;
+  }).join("")}</div>`;
+}
 function openCareer() {
   const c = S.career, isDef = S.pos === "df" || S.pos === "gk", DT = defTotals(c.seasons);
   const yRows = S.youth.apps ? `<p class="small">유스 ${S.youth.apps}경기 ⚽${S.youth.g} 🅰️${S.youth.a} · 우승 ${S.youth.trophies}회 · 평균 ${avg(S.youth.ratings).toFixed(2)}</p>` : "";
@@ -2245,7 +2260,7 @@ function openCareer() {
       <p class="label">통산 기록 (지난 시즌까지)</p>
       <div class="mystats"><span><b>${c.apps}</b><small>경기</small></span><span><b>${c.g}</b><small>⚽ 골</small></span><span><b>${c.a}</b><small>🅰️ 도움</small></span><span><b>${c.mom}</b><small>⭐ MOM</small></span>${isDef ? `<span><b>${DT.tc}</b><small>${T("🛡️ 태클", "🛡️ Tackles")}</small></span><span><b>${DT.ic}</b><small>${T("✂️ 가로채기", "✂️ Interceptions")}</small></span><span><b>${S.pos === "gk" ? DT.sv : DT.cs}</b><small>${S.pos === "gk" ? T("🧤 선방", "🧤 Saves") : T("🧱 무실점", "🧱 Clean sheets")}</small></span>` : ""}<span><b>${c.caps || 0}</b><small>${NATIONS[myNat()].flag} A매치 · ${(c.ig || 0) + (c.wcG || 0)}골</small></span><span><b class="fm">${fameGrade(S.fame).name}</b><small>명성</small></span></div>
       ${c.wc && c.wc.length ? `<div class="car-wc">${c.wc.map((w) => `<span>🌍 ${esc(w)}</span>`).join("")}</div>` : ""}
-      ${c.awards.length ? `<p class="label">우승과 수상</p><div class="aw-list">${c.awards.map((a) => `<span>${a}</span>`).join("")}</div>` : ""}
+      ${c.awards.length ? `<p class="label">우승과 수상</p>${awardsBySeason(c.awards.map((a) => [a]))}` : ""}
       ${S.phase === "pro" ? `<div class="car-score"><span>현재 커리어 점수${DF().mult !== 1 ? ` (난이도 ${DF().name} ×${DF().mult})` : ""}</span><b>${careerScore()}</b><em>${gradeOf(careerScore())}</em></div>` : ""}`,
     buttons: [{ label: "닫기", value: 1, cls: "btn-primary" }],
   });
@@ -2370,7 +2385,7 @@ function openHofDetail(e, rank) {
   } else if (e.club) html += `<p class="small">마지막 클럽: ${esc(e.club)}</p>`;
   if (isDef && !dfT) html += `<p class="small">${T("수비 기록(태클 · 가로채기 · 무실점)은 v2.4.2 이후 은퇴한 선수부터 보여요", "Defensive stats (tackles, interceptions, clean sheets) show for players retired after v2.4.2")}</p>`;
   const tr = d ? A(d.tr) : [], aw = d ? A(d.aw) : [], wc = d ? A(d.wc) : [];
-  if (tr.length || aw.length || wc.length) html += `<p class="label">우승과 수상</p><div class="aw-list">${[...tr.map((t) => "🏆 " + esc(t)), ...wc.map((t) => "🌍 월드컵 " + esc(t)), ...aw.map((t) => esc(t))].map((a) => `<span>${a}</span>`).join("")}</div>`;
+  if (tr.length || aw.length || wc.length) html += `<p class="label">우승과 수상</p>${awardsBySeason([...tr.map((t) => [t, "🏆 ", "tr"]), ...wc.map((t) => [t, "🌍 월드컵 ", "wc"]), ...aw.map((t) => [t])])}`;
   if (e.rival) html += `<p class="label">⚔️ 라이벌 ${esc(e.rival)}</p><p class="small">${h2h ? `맞대결 ${N(h2h[0])}승 ${N(h2h[1])}무 ${N(h2h[2])}패` : ""}${d && A(d.rvs).length === 3 ? ` · 라이벌 통산 ⚽${N(d.rvs[0])} 🅰️${N(d.rvs[1])} 🏅${N(d.rvs[2])}` : ""}</p>`;
   if (d && A(d.y).length === 4 && d.y[0]) html += `<p class="small">유스 ${N(d.y[0])}경기 ⚽${N(d.y[1])} 🅰️${N(d.y[2])} · 우승 ${N(d.y[3])}회${d.fame ? " · " + esc(d.fame) : ""}</p>`;
   if (e.date) html += `<p class="small">${esc(e.date)} 은퇴</p>`;
