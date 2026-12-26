@@ -323,7 +323,7 @@ function newSim(H, A, opt = {}) {
       if (ok) {
         xp.pc++; lastPass = { p: c.p, side, t, n: acts.length }; stall[side] = up(side, q.x) - up(side, x0) > .04 ? 0 : stall[side] + 1; give(side, q, { x: q.x + (side === "home" ? .012 : -.012), y: q.y });
         if (ch.k === "cross") { // 크로스는 받자마자 헤더·발리
-          tick(a);
+          tick(a, true);
           const xg = clamp(xgAt(up(side, ball.x), ball.y) * ENGP.crossXg, .02, .3);
           const ev = shotEv(carrier, side, D, xg, { head: true });
           const a2 = lg({ k: "shot", s: side, p: carrier.p, x0: ball.x, y0: ball.y, x1: side === "home" ? 1 : 0, y1: .5 + rand(-.06, .06), d: 1.6, ev, head: true });
@@ -357,10 +357,10 @@ function newSim(H, A, opt = {}) {
         const xd = X(c.p, side), xt = X(ch.nd.p, D); xd.da++; xt.ta++;
         const inBox = up(side, ch.to.x) > .84 && Math.abs(ch.to.y - .5) < .3;
         if (canMomDefDrib(ch.nd.p, bu)) { a.pending = true; a.ps = ch.ps; a.ev = { mom: "tackle", min: minute(), side, sh: c.p, df: ch.nd.p, gk: (P[D].find((o) => o.role === "gk") || P[D][0]).p, xg: xgAt(up(side, ch.to.x), ch.to.y), dd: 1 }; momLast = minute(); momN++; return a; }
-        if (Math.random() < ch.ps) { xd.dc++; a.ok = true; ball = { ...ch.to }; c.x = ball.x; c.y = ball.y; if (inBox && Math.random() < ENGP.penW) { a.foul = true; tick(a); return penalty(c, side, D); } }
+        if (Math.random() < ch.ps) { xd.dc++; a.ok = true; ball = { ...ch.to }; c.x = ball.x; c.y = ball.y; if (inBox && Math.random() < ENGP.penW) { a.foul = true; tick(a, true); return penalty(c, side, D); } }
         else {
           a.ok = false; xt.tc++; a.to = ch.nd.p;
-          if (Math.random() < .09) { a.foul = true; if (inBox && Math.random() < ENGP.penF) { tick(a); return penalty(c, side, D); } restart = "fk"; restartAt = side; }
+          if (Math.random() < .09) { a.foul = true; if (inBox && Math.random() < ENGP.penF) { tick(a, true); return penalty(c, side, D); } restart = "fk"; restartAt = side; }
           else give(D, ch.nd);
         }
       } else { ball = { ...ch.to }; a.ok = true; }
@@ -419,7 +419,7 @@ function newSim(H, A, opt = {}) {
         X(taker.p, side).pc++; lastPass = { p: taker.p, side, t, n: acts.length };
         give(side, { ...tgt, x: box.x, y: box.y }, box); carrier = tgt; tgt.x = box.x; tgt.y = box.y;
         const a1 = lg({ k: "cross", s: side, p: taker.p, q: tgt.p, x0: cx, y0: cy, x1: box.x, y1: box.y, d: 2, ok: true });
-        tick(a1);
+        tick(a1, true);
         const ev = shotEv(tgt, side, side2(side), clamp(.06 + rand(0, .07), .03, .2), { head: true });
         const a2 = lg({ k: "shot", s: side, p: tgt.p, x0: box.x, y0: box.y, x1: side === "home" ? 1 : 0, y1: .5 + rand(-.06, .06), d: 1.6, ev, head: true });
         if (canMom(tgt.p)) { ev.mom = "shot"; a2.pending = true; momLast = minute(); momN++; return a2; }
@@ -430,9 +430,11 @@ function newSim(H, A, opt = {}) {
       ball = box; clearBall(side2(side), dfn, null); tick(a1); return a1;
     }
   }
-  function tick(a) {
+  /* cont: 바로 슈팅으로 이어지는 플레이(크로스, 코너킥, 페널티킥 반칙). 시간만 더하고 하프타임과 종료는 그 슈팅이 끝난 뒤에 불러요 */
+  function tick(a, cont) {
     if (opt.rec) { a.nb = [ball.x, ball.y]; a.nr = restart; a.nh = restart || !carrier ? null : [poss, carrier.p]; }   // 끝난 뒤 공 위치, 이어질 세트피스, 공 가진 선수
     t += a.d; possT[a.s] += a.d;
+    if (cont) return;
     if (half === 1 && t >= END1) { half = 2; t = 45 * 60; restart = "kickoff"; restartAt = side2(acts[0] ? acts[0].s : "home"); lg({ k: "half", s: "home", d: 0 }); }
     else if (t >= END2) { done = true; lg({ k: "end", s: "home", d: 0 }); }
   }

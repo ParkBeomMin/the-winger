@@ -66,7 +66,7 @@ const KR_GIVEN2 = ["재현", "승우", "민재", "강인", "희찬", "준호", "
   "정우", "윤호", "상훈", "규민", "범준", "찬영", "세진", "형준"];
 const NAT_KIT = { kr: ["#d6202a", "#1c3f94"], jp: ["#1c3f94", "#fff"], br: ["#f6d23a", "#1f8a4c"], ar: ["#8fc4ff", "#fff"], es: ["#c8102e", "#f6d23a"],
   pt: ["#8a1c2b", "#1f8a4c"], en: ["#f2f2f2", "#1c3f94"], fr: ["#1c3f94", "#fff"], de: ["#f2f2f2", "#111"], nl: ["#ff8c3a", "#111"], it: ["#2c6fd6", "#fff"],
-  us: ["#f2f2f2", "#1c3f94"], mx: ["#1f6b3a", "#fff"], sa: ["#1f8a4c", "#fff"], ma: ["#b3202c", "#1f6b3a"], ng: ["#35b56a", "#fff"] };
+  us: ["#f2f2f2", "#1c3f94"], mx: ["#1f6b3a", "#fff"], sa: ["#1f8a4c", "#fff"], ma: ["#b3202c", "#1f6b3a"], ng: ["#35b56a", "#fff"], cn: ["#d7262e", "#ffd84a"] };
 
 let W = null;   // S.world
 
@@ -154,7 +154,7 @@ const CLR_W = { df: 3.0, gk: 1.0, mf: .6, wg: .25, fw: .3 };    // 걷어내기
 const passPct = (s) => s && s.pa ? Math.round(s.pc / s.pa * 100) : 0;
 
 function natName(nat, used) {
-  const one = () => nat === "kr" ? pick(KR_SUR) + pick([...KR_GIVEN, ...KR_GIVEN2]) : pick(NAME_POOL[nat][0]) + " " + pick(NAME_POOL[nat][1]);
+  const one = () => nat === "kr" ? pick(KR_SUR) + pick([...KR_GIVEN, ...KR_GIVEN2]) : nat === "cn" ? cnName() : pick(NAME_POOL[nat][0]) + " " + pick(NAME_POOL[nat][1]);
   // 내 선수·라이벌과 같은 이름은 만들지 않아요 (팀 동료·상대·감독 모두, v2.9.1)
   const mine = typeof S !== "undefined" && S ? [S.name, S.rival && S.rival.name].filter(Boolean) : [];
   for (let i = 0; i < 25; i++) { const n = one(); if (!used.has(n) && !mine.includes(n)) { used.add(n); return n; } }
@@ -1013,14 +1013,18 @@ function ensureNats(only) {
   }
   return n;
 }
-const WC_N = 16;
+const WC_N = 16, WC_LOT = 2;   // WC_LOT: 추첨으로 정하는 자리 수
+/* 16개국: 한국, 일본, 내 국적은 자동 출전이고 나머지는 전력순이에요. 마지막 2자리는 하위 3개국이 추첨해요 (v2.18.0).
+ * 대진은 시작할 때 S.wcRun에 남아서 이어 할 때 다시 추첨하지 않아요.
+ * 치르던 월드컵을 이어 할 때는 선수 국적을 바꾸지 않아요 (명단과 대진이 그대로 남게) */
 function wcField() {
-  ensureNats();
+  if (!(S.wcRun && S.pro && S.wcRun.season === S.pro.season)) ensureNats();
   let sq = nationSquads(NAT_MIN);
   if (Object.keys(sq).length < WC_N) sq = nationSquads(11);
-  const asia = ["kr", "jp"].filter((n) => sq[n]);
-  const rest = Object.values(sq).filter((s) => !asia.includes(s.nat)).sort((a, b) => b.str - a.str).slice(0, WC_N - asia.length).map((s) => s.nat);
-  return { sq, field: [...asia, ...rest] };
+  const auto = [...new Set(["kr", "jp", myNat()])].filter((n) => sq[n]);
+  const rest = Object.values(sq).filter((s) => !auto.includes(s.nat)).sort((a, b) => b.str - a.str).map((s) => s.nat);
+  const sure = WC_N - auto.length - WC_LOT, lot = rest.slice(sure, sure + WC_LOT + 1).map((n) => [Math.random(), n]).sort((a, b) => a[0] - b[0]).slice(0, WC_LOT).map(([, n]) => n);
+  return { sq, field: [...auto, ...rest.slice(0, sure), ...lot] };
 }
 /* 조 추첨: 전력순 4개 포트에서 한 나라씩 4개 조로 */
 function wcDraw(sq, field) {
@@ -1028,8 +1032,8 @@ function wcDraw(sq, field) {
   for (let k = 0; k < 4; k++) ord.slice(k * 4, k * 4 + 4).map((n) => [Math.random(), n]).sort((a, b) => a[0] - b[0]).forEach(([, n], i) => groups[i].push(n));
   return groups;
 }
-const NAT_FORM = { kr: "4-2-3-1", jp: "4-2-3-1", br: "4-3-3", ar: "4-4-2", es: "4-3-3", pt: "4-3-3", en: "4-2-3-1", fr: "4-3-3", de: "4-2-3-1", nl: "4-3-3", it: "3-5-2", us: "4-4-2", mx: "4-3-3", sa: "4-2-3-1", ma: "4-3-3", ng: "4-4-2" };
-const NAT_STYLE = { kr: "prs", jp: "pos", br: "bal", ar: "cnt", es: "pos", pt: "bal", en: "prs", fr: "cnt", de: "prs", nl: "pos", it: "def", us: "prs", mx: "pos", sa: "cnt", ma: "def", ng: "cnt" };
+const NAT_FORM = { kr: "4-2-3-1", jp: "4-2-3-1", br: "4-3-3", ar: "4-4-2", es: "4-3-3", pt: "4-3-3", en: "4-2-3-1", fr: "4-3-3", de: "4-2-3-1", nl: "4-3-3", it: "3-5-2", us: "4-4-2", mx: "4-3-3", sa: "4-2-3-1", ma: "4-3-3", ng: "4-4-2", cn: "4-4-2" };
+const NAT_STYLE = { kr: "prs", jp: "pos", br: "bal", ar: "cnt", es: "pos", pt: "bal", en: "prs", fr: "cnt", de: "prs", nl: "pos", it: "def", us: "prs", mx: "pos", sa: "cnt", ma: "def", ng: "cnt", cn: "def" };
 function natTeam(sq, nat) {
   const ps = [...sq[nat].xi, ...sq[nat].bench], xi = bestXI(ps, true, NAT_FORM[nat] || "4-3-3");
   const bench = benchOf(ps, xi);
