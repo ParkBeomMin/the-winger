@@ -659,5 +659,14 @@
  "\"패스 감각 훈련공\"": "\"Passing touch ball\"",
  "\"패스 +2\"": "\"Passing +2\"",
  "\"컴프레션 웨어\"": "\"Compression wear\"",
- "\"체력 +2\"": "\"Stamina +2\""
+ "\"체력 +2\"": "\"Stamina +2\"",
+ "`${e.g}${T(\"골\", e.g === 1 ? \" goal\" : \" goals\")}`": "`${e.g}${T(\"골\", e.g === 1 ? \" goal\" : \" goals\")}`",
+ "`${e.a}${T(\"도움\", e.a === 1 ? \" assist\" : \" assists\")}`": "`${e.a}${T(\"도움\", e.a === 1 ? \" assist\" : \" assists\")}`",
+ "`${T(\"평점\", \"Rating\")} ${e.avg.toFixed(1)}`": "`${T(\"평점\", \"Rating\")} ${e.avg.toFixed(1)}`",
+ "`${R(e)} · ${e.cs}${T(\"무실점\", e.cs === 1 ? \" clean sheet\" : \" clean sheets\")}`": "`${R(e)} · ${e.cs}${T(\"무실점\", e.cs === 1 ? \" clean sheet\" : \" clean sheets\")}`",
+ "`${T(\"\", \"Age \")}${e.ag}${T(\"세\", \"\")} · ${line(e)}`": "`${T(\"\", \"Age \")}${e.ag}${T(\"세\", \"\")} · ${line(e)}`",
+ "`${scorer[topId]}${T(\"골\", \" goals\")}`": "`${scorer[topId]}${T(\"골\", \" goals\")}`",
+ "`🌍 월드컵 우승: ${NATIONS[champ].flag} ${NATIONS[champ].name}! 득점왕 ${boot ? boot.n + \" \" + scorer[boot.id] + \"골\" : \"-\"}`": "`🌍 World Cup winner: ${NATIONS[champ].flag} ${NATIONS[champ].name}! Golden Boot ${boot ? boot.n + \" \" + scorer[boot.id] + \" goals\" : \"-\"}`",
+ "`${year}시즌 🌍 ${x.rec}`": "`Season ${year} 🌍 ${x.rec}`",
+ "`<div class=\"wc-res\"><p class=\"label\">${T(\"대회 수상\", \"Awards\")}</p>${aws.map((x) => `<div class=\"wc-aw ${x.id === \"me\" ? \"me\" : \"\"}\"><span>${x.em} ${x.name}</span><div><b>${x.nat ? NATIONS[x.nat].flag + \" \" : \"\"}${esc(x.n)}</b><small>${x.txt}</small></div></div>`).join(\"\")}\n    <p class=\"label\">${T(\"결승\", \"Final\")}</p>${mRow(fin)}<p class=\"label\">${T(\"4강\", \"Semi-finals\")}</p>${[sf1, sf2].map(mRow).join(\"\")}<p class=\"label\">${T(\"8강\", \"Quarter-finals\")}</p>${qf.map(mRow).join(\"\")}\n    <p class=\"label\">${T(\"조별리그 (누르면 펼쳐져요)\", \"Group stage (tap to open)\")}</p>${groups.map((g, i) => `<details class=\"wc-g\"><summary>${T(ABC[i] + \"조\", \"Group \" + ABC[i])} <span>${adv[i].map((n) => `${NATIONS[n].flag} ${NATIONS[n].name}`).join(\" · \")}</span></summary>${wcTable(i, true)}${gm[i].map(mRow).join(\"\")}</details>`).join(\"\")}</div>`": "`<div class=\"wc-res\"><p class=\"label\">${T(\"대회 수상\", \"Awards\")}</p>${aws.map((x) => `<div class=\"wc-aw ${x.id === \"me\" ? \"me\" : \"\"}\"><span>${x.em} ${x.name}</span><div><b>${x.nat ? NATIONS[x.nat].flag + \" \" : \"\"}${esc(x.n)}</b><small>${x.txt}</small></div></div>`).join(\"\")}\n    <p class=\"label\">${T(\"결승\", \"Final\")}</p>${mRow(fin)}<p class=\"label\">${T(\"4강\", \"Semi-finals\")}</p>${[sf1, sf2].map(mRow).join(\"\")}<p class=\"label\">${T(\"8강\", \"Quarter-finals\")}</p>${qf.map(mRow).join(\"\")}\n    <p class=\"label\">${T(\"조별리그 (누르면 펼쳐져요)\", \"Group stage (tap to open)\")}</p>${groups.map((g, i) => `<details class=\"wc-g\"><summary>${T(ABC[i] + \"조\", \"Group \" + ABC[i])} <span>${adv[i].map((n) => `${NATIONS[n].flag} ${NATIONS[n].name}`).join(\" · \")}</span></summary>${wcTable(i, true)}${gm[i].map(mRow).join(\"\")}</details>`).join(\"\")}</div>`"
 }
