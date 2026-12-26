@@ -963,16 +963,18 @@ function ensureNats(only) {
   }
   return n;
 }
-const WC_N = 16;
-/* 16개국: 한국, 일본, 내 국적은 자동 출전이고 나머지는 전력순이에요 (v2.18.0).
+const WC_N = 16, WC_LOT = 2;   // WC_LOT: 추첨으로 정하는 자리 수
+/* 16개국: 한국, 일본, 내 국적은 자동 출전이고 나머지는 전력순이에요. 마지막 2자리는 하위 3개국이 추첨해요 (v2.18.0).
+ * 대진은 시작할 때 S.wcRun에 남아서 이어 할 때 다시 추첨하지 않아요.
  * 치르던 월드컵을 이어 할 때는 선수 국적을 바꾸지 않아요 (명단과 대진이 그대로 남게) */
 function wcField() {
   if (!(S.wcRun && S.pro && S.wcRun.season === S.pro.season)) ensureNats();
   let sq = nationSquads(NAT_MIN);
   if (Object.keys(sq).length < WC_N) sq = nationSquads(11);
   const auto = [...new Set(["kr", "jp", myNat()])].filter((n) => sq[n]);
-  const rest = Object.values(sq).filter((s) => !auto.includes(s.nat)).sort((a, b) => b.str - a.str).slice(0, WC_N - auto.length).map((s) => s.nat);
-  return { sq, field: [...auto, ...rest] };
+  const rest = Object.values(sq).filter((s) => !auto.includes(s.nat)).sort((a, b) => b.str - a.str).map((s) => s.nat);
+  const sure = WC_N - auto.length - WC_LOT, lot = rest.slice(sure, sure + WC_LOT + 1).map((n) => [Math.random(), n]).sort((a, b) => a[0] - b[0]).slice(0, WC_LOT).map(([, n]) => n);
+  return { sq, field: [...auto, ...rest.slice(0, sure), ...lot] };
 }
 /* 조 추첨: 전력순 4개 포트에서 한 나라씩 4개 조로 */
 function wcDraw(sq, field) {
