@@ -1613,7 +1613,7 @@ function openBallonInfo() {
   const cols = [I.top, I.me && I.me !== I.top ? I.me : null].filter(Boolean);
   const nm = (c) => `${NATIONS[c.nat] ? NATIONS[c.nat].flag : ""} ${esc(c.name)}`;
   const parts = cols.map(ballonParts);
-  const rows = parts[0].map((r, i) => `<tr><td>${r[0]}</td>${parts.map((p) => `<td><small>${p[i][1]}</small><b>${p[i][2] ? (p[i][2] > 0 ? "+" : "") + p[i][2].toFixed(1) : "0"}</b></td>`).join("")}</tr>`).join("");
+  const rows = parts[0].map((r, i) => `<tr><td>${r[0].replace(/\s*[(（](.+)[)）]$/, "<small>$1</small>")}</td>${parts.map((p) => `<td><small>${p[i][1]}</small><b>${p[i][2] ? (p[i][2] > 0 ? "+" : "") + p[i][2].toFixed(1) : "0"}</b></td>`).join("")}</tr>`).join("");
   modal({ title: T("🏅 バロンドール計算式", "🏅 Ballon d'Or formula"), wide: true,
     html: `<p class="small">${T("リーグ戦9試合以上出場した全選手を、下記スコアの合計で順位付けします。ポジション倍率：FW 1.0・WG 1.0・MF 1.1・DF 2.6", "Every player with 9+ league games is ranked by this total. Position factor: FW 1.0 · WG 1.0 · MF 1.1 · DF 2.6")}</p>
       <div class="hd-scroll"><table class="tbl bf"><tr><th></th>${cols.map((c, i) => `<th>${i === 0 ? "1. " : I.myRank + ". "}${nm(c)}</th>`).join("")}</tr>${rows}
