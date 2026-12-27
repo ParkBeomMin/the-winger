@@ -1,4 +1,4 @@
-// 리그 득점왕·도움왕 공동 수상 + 지난 시즌 보정 (v2.19.1)
+// 리그 득점왕·도움왕 공동 수상 + 지난 시즌 보정 (v2.19.2)
 const fs = require("fs"), path = require("path"), vm = require("vm"), assert = require("assert");
 const root = path.join(__dirname, "../..");
 function boot(l) {

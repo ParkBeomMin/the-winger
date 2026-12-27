@@ -1613,7 +1613,7 @@ function openBallonInfo() {
   const cols = [I.top, I.me && I.me !== I.top ? I.me : null].filter(Boolean);
   const nm = (c) => `${NATIONS[c.nat] ? NATIONS[c.nat].flag : ""} ${esc(c.name)}`;
   const parts = cols.map(ballonParts);
-  const rows = parts[0].map((r, i) => `<tr><td>${r[0]}</td>${parts.map((p) => `<td><small>${p[i][1]}</small><b>${p[i][2] ? (p[i][2] > 0 ? "+" : "") + p[i][2].toFixed(1) : "0"}</b></td>`).join("")}</tr>`).join("");
+  const rows = parts[0].map((r, i) => `<tr><td>${r[0].replace(/\s*[(（](.+)[)）]$/, "<small>$1</small>")}</td>${parts.map((p) => `<td><small>${p[i][1]}</small><b>${p[i][2] ? (p[i][2] > 0 ? "+" : "") + p[i][2].toFixed(1) : "0"}</b></td>`).join("")}</tr>`).join("");
   modal({ title: T("🏅 バロンドール計算式", "🏅 Ballon d'Or formula"), wide: true,
     html: `<p class="small">${T("リーグ戦9試合以上出場した全選手を、下記スコアの合計で順位付けします。ポジション倍率：FW 1.0・WG 1.0・MF 1.1・DF 2.6", "Every player with 9+ league games is ranked by this total. Position factor: FW 1.0 · WG 1.0 · MF 1.1 · DF 2.6")}</p>
       <div class="hd-scroll"><table class="tbl bf"><tr><th></th>${cols.map((c, i) => `<th>${i === 0 ? "1. " : I.myRank + ". "}${nm(c)}</th>`).join("")}</tr>${rows}
@@ -2371,7 +2371,7 @@ function fixDupSeasons() {
   if (removed) addLog(`🧹 同じシーズンが二重に記録されたもの${removed}件を整理しました`);
   S.dupFix = 1;
 }
-/* v2.19.1 전에 공동 득점왕인데 못 받은 상을 채워요. 시즌 기록의 리그 최다 골(lgTop)과 내 골이 같은데 👟가 없으면 지급 */
+/* v2.19.2 전에 공동 득점왕인데 못 받은 상을 채워요. 시즌 기록의 리그 최다 골(lgTop)과 내 골이 같은데 👟가 없으면 지급 */
 function fixTiedBoot() {
   const a = { name: "👟 得点王" };
   for (const s of S.career.seasons) {
