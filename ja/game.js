@@ -1743,7 +1743,10 @@ function mvpScore(p, lgId) {
 function leagueAwards(lgId) {
   const ps = leaguePlayers(lgId).filter((p) => p.s.ap >= 9);
   const best = (f) => ps.slice().sort(f)[0];
+  // 득점왕·도움왕은 기록이 같으면 모두 공동 수상 (boot·ast는 대표 1명, boots·asts는 공동 수상자 전원)
+  const tied = (k) => { const m = Math.max(0, ...ps.map((p) => p.s[k])); return ps.filter((p) => m > 0 && p.s[k] === m).sort((a, b) => (k === "g" ? b.s.a - a.s.a : b.s.g - a.s.g) || pAvg(b) - pAvg(a)); };
   return {
+    boots: tied("g"), asts: tied("a"),
     boot: best((a, b) => b.s.g - a.s.g || b.s.a - a.s.a || pAvg(b) - pAvg(a)),
     ast: best((a, b) => b.s.a - a.s.a || b.s.g - a.s.g || pAvg(b) - pAvg(a)),
     mvp: best((a, b) => mvpScore(b, lgId) - mvpScore(a, lgId)),
@@ -1774,8 +1777,8 @@ async function seasonEnd() {
   const AW = Object.fromEntries(LEAGUES.map((l) => [l.id, leagueAwards(l.id)]));
   const mineAw = AW[P.league];
   const awards = [];
-  if (mineAw.boot && mineAw.boot.id === "me" && P.s.g >= 5) awards.push({ k: "boot", name: "👟 得点王", w: 8 * lg.prestige });
-  if (mineAw.ast && mineAw.ast.id === "me" && P.s.a >= 4) awards.push({ k: "ast", name: "🎯 アシスト王", w: 6 * lg.prestige });
+  if (mineAw.boots.some((p) => p.id === "me") && P.s.g >= 5) awards.push({ k: "boot", name: "👟 得点王", w: 8 * lg.prestige });
+  if (mineAw.asts.some((p) => p.id === "me") && P.s.a >= 4) awards.push({ k: "ast", name: "🎯 アシスト王", w: 6 * lg.prestige });
   if (mineAw.mvp && mineAw.mvp.id === "me") awards.push({ k: "mvp", name: "👑 リーグMVP", w: 10 * lg.prestige });
   if (mineAw.young && mineAw.young.id === "me") awards.push({ k: "young", name: "🌟 最優秀若手選手賞", w: 6 });
   const posAw = (A, id) => [A.pm && A.pm.id === id && (A.pm.s.kp || 0) >= 15 ? "🎩 プレーメーカー賞" : "", A.wall && A.wall.id === id && defAct(A.wall.s) >= 40 ? "🛡️ 最優秀DF賞" : "", A.glove && A.glove.id === id && (A.glove.s.cs || 0) >= 5 ? "🧤 ゴールデングローブ" : ""].filter(Boolean);
@@ -1789,8 +1792,8 @@ async function seasonEnd() {
   const rvAwards = [];
   const RA = rvp.l != null ? AW[rvp.l] : null;
   if (RA) {
-    if (RA.boot && RA.boot.id === "rv") rvAwards.push("👟 得点王");
-    if (RA.ast && RA.ast.id === "rv") rvAwards.push("🎯 アシスト王");
+    if (RA.boots.some((p) => p.id === "rv")) rvAwards.push("👟 得点王");
+    if (RA.asts.some((p) => p.id === "rv")) rvAwards.push("🎯 アシスト王");
     if (RA.mvp && RA.mvp.id === "rv") rvAwards.push("👑 リーグMVP");
     rvAwards.push(...posAw(RA, "rv"));
     if (RA.champ === rvp.c) { rvAwards.push("🏆 リーグ優勝"); rv.career.trophies++; }
@@ -1803,7 +1806,7 @@ async function seasonEnd() {
   for (const l of LEAGUES) sortedTable(l.id).forEach(([c], i, t) => { RP[c] = [i + 1, ballonRank(i + 1, t.length)]; });
   const cands = Object.values(W.p).filter((p) => p.c && p.s.ap >= 9).map((p) => {
     const l = W.c[p.c].l, [rank, rp] = RP[p.c];
-    return { id: p.id, name: p.n, nat: p.nat, rank, rp, club: p.c, pos: p.r, ovr: pOvr(p), tier: LEAGUES[l].tier, avg: pAvg(p), g: p.s.g + p.cs.g + ((WCW && WCW.goals && WCW.goals[p.id]) || 0), bg: p.cs.g + ((WCW && WCW.goals && WCW.goals[p.id]) || 0), rc: p.s.rc || 0, dfa: defAct(p.s), cs: p.s.cs || 0, kp: p.s.kp || 0, a: p.s.a + p.cs.a, boot: !!AW[l].boot && AW[l].boot.id === p.id, ast: !!AW[l].ast && AW[l].ast.id === p.id, mvp: !!AW[l].mvp && AW[l].mvp.id === p.id, cup: cupBonus(p.c), wc: WCW ? (WCW.nat === p.nat ? 15 : WCW.runner === p.nat ? 6 : 0) : 0 };
+    return { id: p.id, name: p.n, nat: p.nat, rank, rp, club: p.c, pos: p.r, ovr: pOvr(p), tier: LEAGUES[l].tier, avg: pAvg(p), g: p.s.g + p.cs.g + ((WCW && WCW.goals && WCW.goals[p.id]) || 0), bg: p.cs.g + ((WCW && WCW.goals && WCW.goals[p.id]) || 0), rc: p.s.rc || 0, dfa: defAct(p.s), cs: p.s.cs || 0, kp: p.s.kp || 0, a: p.s.a + p.cs.a, boot: AW[l].boots.includes(p), ast: AW[l].asts.includes(p), mvp: !!AW[l].mvp && AW[l].mvp.id === p.id, cup: cupBonus(p.c), wc: WCW ? (WCW.nat === p.nat ? 15 : WCW.runner === p.nat ? 6 : 0) : 0 };
   }).map((c) => ({ ...c, sc: ballonScore(c) })).sort((a, b) => b.sc - a.sc);
   // 같은 팀 표 나눔: 팀 성적 보너스(리그 순위 + 대륙컵)는 팀 1등 후보만 100%, 2등 60% · 3등 40% · 4등 30% · 그 아래 25% (실제 투표처럼 같은 팀 표가 갈려요)
   { const seen = {}; for (const c of cands) { const n = seen[c.club] = (seen[c.club] || 0) + 1; const tp = Math.max(0, c.rp) + (c.cup || 0); c.split = tp * (1 - (BALLON_SPLIT[n - 1] ?? BALLON_SPLIT[BALLON_SPLIT.length - 1])); c.sc -= c.split; } cands.sort((a, b) => b.sc - a.sc); }
@@ -1828,7 +1831,7 @@ async function seasonEnd() {
   const goalsHTML = typeof goalsSettle === "function" ? goalsSettle() : "";
   const achNew = typeof achCheck === "function" ? achCheck({}) : [];
   achNew.forEach((m) => addLog(m));
-  for (const l of LEAGUES) news(`🏆 ${l.flag} ${l.name} ${P.season}シーズン目優勝：${AW[l.id].champ}${AW[l.id].boot ? ` · 得点王 ${AW[l.id].boot.n} ${AW[l.id].boot.s.g}ゴール` : ""}`);
+  for (const l of LEAGUES) news(`🏆 ${l.flag} ${l.name} ${P.season}シーズン目優勝：${AW[l.id].champ}${AW[l.id].boot ? ` · 得点王 ${AW[l.id].boots.map((p) => p.n).join(", ")} ${AW[l.id].boot.s.g}ゴール` : ""}`);
 
   const myI = seasonImpact(W.p.me), rvI = rvp.s && rvp.s.ap ? seasonImpact(rvp) : 0, dI = myI - rvI;
   const impVerdict = `${!rvI || dI > .05 ? "🔥 今シーズンは自分の勝ち！" : dI < -.05 ? "😤 今シーズンはライバルが一歩上でした" : "🤝 互角の勝負"} <small>（活躍スコア ${myI.toFixed(2)} : ${rvI ? rvI.toFixed(2) : "-"}）</small>`;
@@ -1837,7 +1840,7 @@ async function seasonEnd() {
   const myRow = (n) => n === P.club ? "me" : n === rvp.c ? "rv" : "";
   const pl = (p) => `<a class="pl" data-pid="${p.id}">${esc(p.n)}</a>`;
   const plRow = (p, v) => `<div class="bl ${p.id === "me" ? "me" : p.id === "rv" ? "rv" : ""}"><b>${pl(p)}${p.id === "rv" ? " ⚔️" : ""}</b><small>${esc(shortName(p.c))}</small><em>${v}</em></div>`;
-  const awLine = (l) => { const A = AW[l.id]; return `<div class="aw-row"><b>${l.flag} ${l.name}</b> 🏆 ${esc(A.champ)} · 👟 ${A.boot ? `${pl(A.boot)} ${A.boot.s.g}ゴール` : "-"} · 👑 ${A.mvp ? pl(A.mvp) : "-"}</div>`; };
+  const awLine = (l) => { const A = AW[l.id]; return `<div class="aw-row"><b>${l.flag} ${l.name}</b> 🏆 ${esc(A.champ)} · 👟 ${A.boot ? `${A.boots.map(pl).join(", ")} ${A.boot.s.g}ゴール` : "-"} · 👑 ${A.mvp ? pl(A.mvp) : "-"}</div>`; };
   const cupLine = Object.entries(S.cups).map(([k, c]) => `<div class="aw-row"><b>${CUPS[k].emoji} ${CUPS[k].name}</b> 優勝 ${esc(c.winner || "-")}${c.teams.includes(P.club) ? ` · 自チーム：${c.winner === P.club ? "🏆 優勝" : "敗退"}` : ""}</div>`).join("");
   const wcWon = !!WCW && cands.some((c) => c.id === "me" && c.wc === 15) && (S.career.wcW || []).includes(P.season - 1);   // 지난 시즌 뒤에 열린 월드컵
   const heroAw = awards.find((a) => a.k === "ballon") || awards[0];
@@ -2368,6 +2371,19 @@ function fixDupSeasons() {
   if (removed) addLog(`🧹 同じシーズンが二重に記録されたもの${removed}件を整理しました`);
   S.dupFix = 1;
 }
+/* v2.19.1 전에 공동 득점왕인데 못 받은 상을 채워요. 시즌 기록의 리그 최다 골(lgTop)과 내 골이 같은데 👟가 없으면 지급 */
+function fixTiedBoot() {
+  const a = { name: "👟 得点王" };
+  for (const s of S.career.seasons) {
+    const i = LEAGUES.findIndex((l) => l.id === s.league);
+    if (!s.lgTop || i < 0 || s.apps < 9 || s.g < 5 || s.g !== s.lgTop[i] || (s.awards || []).some((x) => x.includes("👟"))) continue;
+    const w = 8 * LEAGUES[i].prestige, P = s;
+    s.awards = [a.name, ...(s.awards || [])];
+    S.career.awards.push(`${P.season}シーズン目 ${a.name}`);
+    S.career.awardScore = (S.career.awardScore || 0) + w; S.fame += Math.round(w / 2);
+    addLog(`👟 ${s.season}シーズン目の得点王（同点受賞）を遅れて受け取りました（${s.g}ゴール）`);
+  }
+}
 function migrateLife() {
   S.gear = S.gear || {};
   for (const it of SHOP2) if (S.gear[it.id] == null) S.gear[it.id] = 0;
@@ -2478,6 +2494,7 @@ async function resume() {
   migrateLife();
   if (S.phase === "pro") ensureWorld();
   if (S.phase === "pro") { try { fixDupSeasons(); } catch (e) { console.warn("dupfix", e); } }
+  if (S.phase === "pro") { try { fixTiedBoot(); } catch (e) { console.warn("bootfix", e); } }
   if (S.phase === "pro" && !S.contract && S.pro) S.contract = { club: S.pro.club, years: 2, sal: Math.round(LEAGUES[S.pro.league].pay * Math.pow(OVR() / 65, 2)), rel: Math.max(1, Math.round(marketValue(W.p.me) * 1.6)), since: S.pro.season };
   if (S.phase === "pro") syncTrust();
   const gift = heirBonus();
