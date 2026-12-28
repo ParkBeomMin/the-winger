@@ -102,7 +102,8 @@ async function noticeRefresh() {
 }
 const notices = () => rdj(NOTICE_KEY) || [];
 const rewardNoticeKey = "w2-seen-web-rewards-training";
-function noticeUnread() { const seen = rdj(NOTICE_SEEN) || 0; return notices().filter((n) => n.at > seen).length + (W2Reward.notice && !rdj(rewardNoticeKey) ? 1 : 0); }
+const rewardNotice = () => typeof W2Reward !== "undefined" && W2Reward.notice;   // 옛 화면 저장본에는 rewarded.js가 없을 수 있어요
+function noticeUnread() { const seen = rdj(NOTICE_SEEN) || 0; return notices().filter((n) => n.at > seen).length + (rewardNotice() && !rdj(rewardNoticeKey) ? 1 : 0); }
 function noticeBadge() {
   const b = document.getElementById("btn-notice");
   if (b) { b.classList.toggle("has-dot", noticeUnread() > 0); b.dataset.n = noticeUnread() || ""; }
@@ -112,7 +113,7 @@ function noticeBadge() {
 function openNotices() {
   const list = notices().map((n) => n.title_en ? { ...n, title: n.title_en, body: n.body_en || n.body } : n);
   wrj(NOTICE_SEEN, Math.max(0, ...list.map((n) => n.at)));
-  if (W2Reward.notice) { list.push(W2Reward.notice); list.sort((a, b) => (b.pin ? 1 : 0) - (a.pin ? 1 : 0) || b.at - a.at); wrj(rewardNoticeKey, true); }
+  if (rewardNotice()) { list.push(rewardNotice()); list.sort((a, b) => (b.pin ? 1 : 0) - (a.pin ? 1 : 0) || b.at - a.at); wrj(rewardNoticeKey, true); }
   noticeBadge();
   modal({ title: "📢 お知らせ", wide: true,
     html: list.length ? list.map((n) => `<details class="notice" ${n.pin ? "open" : ""}><summary>${n.pin ? "📌 " : ""}<b>${esc(n.title)}</b> <small>${n.at ? new Date(n.at).toLocaleDateString("ja-JP") : ""}</small></summary><div>${esc(n.body || "").replace(/\n/g, "<br/>")}</div></details>`).join("") : "<p>まだお知らせはありません。</p>",

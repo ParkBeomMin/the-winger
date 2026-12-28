@@ -1303,6 +1303,7 @@ async function youthEnd() {
   S.pending = "offers";
   if (!S.world || !S.world.p || !S.world.p.me || !S.world.p.me.cs) { initWorld(); initLeagues(); initCups(null); }
   W = S.world;
+  ensureDiv2(); ensureCoaches();   // 제안 화면에서 멈춘 옛 저장: 뒤에 추가된 리그의 구단을 채워요 (없는 구단에 입단하면 오류)
   if (!W.p.rv.c) rivalPickClub();
   save();
   const score = scoutScore();
