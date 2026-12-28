@@ -90,6 +90,7 @@ const instReward = () => `<div class="inst-rw"><div><i>💰</i><b>${INST_L.money
 /* ---------- 권유 창: 시즌 결산 뒤, 7일에 한 번, 최대 3번 ---------- */
 function instCan(now = Date.now()) {
   const o = instRd(), env = instEnv();
+  if (!instIOS() && !/android/i.test(navigator.userAgent)) return false;   // PC에는 권하지 않아요 (첫 화면의 설치 버튼과 선물은 그대로)
   return !!env && env !== "app" && !o.got && !o.inst && (o.n || 0) < INST_MAX && !(o.at && now - o.at < INST_GAP);
 }
 async function instOffer(force) {

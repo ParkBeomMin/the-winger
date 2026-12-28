@@ -50,8 +50,13 @@ let done = false; process.on("exit", (c) => { if (!c && !done) { console.error("
     b.clock.now += 7 * DAY; await go(); assert.equal(c(), 3); b.clock.now += 99 * DAY; await go(); assert.equal(c(), 3); assert.deepEqual(names(b), Array(3).fill("pwa_offer_view"));
   });
   await t("안 띄우는 때: 앱, 설치함, 받음, PC", async () => {
-    for (const o of [{ app: true }, { store: { "w2-install": '{"inst":1}' } }, { store: { "w2-install": '{"got":"x"}' } }, { ua: UA.pc }]) { const b = boot("ko", o); await b.js("instOffer()"); assert.equal(b.seen.modal.length, 0); }
+    for (const o of [{ app: true }, { store: { "w2-install": '{"inst":1}' } }, { store: { "w2-install": '{"got":"x"}' } }, { ua: UA.pc }, { ua: UA.pc, prompt: true }]) { const b = boot("ko", o); await b.js("instOffer()"); assert.equal(b.seen.modal.length, 0); }
   });
+  await t("PC: 첫 화면 버튼으로 설치, 앱으로 열면 선물", async () => {
+    const b = boot("ko", { ua: UA.pc, prompt: true }); await b.js("instGo('title')"); assert.equal(b.seen.prompted, 1);
+    const a = boot("ko", { ua: UA.pc, app: true, answers: [1] }); await a.seen.every[0](); await a.seen.every[0](); assert.equal(a.js("S.money"), 1100);
+  });
+  await t("폰과 태블릿은 뜸", () => { for (const o of [{ prompt: true }, {}, { ua: UA.ios }, { ua: UA.ipad, touch: 5 }, { ua: UA.kakaoI }]) assert.equal(boot("ko", o).js("instCan()"), true); });
   await t("안드로이드는 설치 창을 바로", async () => {
     const b = boot("ko", { prompt: true, answers: [1] }); await b.js("instOffer()"); assert.equal(b.seen.prompted, 1); assert.equal(b.seen.modal.length, 1); assert.equal(b.seen.made, 0); assert.equal(b.js("installEvt"), null);
     b.seen.ev.appinstalled(); assert.equal(b.rec().inst, 1); assert.equal(b.rec().n, 1); assert.equal(b.seen.toast.length, 1);
