@@ -1888,6 +1888,7 @@ async function seasonEnd() {
     const n = $("ss-next"); if (n) n.onclick = () => res("next");
     const r = $("ss-retire"); if (r) r.onclick = () => res("retire");
   });
+  if (choice !== "retire" && !seasonAd(P.season) && typeof instOffer === "function") await instOffer();   // 📲 설치 권유 (광고가 나오는 시즌에는 안 띄워요)
   if (choice !== "retire") await loadingOn(wcNext ? "월드컵 여는 중" : "이적 시장 여는 중");
   if (typeof adNext === "function" && seasonAd(P.season)) await adNext("season_end");
   if (choice === "retire") return retire();
@@ -2515,7 +2516,7 @@ async function resume() {
 const errBrief = (x) => { const s = String((x && (x.stack || x.message)) || x || ""); const m = s.split("\n"); const at = (m.find((l) => /\.js/.test(l)) || "").replace(/^.*\/([^/]+\.js)[^:]*:(\d+):(\d+).*$/, "$1:$2"); return (m[0] || "").slice(0, 80) + (at ? " @" + at : ""); };
 /* 게임 코드가 아닌 오류는 거르기 (v2.9.0): 브라우저의 ResizeObserver 알림, 게임 파일이 아닌 곳(광고·확장 프로그램·다른 주소)에서 난 오류는
  * 중복 누름 막기(busy)를 풀지 않고, 안내도 띄우지 않고, js_error로도 기록하지 않아요. 출처를 모르는 오류와 게임 파일 오류는 그대로 처리해요. */
-const GAME_JS = /\/(?:en\/)?(?:ads|data|avatar|match|sound|minigames|events|life|world|engine|game|cloud|online|nav|share|ach|en-patch)\.js$/;
+const GAME_JS = /\/(?:en\/)?(?:ads|data|avatar|match|sound|minigames|events|life|world|engine|game|cloud|online|nav|share|ach|install|en-patch)\.js$/;
 function errSrcKind(url) {   // "game" | "other" | "" (모름)
   if (!url) return "";
   try { const u = new URL(url, location.href); if (u.origin !== location.origin) return "other"; return GAME_JS.test(u.pathname) ? "game" : "other"; } catch { return ""; }

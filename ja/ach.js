@@ -367,6 +367,7 @@ function titleFxText(id) {
   if (x.rvRt) o.push(T(`ライバル戦の採点 +${x.rvRt}`, `Rating +${x.rvRt} vs your rival`));
   if (x.mast) o.push(T(`熟練度 +${Math.round(x.mast * 100)}%`, `Mastery +${Math.round(x.mast * 100)}%`));
   if (x.fever) o.push(T(`フィーバー効果 +${Math.round(x.fever * 100)}%`, `Fever bonuses +${Math.round(x.fever * 100)}%`));
+  if (x.note) o.push(x.note);
   if (x.goalFame) o.push(T(`ゴールを決めた試合の名声 +${x.goalFame}`, `+${x.goalFame} fame when you score`));
   return o.join({ zh: "，", ja: "、" }[window.W2_LANG] || ", ");
 }

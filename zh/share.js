@@ -16,6 +16,7 @@ const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.MSS
 addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvt = e; titleExtras(); });
 addEventListener("appinstalled", () => { installEvt = null; titleExtras(); if (typeof track === "function") track("pwa_install"); });
 async function installApp() {
+  if (typeof instGo === "function") return instGo("title");   // install.js. 아래는 옛 화면 저장본용
   if (installEvt) { installEvt.prompt(); const r = await installEvt.userChoice.catch(() => null); if (r && r.outcome === "accepted") toast(T("📲 已添加到主屏幕!", "📲 Added to your home screen!")); installEvt = null; titleExtras(); return; }
   if (isIOS()) return modal({ emoji: "📲", title: T("添加到主屏幕", "Add to Home Screen"), html: T("<p>点击Safari下方的<b>分享按钮(□↑)</b> → <b>添加到主屏幕</b>,就能像应用一样直接运行。</p>", "<p>In Safari, tap the <b>Share button (□↑)</b> → <b>Add to Home Screen</b> to launch it like an app.</p>"), buttons: [{ label: T("知道了", "Got it"), value: 1, cls: "btn-primary" }] });
   modal({ emoji: "📲", title: T("添加到主屏幕", "Add to Home Screen"), html: T("<p>请在浏览器菜单(⋮)中点击<b>添加到主屏幕</b>或<b>安装应用</b>。</p>", "<p>Open the browser menu (⋮) and choose <b>Add to Home screen</b> or <b>Install app</b>.</p>"), buttons: [{ label: T("知道了", "Got it"), value: 1, cls: "btn-primary" }] });
