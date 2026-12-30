@@ -179,6 +179,29 @@ function crestId(club) {
 }
 const CREST_ID = {}, CREST_KIT = {};
 LEAGUES.forEach((l) => l.clubs.forEach((c, i) => { CREST_ID[c[0]] = `crest_${l.id}_${i}`; CREST_KIT[c[0]] = [c[2], c[3]]; }));
+/* 구단 이름을 바꿨을 때 (v2.19.4, v2.19.5): 옛 저장과 은퇴 기록에는 이름이 글자 그대로 들어 있어서 읽을 때 새 이름으로 바꿔요.
+ * 세계 명예의 전당에는 다른 언어판 기록도 섞여 있어서 네 언어를 한 목록에 둬요. 옛 data.js 캐시와 섞여 옛 이름이 아직 리그에 있으면 그 이름은 바꾸지 않아요 */
+const CLUB_RENAME = [
+  ["가시마 앤트러스", "가시마 포레스트"], ["Kashima Antlers", "Kashima Forest"], ["鹿島アントラス", "鹿島フォレスト"], ["鹿岛鹿角", "鹿岛森林"],
+  ["우라와 레드다이아", "우라와 크림슨"], ["Urawa Red Diamonds", "Urawa Crimson"], ["浦和レッドダイヤ", "浦和クリムゾン"], ["浦和红钻", "浦和绯红"],
+  ["오이타 트리니티", "오이타 스프링스"], ["Oita Trinity", "Oita Springs"], ["大分トリニティ", "大分スプリングス"], ["大分三位一体", "大分温泉"],
+  ["코임브라 아카데미카", "코임브라 스칼라스"], ["Coimbra Académica", "Coimbra Scholars"], ["コインブラ・アカデミカ", "コインブラ・スカラーズ"], ["科英布拉学院", "科英布拉书院"],
+  ["세투발 비토리아", "세투발 하버"], ["Setúbal Vitória", "Setúbal Harbour"], ["セトゥーバル・ヴィトーリア", "セトゥーバル・ハーバー"], ["塞图巴尔胜利", "塞图巴尔港湾"],
+  ["비세우 아카데미", "비세우 그래닛"], ["Viseu Academy", "Viseu Granite"], ["ヴィゼウ・アカデミー", "ヴィゼウ・グラナイト"], ["维塞乌学院", "维塞乌花岗岩"],
+  ["마스트리 VV", "마스트리 브리지"], ["Maastricht VV", "Maastricht Bridge"], ["マーストリVV", "マーストリ・ブリッジ"], ["马斯特里赫特VV", "马斯特里赫特石桥"],
+  ["위트레 SC", "위트레 타워"], ["Utrecht SC", "Utrecht Tower"], ["ユトレSC", "ユトレ・タワー"], ["乌得勒支SC", "乌得勒支钟楼"],
+  ["교토 퍼플상가", "교토 바이올렛"], ["Kyoto Purple Sanga", "Kyoto Violet"], ["京都パープルサンガ", "京都バイオレット"],
+  ["나고야 그램퍼스톤", "나고야 캐슬"], ["Nagoya Grampustone", "Nagoya Castle"], ["名古屋グランパストーン", "名古屋キャッスル"],
+  ["마드리드 로얄", "마드리드 크라운"], ["Madrid Royal", "Madrid Crown"], ["マドリード・ロイヤル", "マドリード・クラウン"], ["马德里皇家", "马德里王冠"],
+  ["마드리드 아틀레틱", "마드리드 레드스트라이프"], ["Madrid Atlético", "Madrid Redstripe"], ["マドリード・アトレティック", "マドリード・レッドストライプ"], ["马德里竞技", "马德里红白"],
+  ["大阪樱花FC", "大阪花火"],
+  ["川崎先锋", "川崎开拓者"],
+  ["新潟白天鹅", "新潟雪国"],
+  ["浦项钢铁", "浦项熔炉"],
+].filter(([a]) => !CREST_ID[a])
+  // 뉴스에는 긴 이름이 shortName으로 잘려 저장돼 있어요 (한·중 7자, 일 10자, 영 12자)
+  .flatMap(([a, b]) => [[a, b], ...[12, 10, 7].filter((n) => a.length > n).map((n) => [a.slice(0, n) + "…", b.length > n ? b.slice(0, n) + "…" : b])]);
+const clubFix = (s) => typeof s === "string" ? CLUB_RENAME.reduce((t, [a, b]) => t.split(a).join(b), s) : s;
 function crestKit(club) { return CREST_KIT[club] || null; }
 function crestHTML(club, size = 22, cls = "") {
   const id = crestId(club);

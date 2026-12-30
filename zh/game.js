@@ -68,7 +68,7 @@ function saveFail(e) {
 }
 addEventListener("pagehide", () => { if (saveTimer) flushSave(); });
 document.addEventListener("visibilitychange", () => { if (document.hidden && saveTimer) flushSave(); });
-const oldClub = (s) => typeof clubFix === "function" ? clubFix(s) : s;   // 옛 data.js 캐시와 섞이면 그대로 둬요
+const oldClub = (s) => typeof clubFix === "function" ? clubFix(s) : s;   // 옛 구단 이름 (avatar.js)
 function load() { try { return JSON.parse(oldClub(localStorage.getItem(SAVE_KEY))); } catch { return null; } }
 
 /* ---------- 화면 / 모달 / 토스트 ---------- */

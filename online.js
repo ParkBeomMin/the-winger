@@ -3,7 +3,7 @@
  * 피버·공지는 누구나 읽고, 쓰기는 관리자(admin.html, 구글 로그인)만 돼요. */
 "use strict";
 
-const fv = (f) => !f ? null : "stringValue" in f ? f.stringValue : "integerValue" in f ? +f.integerValue : "doubleValue" in f ? f.doubleValue : "booleanValue" in f ? f.booleanValue : "timestampValue" in f ? Date.parse(f.timestampValue) : "mapValue" in f ? Object.fromEntries(Object.entries(f.mapValue.fields || {}).map(([k, x]) => [k, fv(x)])) : null;
+const fv = (f) => !f ? null : "stringValue" in f ? (typeof clubFix === "function" ? clubFix(f.stringValue) : f.stringValue) : "integerValue" in f ? +f.integerValue : "doubleValue" in f ? f.doubleValue : "booleanValue" in f ? f.booleanValue : "timestampValue" in f ? Date.parse(f.timestampValue) : "mapValue" in f ? Object.fromEntries(Object.entries(f.mapValue.fields || {}).map(([k, x]) => [k, fv(x)])) : null;
 const docObj = (d) => { const o = {}; for (const k in d.fields || {}) o[k] = fv(d.fields[k]); o.id = d.name.split("/").pop(); return o; };
 async function fsList(col, n = 30) {
   const r = await fbFetch(`${FB_BASE}/${col}?pageSize=${n}`, {}, 6000);
