@@ -46,10 +46,11 @@ async function unpackSave(str) {
 }
 /* 남이 만든 이전 코드로 이상한 세이브가 들어와도 화면에 HTML이 끼어들지 못하게: 모든 문자열에서 < > 를 지워요 */
 function cleanSave(v, d = 0) {
+  const fix = typeof clubFix === "function" ? clubFix : (s) => s;   // 옛 구단 이름
   if (d > 40) return null;
-  if (typeof v === "string") return v.replace(/[<>]/g, "");
+  if (typeof v === "string") return fix(v.replace(/[<>]/g, ""));
   if (Array.isArray(v)) return v.map((x) => cleanSave(x, d + 1));
-  if (v && typeof v === "object") { const o = {}; for (const k of Object.keys(v)) { if (k === "__proto__" || k === "constructor" || k === "prototype") continue; o[k.replace(/[<>]/g, "")] = cleanSave(v[k], d + 1); } return o; }
+  if (v && typeof v === "object") { const o = {}; for (const k of Object.keys(v)) { if (k === "__proto__" || k === "constructor" || k === "prototype") continue; o[fix(k.replace(/[<>]/g, ""))] = cleanSave(v[k], d + 1); } return o; }
   return v;
 }
 function saveSummary(o) {

@@ -68,7 +68,8 @@ function saveFail(e) {
 }
 addEventListener("pagehide", () => { if (saveTimer) flushSave(); });
 document.addEventListener("visibilitychange", () => { if (document.hidden && saveTimer) flushSave(); });
-function load() { try { return JSON.parse(localStorage.getItem(SAVE_KEY)); } catch { return null; } }
+const oldClub = (s) => typeof clubFix === "function" ? clubFix(s) : s;   // 옛 data.js 캐시와 섞이면 그대로 둬요
+function load() { try { return JSON.parse(oldClub(localStorage.getItem(SAVE_KEY))); } catch { return null; } }
 
 /* ---------- 화면 / 모달 / 토스트 ---------- */
 /* 로딩: 화면을 어둡게 하고 가운데에 엠블럼이 흘러가고 내 선수가 공을 몰고 달려요.
@@ -2208,7 +2209,7 @@ async function retire() {
   S.phase = "retired"; S.pending = null;
   const entry = { name: S.name, pos: S.pos, look: S.look, kit: S.pro.kit, grade, score: sc, peak: S.career.peakOvr, apps: S.career.apps, g: S.career.g, a: S.career.a,
     ballon: S.career.ballon, trophies: S.career.trophies.length, rival: S.rival.name, h2h: { ...S.h2h }, date: new Date().toISOString().slice(0, 10), diff: S.diff || "normal", ttl: S.title && S.title !== "worldno1" && typeof titleName === "function" ? titleName(S.title) : "", d: hofDetailData() };
-  const hof = JSON.parse(localStorage.getItem(HOF_KEY) || "[]"); hof.push(entry); hof.sort((a, b) => b.score - a.score); try { localStorage.setItem(HOF_KEY, JSON.stringify(hof.slice(0, 30))); } catch (e) { saveFail(e); }
+  const hof = JSON.parse(oldClub(localStorage.getItem(HOF_KEY)) || "[]"); hof.push(entry); hof.sort((a, b) => b.score - a.score); try { localStorage.setItem(HOF_KEY, JSON.stringify(hof.slice(0, 30))); } catch (e) { saveFail(e); }
   if (typeof hofSubmit === "function") hofSubmit(entry).then((ok) => ok && toast("🌍 已入选世界名人堂！", 3000));
   if (Sfx.fanfare) Sfx.fanfare();
   { const top = STAT_KEYS.slice().sort((a, b) => S.stats[b] - S.stats[a])[0];
@@ -2476,7 +2477,7 @@ function openHof(tab = "world") {
   document.querySelectorAll("[data-ht]").forEach((b) => b.onclick = () => openHof(b.dataset.ht));
   if ((tab === "world" || tab === "week") && typeof openHofWorld === "function") { show("scr-hof"); return openHofWorld(tab === "week" ? "week" : "all"); }
   if (tab === "xi" && typeof openBestXI === "function") { show("scr-hof"); return openBestXI(); }
-  const hof = JSON.parse(localStorage.getItem(HOF_KEY) || "[]").map((e) => ({ ...e, sc: hofAdj(e) })).sort((a, b) => b.sc - a.sc);
+  const hof = JSON.parse(oldClub(localStorage.getItem(HOF_KEY)) || "[]").map((e) => ({ ...e, sc: hofAdj(e) })).sort((a, b) => b.sc - a.sc);
   $("hof-list").innerHTML = hof.length ? hof.map((e, i) => `<div class="hof-row"><span>${i + 1}</span><div class="hav" data-i="${i}"></div><div><b>${NATIONS[natOf(e)].flag} ${esc(e.name)} ${hofTtl(e) ? `<i class="ttl${hofTtlCls(e)}">${esc(hofTtl(e))}</i> ` : ""}${hofGen(e)}<small>${POS[e.pos].short} · 最高 ${Math.round(e.peak)}${DIFF[e.diff] && e.diff !== "normal" ? ` · ${DIFF[e.diff].name}&nbsp;×${DIFF[e.diff].mult}` : ""}</small></b><span>${gradeOf(e.sc)}</span><small>⚽${e.g} 🅰️${e.a} 🏆${e.trophies} 🏅${e.ballon} · vs ${esc(e.rival)} ${e.h2h.w}-${e.h2h.d}-${e.h2h.l}</small></div><em>${e.sc}</em></div>`).join("") : `<p class="hint">还没有退役的球员。</p>`;
   document.querySelectorAll("#hof-list .hav").forEach((d) => { const e = hof[+d.dataset.i]; d.appendChild(avatarCanvas(e.look, e.kit, 44)); const row = d.closest(".hof-row"); if (row) row.onclick = () => openHofDetail(e, +d.dataset.i + 1); });
   show("scr-hof");
