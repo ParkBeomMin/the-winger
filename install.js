@@ -94,7 +94,7 @@ function instCan(now = Date.now()) {
   return !!env && env !== "app" && !o.got && !o.inst && (o.n || 0) < INST_MAX && !(o.at && now - o.at < INST_GAP);
 }
 async function instOffer(force) {
-  if (force !== true && !instCan()) return;
+  if (force !== true && (!instCan() || !popCalm())) return;   // 다른 자동 창과 붙어서 뜨지 않게 (game.js의 창 순서 5번)
   const n = (instRd().n || 0) + 1, env = instEnv();
   instWr({ n, at: Date.now() }); instTrack("pwa_offer_view", { env, n });
   const v = await modal({ html: `<div class="inst-sheet"><img class="inst-ic" src="assets/icon-192.png" alt="" /><h3>${INST_L.offer}</h3><p>${INST_L.offerSub}</p>${instReward()}</div>`,
@@ -166,22 +166,17 @@ async function instBring() {
 }
 
 /* ---------- 설치 선물 ---------- */
-let instIdle = 0;
-/* 메인 화면이 다른 창에 가리지 않고 두 번 연속 비어 있을 때만 띄워요 (출석·코치 창과 겹치지 않게) */
-function instFree() {
-  const m = document.getElementById("modal"), main = document.getElementById("scr-main");
-  if (!S || !["youth", "pro"].includes(S.phase) || busy || ["season", "cups", "offers"].includes(S.pending)) return false;
-  if (S.phase === "youth" && S.year === 1 && S.youth && S.youth.apps === 0) return false;   // 첫 경기 전에는 게임부터
-  if (document.hidden || !main || !main.classList.contains("active") || (m && !m.hidden)) return false;
-  const top = document.elementFromPoint(innerWidth / 2, innerHeight / 2); return !!top && main.contains(top);
+/* 순서와 자리는 game.js의 popup이 정해요 */
+function instWant() {
+  if (!isStandalone() || instRd().got || !S || !["youth", "pro"].includes(S.phase)) return false;
+  if (S.flags && S.flags.inst) { instWr({ got: kstDay() }); return false; }   // 다른 기기에서 이미 받고 옮겨 온 선수
+  return !(S.phase === "youth" && S.year === 1 && S.youth && S.youth.apps === 0);   // 첫 경기 전에는 게임부터
 }
-async function instTick() {
-  if (!isStandalone() || instRd().got) return;
-  if (S && S.flags && S.flags.inst) { instWr({ got: kstDay() }); return; }   // 다른 기기에서 이미 받고 옮겨 온 선수
-  instIdle = instFree() ? instIdle + 1 : 0; if (instIdle < 2) return;
-  instIdle = 0;
+async function instGift() {
+  if (!instWant()) return;
   if (await modal({ emoji: "🎁", title: INST_L.gift, html: instReward(), buttons: [{ label: INST_L.take, value: 1, cls: "btn-primary" }] })) instClaim();
 }
+const instTick = () => { if (instWant()) popup("gift", instGift); };
 function instClaim() {
   if (!S || instRd().got || (S.flags && S.flags.inst)) return false;
   S.flags = S.flags || {}; S.flags.inst = 1; S.money += INST_MONEY; if (S.money >= 150) S.shopOpen = true;
@@ -196,4 +191,4 @@ function instClaim() {
 addEventListener("appinstalled", () => { const got = instRd().got; instWr({ inst: 1 }); toast(got ? INST_L.done0 : INST_L.done, 5000); });
 if (isStandalone() && instRd().day !== kstDay()) { instWr({ day: kstDay() }); instTrack("pwa_open", { os: instIOS() ? "ios" : "other" }); }   // 기기마다 하루 한 번
 if (isStandalone()) setInterval(instTick, 900);
-if (!instSaved() && !instRd().skip && ((isStandalone() && instIOS()) || (!instInApp() && /[?&]src=move\b/.test(location.search)))) setTimeout(instBring, 400);
+if (!instSaved() && !instRd().skip && ((isStandalone() && instIOS()) || (!instInApp() && /[?&]src=move\b/.test(location.search)))) popup("bring", instBring);

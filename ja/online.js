@@ -83,12 +83,15 @@ function feverTick() {
   bar.innerHTML = `<span>${esc(e.emoji)}</span><b>${esc(e.title)}${e.more ? ` ほか${e.more}件` : ""}</b><em>${feverEffText(e)}</em><small>${leftText(e.to)}</small>`;
   feverAnnounce(e);
 }
+const popLine = (k, run) => (typeof popup === "function" ? popup(k, run) : $("modal").hidden && run());   // 옛 화면 저장본의 game.js에는 줄이 없어요
 function feverAnnounce(e, force) {
   const stamp = `${e.id}@${e.from}`;
-  if (!force && rdj(FEVER_SEEN) === stamp) return;
-  if (!force && !$("modal").hidden) return;   // 다른 창이 열려 있으면 다음 화면 전환 때
+  if (!force) {   // 차례가 왔을 때 아직 켜져 있는 피버만 알려요
+    if (rdj(FEVER_SEEN) !== stamp) popLine("fever", () => { const n = feverLive(); if (n && rdj(FEVER_SEEN) !== `${n.id}@${n.from}`) return feverAnnounce(n, true); });
+    return;
+  }
   wrj(FEVER_SEEN, stamp);
-  modal({ emoji: esc(e.emoji), title: esc(e.title), html: `${e.note ? `<p>${esc(e.note)}</p>` : ""}<p class="fv-big">${feverEffText(e)}</p><p class="small">${leftText(e.to)} · ${new Date(e.to).toLocaleString("ja-JP")}まで</p>`, buttons: [{ label: "いいね！", value: 1, cls: "btn-primary" }] });
+  return modal({ emoji: esc(e.emoji), title: esc(e.title), html: `${e.note ? `<p>${esc(e.note)}</p>` : ""}<p class="fv-big">${feverEffText(e)}</p><p class="small">${leftText(e.to)} · ${new Date(e.to).toLocaleString("ja-JP")}まで</p>`, buttons: [{ label: "いいね！", value: 1, cls: "btn-primary" }] });
 }
 
 /* ---------- 📢 공지사항 ---------- */
@@ -219,7 +222,7 @@ async function weeklyClaimCheck() {
     L.push({ wk: wid, rank: i + 1, name: rows[i].name, theme: th.id }); wrj(LEGACY, L);
     let ttl = ""; try { if (i === 0 && weekChamp(wid)) ttl = `<p>🎖️ ${titleName("weekchamp")}<br/><small class="ttl-fx">✨ ${titleFxText("weekchamp")}</small></p>`; } catch { /* 보상은 그대로 */ }
     if (typeof track === "function") track("weekly_rank_reward", { rank: i + 1, theme: th.id });
-    modal({ emoji: WK_TIER[tier].emoji, title: T(`先週の週間ランキング${i + 1}位！`, `#${i + 1} in last week's ranking!`), html: `<p>${th.emoji} <b>${T(th.name[0], th.name[1])}</b> · <b>${esc(rows[i].name)}</b>${T("の記録で報酬を獲得しました。", " earned you a reward.")}</p><p class="small">🎁 ${wkRewardTxt(rw)}<br/>${T("次に新しい選手をつくるとすぐに適用されます。", "Applied when you create your next player.")}</p>${ttl}`, buttons: [{ label: T("OK", "Nice"), value: 1, cls: "btn-primary" }] });
+    popLine("week", () => modal({ emoji: WK_TIER[tier].emoji, title: T(`先週の週間ランキング${i + 1}位！`, `#${i + 1} in last week's ranking!`), html: `<p>${th.emoji} <b>${T(th.name[0], th.name[1])}</b> · <b>${esc(rows[i].name)}</b>${T("の記録で報酬を獲得しました。", " earned you a reward.")}</p><p class="small">🎁 ${wkRewardTxt(rw)}<br/>${T("次に新しい選手をつくるとすぐに適用されます。", "Applied when you create your next player.")}</p>${ttl}`, buttons: [{ label: T("OK", "Nice"), value: 1, cls: "btn-primary" }] }));
   } catch { /* 다음에 다시 */ }
 }
 /* 새 선수 시작 때: 쌓인 보상 중 가장 좋은 순위 것 하나를 써요 */
