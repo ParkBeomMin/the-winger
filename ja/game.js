@@ -654,6 +654,7 @@ function pickWeighted(pos) {
 
 async function maybeEvent() {
   if (S.turn < 1) return false;
+  derbyEve();
   const sig = takeSig();
   let ev, d = {};
   if (sig) { ev = { id: sig.k, ...SIG_EVENTS[sig.k] }; d = sig.d || {}; S.ev["sig_" + sig.k] = S.turn; }
@@ -674,6 +675,7 @@ async function maybeEvent() {
   noteEvent(id, choice);
   addLog(`${ev.emoji} ${ev.title}: ${choices[choice].label.replace(/^\S+\s/, "")} → ${out}`);
   await modal({ emoji: ev.emoji, title: "結果", html: `<p class="ev-out">${out.split(" · ").join("<br/>")}</p>`, buttons: [{ label: "続ける", value: 1, cls: "btn-primary" }] });
+  if (id === "betray" || id === "dyback") { derbyEve(); if (S.sig[0] && S.sig[0].k === "dyhome") await maybeEvent(); }   // 개막전 상대가 바로 친정팀이면 전야까지 이어서
   return true;
 }
 
@@ -808,6 +810,7 @@ async function matchFlow(o) {
         <div class="pre-mid"><b>VS</b></div>
         <div class="pre-team"><div id="pre-opp"></div><b>${esc(o.opp.name)}</b><small>${o.opp.form ? `${o.opp.form} · ${STYLES[o.opp.style || "bal"].name} · ` : ""}戦力 ${Math.round(tStr(o.opp))}</small></div>
       </div>
+      ${derbyBanner(o.mine.name, o.opp.name)}
       ${rvOpp ? `<div class="pre-rv">⚔️ ライバル <b>${esc(S.rival.name)}</b> ${o.opp.xi.some((p) => p.id === "rv") ? "スタメン" : "ベンチ"}！ 対戦成績 ${S.h2h.w}勝${S.h2h.d}分${S.h2h.l}敗</div>` : rvMate ? `<div class="pre-rv">🤝 ライバル <b>${esc(S.rival.name)}</b>と同じチーム</div>` : ""}
       ${race && !absent ? `<div class="pre-race">${race.slots ? `${race.form}の${ROLE_KO[S.pos]}枠${race.slots}つをめぐるレギュラー争い` : `⚠️ 監督の${race.form}には${ROLE_KO[S.pos]}の枠がありません · 別のポジションで争います`} (スタメン確率 ${Math.round(race.p * 100)}%)<b>${race.rivals.slice(0, 3).map((p) => `${esc(p.n)} ${Math.round(pOvr(p))}`).join(" · ")}</b></div>` : ""}
       <div class="pre-info"><div>${absent ? (S.ban > 0 && S.injured <= 0 ? "⛔ 出場停止で出られません" : "🤕 この試合は出られません") : starter ? "✅ スタメン出場" : "🪑 ベンチスタート · 途中出場のチャンスを待ちます"}</div><div>🩹 コンディション ${Math.round(S.cond)} · 調子 ${formStr(S.form)}</div></div>
@@ -1373,6 +1376,7 @@ function offerScreen({ title, hint, offers, stay }) {
         <span class="race">${ROLE_KO[S.pos]}の競争相手: ${others.slice(0, 3).map((x) => `${esc(x.n)}${x.id === "rv" ? "⚔️" : ""} ${Math.round(pOvr(x))}`).join(" · ")}</span>
         ${o.big ? `<span class="gulf"><b>💰 ${T("大型オファー", "Big-money offer")}</b>：${T(`現在の出場給の${o.big.mul.toFixed(1)}倍`, `${o.big.mul.toFixed(1)}x your current match fee`)}${o.big.inv ? `、${T("新しい投資家が移籍金を負担", "a new investor covers the fee")}` : ""}</span>` : ""}
         ${LEAGUES[o.league].gulf ? `<span class="gulf">💰 ${T("今の出場給の2倍以上、ただしバロンドールの評価は不利", "2x+ your current match fee, but a weaker Ballon d'Or score")}</span>` : ""}
+        ${derbyCard(o)}
         ${rv ? `<span class="rv">⚔️ ライバル${esc(S.rival.name)}のチーム${S.rival.pos === S.pos ? " (同じポジションでレギュラー争い！)" : " (チームメイトになります)"}</span>` : ""}</div></button>`;
       } catch (e) { console.warn(e); return `<button class="offer" data-i="${i}"><div class="of-mid"><b>${esc(o.club)}</b><span>${LEAGUES[o.league] ? LEAGUES[o.league].flag + " " + LEAGUES[o.league].name : ""} · 戦力 ${Math.round(o.str)}</span></div></button>`; }
     }).join("") || `<p class="hint">今回はオファーがありません。</p>`;
@@ -1452,6 +1456,7 @@ async function proRound(quick = false) {
   if (syncTrust()) pushSig("newcoach", { n: coachOf(P.club).n, f: coachOf(P.club).f, s: coachOf(P.club).s });
   const tl = r.played ? addTrust(r.rating >= 8 ? 5 : r.rating >= 7.3 ? 3 : r.rating >= 6.6 ? 1 : r.rating <= 5.6 ? -5 : r.rating <= 6.1 ? -2 : 0, `採点 ${r.rating}`) : null;
   if (tl) lines.push(tl);
+  lines.push(...derbyAfter(r, opp));
   P.streak = r.res === "W" ? Math.max(0, P.streak || 0) + 1 : r.res === "L" ? Math.min(0, P.streak || 0) - 1 : 0;
   if (P.streak === -3) pushSig("losing3"); if (P.streak === 4) pushSig("winning4");
   if (r.played && r.goals >= 3) pushSig("hattrick", { opp });
@@ -1538,6 +1543,7 @@ async function runCups(roundDone, quick) {
         if (rvOpp) titleRvBoost(r, res);
         const lines = applyMatch(r, { rival: rvOpp, prestige: 3, big: 1.5 });
         recordMine(r, "cup", LEAGUES[S.pro.league].pay);
+        lines.push(...derbyAfter(r, opp));
         const iWon = win === S.pro.club;
         const stagePrize = cup.prize[cup.at.indexOf(roundDone)] || 0;
         if (iWon) { S.money += stagePrize; lines.push(`${cup.emoji} ${C.stage === 2 ? "優勝！！" : "次のラウンド進出！"}${pk ? pk : ""} 💰 +${stagePrize}万`); }
@@ -2070,13 +2076,16 @@ async function offseason() {
   if (S.rival.club !== P.club && !offers.find((o) => o.club === S.rival.club) && Math.abs(clubStr(S.rival.league, S.rival.club) - score) < 7 && Math.random() < .6) {
     const c = clubData(S.rival.league, S.rival.club); offers.push({ league: S.rival.league, club: c[0], str: clubStr(S.rival.league, c[0]), kit: [c[2], c[3]] });
   }
+  derbyOffer(offers, score);
   const bigs = bigOffers(offers, free); offers.push(...bigs);
   await tip("t-transfer", "シーズンが終わると<b>移籍オファー</b>が届きます。オファーごとに、そのチームの順位、同じポジションのライバル、スタメン確率が見られます。<br/>AI選手たちも毎オフシーズン実際に移籍し、引退し、新人が加わります。📰 ニュースで確認できます。");
-  let blocked = false, choice = await offerScreen({
+  const market = {
     title: "💼 移籍市場",
     hint: `${decl.length ? "⏳ " + decl.join(", ") + "<br/>" : ""}${free ? "📝 <b>契約満了！</b>自由に移籍するか、契約更新できます。<br/>" : `✍️ 契約残り${ct.years}年 · 移籍にはクラブの同意が必要です。<br/>`}現在 ${LEAGUES[P.league].flag} <b>${esc(P.club)}</b> （戦力 ${Math.round(clubStr(P.league, P.club))}, スタメン確率 ${Math.round(starterProb(P.club) * 100)}%） · 総合 ${OVR()} · 市場価値 ${fmtMV(marketValue(W.p.me))}<br/>${rvMoved ? `📰 ライバル ${esc(S.rival.name)}、<b>${esc(S.rival.club)}</b>へ移籍！` : `ライバル ${esc(josa(S.rival.name, "은/는"))}は${esc(S.rival.club)}に残ります。`}`,
     offers, stay: free ? `✍️ ${P.club}と契約更新の交渉` : `🤝 ${P.club}に残る（契約残り${ct.years}年）`,
-  });
+  };
+  let blocked = false, choice;
+  do choice = await offerScreen(market); while (choice && !(await derbyAsk(choice)));
   if (choice && !free && Math.random() >= releaseChance(choice)) {
     addLog(`⛔ ${P.club}が${choice.club}への移籍を拒否しました`);
     await modal({ emoji: "⛔", title: "移籍不成立", html: `<p><b>${esc(P.club)}</b>が移籍に同意しませんでした。<br/>契約が${ct.years}年残っています。</p>`, buttons: [{ label: "OK", value: 1, cls: "btn-primary" }] });
@@ -2091,7 +2100,8 @@ async function offseason() {
     const ctN = await negotiate(choice, `✍️ ${esc(choice.club)} 入団交渉`);
     signBonus(fee, free, ctN);
     if (choice.big) S.contract.big = 1;
-    pushSig(choice.big ? "bigfirst" : "newclub");
+    const dm = derbyMove(from, choice.club);
+    if (choice.big || !dm) pushSig(choice.big ? "bigfirst" : "newclub");
   } else if (free) await negotiate({ league: P.league, club: P.club, str: clubStr(P.league, P.club) }, `✍️ ${esc(P.club)} 契約更新の交渉`);
   if (bigs.length && !choice && !blocked) pushSig("bigfans", { club: bigs[0].club });
   S.flags.wantMove = false; S.flags.renewWill = false;
@@ -2154,7 +2164,7 @@ function openSquad(club = S.pro.club) {
   const race = club === S.pro.club ? spotRace(club) : null;
   modal({
     title: `${crestHTML(club, 30)} ${esc(club)}`, wide: true,
-    html: `<p class="small coach">${coachLine(club)} · <span class="nw">💰 ${T("クラブ資金", "Club funds")} ${fmtFund(clubFund(club))}</span></p>${formationHTML(club, xi)}${race ? `<p class="small">${race.slots ? `${ROLE_KO[S.pos]}枠 ${race.slots}` : `⚠️ ${race.form}には${ROLE_KO[S.pos]}の枠がありません`} · スタメン確率 <b>${Math.round(race.p * 100)}%</b>${race.kth ? ` · 超えるべき相手 <b>${esc(race.kth.n)} ${Math.round(pOvr(race.kth))}</b>` : ""}</p>` : `<p class="small">${LEAGUES[W.c[club].l].flag} ${LEAGUES[W.c[club].l].name} ${rankOf(club)}位</p>`}
+    html: `<p class="small coach">${coachLine(club)} · <span class="nw">💰 ${T("クラブ資金", "Club funds")} ${fmtFund(clubFund(club))}</span></p>${derbyLine(club)}${formationHTML(club, xi)}${race ? `<p class="small">${race.slots ? `${ROLE_KO[S.pos]}枠 ${race.slots}` : `⚠️ ${race.form}には${ROLE_KO[S.pos]}の枠がありません`} · スタメン確率 <b>${Math.round(race.p * 100)}%</b>${race.kth ? ` · 超えるべき相手 <b>${esc(race.kth.n)} ${Math.round(pOvr(race.kth))}</b>` : ""}</p>` : `<p class="small">${LEAGUES[W.c[club].l].flag} ${LEAGUES[W.c[club].l].name} ${rankOf(club)}位</p>`}
       <div class="tbl-x"><table class="tbl"><tr><th>位置</th><th>選手</th><th>年齢</th><th>能力</th><th>試合</th><th>⚽</th><th>🅰️</th><th>採点</th></tr>${ps.map((p) =>
         `<tr class="${p.id === "me" ? "me" : p.id === "rv" ? "rv" : ""}"><td>${ROLE_KO[p.r]}${xi.includes(p) ? (xi.roles[xi.indexOf(p)] !== p.r ? `→${ROLE_KO[xi.roles[xi.indexOf(p)]]}` : subOk(p) ? `<small>·${SUB_SHORT[p.sr]}</small>` : "") : " <small>控え</small>"}</td><td><small>${p.id === "me" ? S.look.number : p.id === "rv" ? S.rival.look.number : p.no || ""}</small> ${NATIONS[p.nat].flag}<a class="pl" data-pid="${p.id}">${esc(p.n)}</a>${p.inj > 0 ? " 🚑" : ""}</td><td>${ageOf(p)}</td><td><b>${Math.round(pOvr(p))}</b></td><td>${p.s.ap}</td><td>${p.s.g}</td><td>${p.s.a}</td><td>${p.s.ap ? pAvg(p).toFixed(1) : "-"}</td></tr>`).join("")}</table></div>`,
     buttons: [{ label: "閉じる", value: 1, cls: "btn-primary" }],

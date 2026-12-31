@@ -331,7 +331,7 @@ function releaseChance(o) {
   const c = S.contract;
   if (!c || c.club !== S.pro.club || c.years <= 0) return 1;
   const up = LEAGUES[o.league].tier - LEAGUES[S.pro.league].tier;
-  let p = .35 + up * .22 + (c.years <= 1 ? .35 : 0) + ((S.trust ?? 50) < 35 ? .15 : 0) + (S.pro.lastBench ? .1 : 0) + (o.big ? BIG.rel : 0);
+  let p = .35 + up * .22 + (c.years <= 1 ? .35 : 0) + ((S.trust ?? 50) < 35 ? .15 : 0) + (S.pro.lastBench ? .1 : 0) + (o.big ? BIG.rel : 0) - derbyRel(o.club);
   return clamp(p, .12, .95);
 }
 function contractLine() {

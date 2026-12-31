@@ -677,6 +677,7 @@ function recordGame(lgId, h, a, gh, ga) {
   const T = S.lgs[lgId].table, x = T[h], y = T[a];
   x.p++; y.p++; x.gf += gh; x.ga += ga; y.gf += ga; y.ga += gh;
   if (gh > ga) { x.w++; y.l++; x.pts += 3; } else if (gh < ga) { y.w++; x.l++; y.pts += 3; } else { x.d++; y.d++; x.pts++; y.pts++; }
+  derbyRec(lgId, h, a, gh, ga);
 }
 function sortedTable(lgId = S.pro.league) {
   return Object.entries(S.lgs[lgId].table).sort((a, b) => b[1].pts - a[1].pts || (b[1].gf - b[1].ga) - (a[1].gf - a[1].ga) || b[1].gf - a[1].gf);

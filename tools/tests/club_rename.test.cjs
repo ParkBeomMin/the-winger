@@ -35,7 +35,7 @@ function boot(l) {
   cx.globalThis = cx; vm.createContext(cx);
   vm.runInContext(`var addEventListener = () => {}, openCloud = () => {}, openNotices = () => {}, cloudAuto = () => {}, track = () => {}; var T = (ko, en) => ${l === "en"} ? en : ko;
     var W2Reward = new Proxy({}, { get: (t, k) => k === "active" || k === "has" ? () => false : () => 0 }), W2Ads = W2Reward, Sfx = new Proxy({}, { get: () => () => {} });`, cx);
-  for (const f of ["data", "avatar", "match", "minigames", "events", "stories", "life", "world", "engine", "game"]) {
+  for (const f of ["data", "avatar", "match", "minigames", "events", "stories", "life", "world", "derby", "engine", "game"]) {
     const p = path.join(dir, f + ".js"); vm.runInContext(fs.readFileSync(fs.existsSync(p) ? p : path.join(root, f + ".js"), "utf8"), cx, { filename: l + "/" + f + ".js" });
   }
   vm.runInContext(`var __m = []; modal = async (o) => { __m.push(o); return 1; }; tip = async () => {}; show = () => {}; renderMain = () => {}; renderCreate = () => {}; toast = () => {}; drawCard = () => {}; showRivalIntro = () => {}; avatarCanvas = () => ({}); syncTrust = () => {}; roundTail = async () => {};`, cx);

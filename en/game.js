@@ -654,6 +654,7 @@ function pickWeighted(pos) {
 
 async function maybeEvent() {
   if (S.turn < 1) return false;
+  derbyEve();
   const sig = takeSig();
   let ev, d = {};
   if (sig) { ev = { id: sig.k, ...SIG_EVENTS[sig.k] }; d = sig.d || {}; S.ev["sig_" + sig.k] = S.turn; }
@@ -674,6 +675,7 @@ async function maybeEvent() {
   noteEvent(id, choice);
   addLog(`${ev.emoji} ${ev.title}: ${choices[choice].label.replace(/^\S+\s/, "")} → ${out}`);
   await modal({ emoji: ev.emoji, title: "Result", html: `<p class="ev-out">${out.split(" · ").join("<br/>")}</p>`, buttons: [{ label: "Continue", value: 1, cls: "btn-primary" }] });
+  if (id === "betray" || id === "dyback") { derbyEve(); if (S.sig[0] && S.sig[0].k === "dyhome") await maybeEvent(); }   // 개막전 상대가 바로 친정팀이면 전야까지 이어서
   return true;
 }
 
@@ -808,6 +810,7 @@ async function matchFlow(o) {
         <div class="pre-mid"><b>VS</b></div>
         <div class="pre-team"><div id="pre-opp"></div><b>${esc(o.opp.name)}</b><small>${o.opp.form ? `${o.opp.form} · ${STYLES[o.opp.style || "bal"].name} · ` : ""}Str ${Math.round(tStr(o.opp))}</small></div>
       </div>
+      ${derbyBanner(o.mine.name, o.opp.name)}
       ${rvOpp ? `<div class="pre-rv">⚔️ Rival <b>${esc(S.rival.name)}</b> ${o.opp.xi.some((p) => p.id === "rv") ? "is starting" : "is on the bench"}! H2H ${S.h2h.w}W ${S.h2h.d}D ${S.h2h.l}L</div>` : rvMate ? `<div class="pre-rv">🤝 Rival <b>${esc(S.rival.name)}</b> is on your team</div>` : ""}
       ${race && !absent ? `<div class="pre-race">${race.slots ? `Battle for ${race.slots} ${ROLE_KO[S.pos]} starting spot(s) in ${race.form}` : `⚠️ No ${ROLE_KO[S.pos]} spot in the coach's ${race.form} · competing for another role`} (Start chance ${Math.round(race.p * 100)}%)<b>${race.rivals.slice(0, 3).map((p) => `${esc(p.n)} ${Math.round(pOvr(p))}`).join(" · ")}</b></div>` : ""}
       <div class="pre-info"><div>${absent ? (S.ban > 0 && S.injured <= 0 ? "⛔ Out due to suspension" : "🤕 You'll miss this match") : starter ? "✅ Starting" : "🪑 On the bench · waiting for a sub chance"}</div><div>🩹 Condition ${Math.round(S.cond)} · Form ${formStr(S.form)}</div></div>
@@ -1373,6 +1376,7 @@ function offerScreen({ title, hint, offers, stay }) {
         <span class="race">${ROLE_KO[S.pos]} rivals: ${others.slice(0, 3).map((x) => `${esc(x.n)}${x.id === "rv" ? "⚔️" : ""} ${Math.round(pOvr(x))}`).join(" · ")}</span>
         ${o.big ? `<span class="gulf"><b>💰 ${T("거액 제안", "Big-money offer")}</b>: ${T(`지금 수당의 ${o.big.mul.toFixed(1)}배`, `${o.big.mul.toFixed(1)}x your current match fee`)}${o.big.inv ? `, ${T("새 투자자가 이적료를 대요", "a new investor covers the fee")}` : ""}</span>` : ""}
         ${LEAGUES[o.league].gulf ? `<span class="gulf">💰 ${T("지금 수당의 2배 이상, 대신 발롱도르 점수는 불리", "2x+ your current match fee, but a weaker Ballon d'Or score")}</span>` : ""}
+        ${derbyCard(o)}
         ${rv ? `<span class="rv">⚔️ Rival ${esc(S.rival.name)}'s team${S.rival.pos === S.pos ? " (same position, battle for a start!)" : " (you'd be teammates)"}</span>` : ""}</div></button>`;
       } catch (e) { console.warn(e); return `<button class="offer" data-i="${i}"><div class="of-mid"><b>${esc(o.club)}</b><span>${LEAGUES[o.league] ? LEAGUES[o.league].flag + " " + LEAGUES[o.league].name : ""} · Strength ${Math.round(o.str)}</span></div></button>`; }
     }).join("") || `<p class="hint">No offers this time.</p>`;
@@ -1452,6 +1456,7 @@ async function proRound(quick = false) {
   if (syncTrust()) pushSig("newcoach", { n: coachOf(P.club).n, f: coachOf(P.club).f, s: coachOf(P.club).s });
   const tl = r.played ? addTrust(r.rating >= 8 ? 5 : r.rating >= 7.3 ? 3 : r.rating >= 6.6 ? 1 : r.rating <= 5.6 ? -5 : r.rating <= 6.1 ? -2 : 0, `Rating ${r.rating}`) : null;
   if (tl) lines.push(tl);
+  lines.push(...derbyAfter(r, opp));
   P.streak = r.res === "W" ? Math.max(0, P.streak || 0) + 1 : r.res === "L" ? Math.min(0, P.streak || 0) - 1 : 0;
   if (P.streak === -3) pushSig("losing3"); if (P.streak === 4) pushSig("winning4");
   if (r.played && r.goals >= 3) pushSig("hattrick", { opp });
@@ -1538,6 +1543,7 @@ async function runCups(roundDone, quick) {
         if (rvOpp) titleRvBoost(r, res);
         const lines = applyMatch(r, { rival: rvOpp, prestige: 3, big: 1.5 });
         recordMine(r, "cup", LEAGUES[S.pro.league].pay);
+        lines.push(...derbyAfter(r, opp));
         const iWon = win === S.pro.club;
         const stagePrize = cup.prize[cup.at.indexOf(roundDone)] || 0;
         if (iWon) { S.money += stagePrize; lines.push(`${cup.emoji} ${C.stage === 2 ? "Champions!!" : "Through to the next round!"}${pk ? pk : ""} 💰 +${fmtMoney(stagePrize)}`); }
@@ -2070,13 +2076,16 @@ async function offseason() {
   if (S.rival.club !== P.club && !offers.find((o) => o.club === S.rival.club) && Math.abs(clubStr(S.rival.league, S.rival.club) - score) < 7 && Math.random() < .6) {
     const c = clubData(S.rival.league, S.rival.club); offers.push({ league: S.rival.league, club: c[0], str: clubStr(S.rival.league, c[0]), kit: [c[2], c[3]] });
   }
+  derbyOffer(offers, score);
   const bigs = bigOffers(offers, free); offers.push(...bigs);
   await tip("t-transfer", "When the season ends, <b>transfer offers</b> arrive. Each offer shows the team's rank, your rivals for the spot, and your starting chance.<br/>AI players also really move, retire, and debut every offseason. Check 📰 News to follow it all.");
-  let blocked = false, choice = await offerScreen({
+  const market = {
     title: "💼 Transfer window",
     hint: `${decl.length ? "⏳ " + decl.join(", ") + "<br/>" : ""}${free ? "📝 <b>Contract expired!</b> You can move freely or renew.<br/>" : `✍️ ${ct.years} yr(s) left on contract · Moving needs club approval.<br/>`}Now: ${LEAGUES[P.league].flag} <b>${esc(P.club)}</b> (Strength ${Math.round(clubStr(P.league, P.club))}, starting chance ${Math.round(starterProb(P.club) * 100)}%) · OVR ${OVR()} · Market value ${fmtMV(marketValue(W.p.me))}<br/>${rvMoved ? `📰 Rival ${esc(S.rival.name)} moves to <b>${esc(S.rival.club)}</b>!` : `Rival ${esc(josa(S.rival.name, "은/는"))} stays at ${esc(S.rival.club)}.`}`,
     offers, stay: free ? `✍️ Renewal talks with ${P.club}` : `🤝 Stay at ${P.club} (${ct.years} yr(s) left)`,
-  });
+  };
+  let blocked = false, choice;
+  do choice = await offerScreen(market); while (choice && !(await derbyAsk(choice)));
   if (choice && !free && Math.random() >= releaseChance(choice)) {
     addLog(`⛔ ${P.club} blocked your move to ${choice.club}`);
     await modal({ emoji: "⛔", title: "Transfer blocked", html: `<p><b>${esc(P.club)}</b> didn't approve the transfer.<br/>You still have ${ct.years} yr(s) on your contract.</p>`, buttons: [{ label: "OK", value: 1, cls: "btn-primary" }] });
@@ -2091,7 +2100,8 @@ async function offseason() {
     const ctN = await negotiate(choice, `✍️ Signing talks with ${esc(choice.club)}`);
     signBonus(fee, free, ctN);
     if (choice.big) S.contract.big = 1;
-    pushSig(choice.big ? "bigfirst" : "newclub");
+    const dm = derbyMove(from, choice.club);
+    if (choice.big || !dm) pushSig(choice.big ? "bigfirst" : "newclub");
   } else if (free) await negotiate({ league: P.league, club: P.club, str: clubStr(P.league, P.club) }, `✍️ Renewal talks with ${esc(P.club)}`);
   if (bigs.length && !choice && !blocked) pushSig("bigfans", { club: bigs[0].club });
   S.flags.wantMove = false; S.flags.renewWill = false;
@@ -2154,7 +2164,7 @@ function openSquad(club = S.pro.club) {
   const race = club === S.pro.club ? spotRace(club) : null;
   modal({
     title: `${crestHTML(club, 30)} ${esc(club)}`, wide: true,
-    html: `<p class="small coach">${coachLine(club)} · <span class="nw">💰 Club funds ${fmtFund(clubFund(club))}</span></p>${formationHTML(club, xi)}${race ? `<p class="small">${race.slots ? `${race.slots} ${ROLE_KO[S.pos]} slot(s)` : `⚠️ No ${ROLE_KO[S.pos]} slot in ${race.form}`} · Starting chance <b>${Math.round(race.p * 100)}%</b>${race.kth ? ` · Player to beat <b>${esc(race.kth.n)} ${Math.round(pOvr(race.kth))}</b>` : ""}</p>` : `<p class="small">${LEAGUES[W.c[club].l].flag} ${LEAGUES[W.c[club].l].name} #${rankOf(club)}</p>`}
+    html: `<p class="small coach">${coachLine(club)} · <span class="nw">💰 Club funds ${fmtFund(clubFund(club))}</span></p>${derbyLine(club)}${formationHTML(club, xi)}${race ? `<p class="small">${race.slots ? `${race.slots} ${ROLE_KO[S.pos]} slot(s)` : `⚠️ No ${ROLE_KO[S.pos]} slot in ${race.form}`} · Starting chance <b>${Math.round(race.p * 100)}%</b>${race.kth ? ` · Player to beat <b>${esc(race.kth.n)} ${Math.round(pOvr(race.kth))}</b>` : ""}</p>` : `<p class="small">${LEAGUES[W.c[club].l].flag} ${LEAGUES[W.c[club].l].name} #${rankOf(club)}</p>`}
       <div class="tbl-x"><table class="tbl"><tr><th>Pos</th><th>Player</th><th>Age</th><th>OVR</th><th>Apps</th><th>⚽</th><th>🅰️</th><th>Rating</th></tr>${ps.map((p) =>
         `<tr class="${p.id === "me" ? "me" : p.id === "rv" ? "rv" : ""}"><td>${ROLE_KO[p.r]}${xi.includes(p) ? (xi.roles[xi.indexOf(p)] !== p.r ? `→${ROLE_KO[xi.roles[xi.indexOf(p)]]}` : subOk(p) ? `<small>·${SUB_SHORT[p.sr]}</small>` : "") : " <small>Sub</small>"}</td><td><small>${p.id === "me" ? S.look.number : p.id === "rv" ? S.rival.look.number : p.no || ""}</small> ${NATIONS[p.nat].flag}<a class="pl" data-pid="${p.id}">${esc(p.n)}</a>${p.inj > 0 ? " 🚑" : ""}</td><td>${ageOf(p)}</td><td><b>${Math.round(pOvr(p))}</b></td><td>${p.s.ap}</td><td>${p.s.g}</td><td>${p.s.a}</td><td>${p.s.ap ? pAvg(p).toFixed(1) : "-"}</td></tr>`).join("")}</table></div>`,
     buttons: [{ label: "Close", value: 1, cls: "btn-primary" }],
