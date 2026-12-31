@@ -109,7 +109,7 @@ for (const lang of Object.keys(LANGS)) {
 async function week(lang, { rank, player = true, store = {}, times = 1, cur = false }) {
   const [dir, pfx] = LANGS[lang], b = boot(lang, { store: { "w2-hof-sent": '["me"]', ...store }, S: player ? st([]) : null });
   const on = src(dir, "online.js"), cut = (a, z) => { const i = on.indexOf(a), j = on.indexOf(z, i); assert.ok(i >= 0 && j > i, a); return on.slice(i, j); };
-  b.js(`var asked = [], shown = [], SHOP2 = []; var modal = async (o) => { shown.push(o); }; var esc = String;
+  b.js(`var asked = [], shown = [], SHOP2 = [], popLine = (k, run) => run(); var modal = async (o) => { shown.push(o); }; var esc = String;
     const HOF_SENT = "w2-hof-sent", rdj = (k) => JSON.parse(localStorage.getItem(k)), wrj = (k, v) => localStorage.setItem(k, JSON.stringify(v));
     ${cut("function weekStart(", "/* 나라별 순위")} ${cut("const LEGACY =", "/* 새 선수 시작 때")}
     var hofWeek = async (ws) => { asked.push([ws, weekStart()]); const l = Array.from({ length: 12 }, (_, i) => ({ id: "x" + i, name: "x" })); if (!${cur} || ws === weekStart()) l.splice(${rank} - 1, 0, { id: "me", name: "나" }); return l; };`);

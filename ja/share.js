@@ -16,6 +16,7 @@ const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.MSS
 addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvt = e; titleExtras(); });
 addEventListener("appinstalled", () => { installEvt = null; titleExtras(); if (typeof track === "function") track("pwa_install"); });
 async function installApp() {
+  if (typeof instGo === "function") return instGo("title");   // install.js. 아래는 옛 화면 저장본용
   if (installEvt) { installEvt.prompt(); const r = await installEvt.userChoice.catch(() => null); if (r && r.outcome === "accepted") toast(T("📲 ホーム画面に追加しました！", "📲 Added to your home screen!")); installEvt = null; titleExtras(); return; }
   if (isIOS()) return modal({ emoji: "📲", title: T("ホーム画面に追加", "Add to Home Screen"), html: T("<p>Safari下部の<b>共有ボタン（□↑）</b>→<b>ホーム画面に追加</b>をタップすると、アプリのようにすぐ起動できます。</p>", "<p>In Safari, tap the <b>Share button (□↑)</b> → <b>Add to Home Screen</b> to launch it like an app.</p>"), buttons: [{ label: T("わかりました", "Got it"), value: 1, cls: "btn-primary" }] });
   modal({ emoji: "📲", title: T("ホーム画面に追加", "Add to Home Screen"), html: T("<p>ブラウザのメニュー（⋮）から<b>ホーム画面に追加</b>または<b>アプリをインストール</b>をタップしてください。</p>", "<p>Open the browser menu (⋮) and choose <b>Add to Home screen</b> or <b>Install app</b>.</p>"), buttons: [{ label: T("わかりました", "Got it"), value: 1, cls: "btn-primary" }] });

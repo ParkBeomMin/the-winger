@@ -96,9 +96,45 @@ function show(id) {
   if (typeof feverTick === "function") feverTick();
   if (typeof adBanner === "function") adBanner(id);
 }
+/* ---------- 저절로 뜨는 창의 순서 (v2.20.0) ----------
+ * 1. 창은 한 번에 하나. 저절로 뜨는 창은 열려 있는 창을 덮지 않고 줄을 서요
+ * 2. 누른 창과 게임 진행 창(modal을 바로 부름)이 먼저예요. 떠 있던 자동 창을 덮으면 그 창은 나중에 다시 떠요
+ * 3. 자동 창 순서는 POP_ORDER: 선수 옮기기 > 받은 보상 > 출석 > 피버
+ * 4. 자동 창은 시작 화면과 메인 화면이 비었을 때만 떠요. 경기, 결산, 이적 화면에서는 기다려요
+ * 5. 설치 권유는 맨 뒤: 기다리는 창이 있거나 1분 안에 자동 창이 떴으면 이번 시즌은 건너뛰고 횟수도 안 써요 (popCalm)
+ * 새 자동 창은 modal을 바로 부르지 말고 popup(종류, () => modal({...}))로 띄워요 */
+const POP_ORDER = ["bring", "heir", "week", "gift", "daily", "fever"], POP_MAIN = ["heir", "gift", "daily"], POP_CALM = 60000;
+let popQ = [], popCur = null, popBox = null, popBack = null, popSync = false, popIdle = 0, popAt = 0;
+const popRank = (k) => (POP_ORDER.indexOf(k) + 1) || 99;
+function popup(k, run) {
+  if ((popCur && popCur.k === k) || popQ.some((x) => x.k === k)) return;
+  popQ.push({ k, run }); popQ.sort((a, b) => popRank(a.k) - popRank(b.k));
+}
+/* 지금 자동 창을 띄워도 되는 화면: "title" | "main" | "" */
+function popPlace() {
+  if (document.hidden || busy || !$("modal").hidden) return "";
+  const at = ["title", "main"].find((x) => $("scr-" + x).classList.contains("active")); if (!at) return "";
+  if (at === "main" && (!S || ["season", "cups", "offers"].includes(S.pending))) return "";
+  const top = document.elementFromPoint(innerWidth / 2, innerHeight / 2);   // 이벤트 화면이나 로딩에 가려졌으면 기다려요
+  return top && $("scr-" + at).contains(top) ? at : "";
+}
+const popOpen = (run) => { popSync = true; try { return run(); } finally { popSync = false; } };
+async function popTick() {
+  if (!popBack && (popCur || !popQ.length)) { popIdle = 0; return; }
+  const at = popPlace(), i = popBack ? 0 : popQ.findIndex((x) => at === "main" || !POP_MAIN.includes(x.k));
+  popIdle = at && i >= 0 ? popIdle + 1 : 0; if (popIdle < 2) return;   // 두 번 연속 비어 있을 때만
+  popIdle = 0;
+  if (popBack) { const b = popBack; popBack = null; popOpen(() => modal(b.o)).then(b.resolve); return; }
+  popCur = popQ.splice(i, 1)[0];
+  try { await popOpen(popCur.run); } catch (e) { console.warn("popup", e); } finally { popCur = null; }
+}
+const popCalm = () => !popCur && !popQ.length && $("modal").hidden && Date.now() - popAt >= POP_CALM;
+setInterval(popTick, 300);
 function modal({ emoji = "", title = "", html = "", buttons = [{ label: "OK", value: true, cls: "btn-primary" }], wide = false, img = "", grid = false }) {
+  const o = arguments[0];
   return new Promise((resolve) => {
-    const m = $("modal");
+    const m = $("modal"), auto = popSync;
+    if (popBox) { if (!m.hidden && m.firstElementChild === popBox.box) popBack = popBox; popBox = null; }   // 자동 창을 덮으면 나중에 다시 띄워요
     loadingOff();
     // 이미 떠 있는 창을 다시 그리면(탭 전환 등) 깜빡이지 않게: 애니메이션 없이, 스크롤 위치 유지
     const keep = !m.hidden && m.querySelector(".mbox");
@@ -106,6 +142,7 @@ function modal({ emoji = "", title = "", html = "", buttons = [{ label: "OK", va
     m.innerHTML = `<div class="mbox ${wide ? "wide" : ""}">${img ? `<img class="m-img" src="${img}" alt="" />` : emoji ? `<div class="m-emoji">${emoji}</div>` : ""}${title ? `<h3>${title}</h3>` : ""}<div class="m-html">${html}</div>
       <div class="m-btns${grid ? " grid" : ""}">${buttons.map((b, i) => `<button class="btn ${b.cls || "btn-ghost"}" data-i="${i}">${b.label}${b.hint ? `<small>${b.hint}</small>` : ""}</button>`).join("")}</div></div>`;
     m.hidden = false;
+    if (auto) { popBox = { box: m.firstElementChild, o, resolve }; popAt = Date.now(); }
     if (keep) { const bx = m.querySelector(".mbox"); bx.classList.add("still"); bx.scrollTop = prevTop; m.querySelectorAll(".seg").forEach((s, i) => { if (prevLeft[i]) s.scrollLeft = prevLeft[i]; }); }
     m.querySelectorAll("[data-i]").forEach((b) => b.onclick = () => { Sfx.tap(); m.hidden = true; m.innerHTML = ""; resolve(buttons[+b.dataset.i].value); });
   });
@@ -206,12 +243,9 @@ function heirBonus() {
   addLog(T(`👨‍👦 2世支援金 💰 +${fmtMoney(HEIR_BONUS)}`, `👨‍👦 Family grant 💰 +${fmtMoney(HEIR_BONUS)}`));
   flushSave(); return true;
 }
-/* 안내는 메인 화면에 다른 창이 없을 때 띄워요 (출석, 이벤트 창을 덮지 않게) */
-function heirBonusTell(n = 0) {
-  if (n > 600) return;
-  if (!$("modal").hidden || !$("scr-main").classList.contains("active")) return void setTimeout(() => heirBonusTell(n + 1), 1000);
+function heirBonusTell() {
   const why = T("2世が受け継ぐ財産が増えました。いま育てている選手にも一度だけ支援金を贈ります。", "Children now inherit more money. Players you are already raising get this one-time grant too.");
-  modal({ emoji: "👨‍👦", title: T("2世支援金が届きました", "Your family grant has arrived"), html: `<p class="fv-big">💰 +${fmtMoney(HEIR_BONUS)}</p><p>${why}</p>`, buttons: [{ label: T("いいね！", "Great!"), value: 1, cls: "btn-primary" }] });
+  popup("heir", () => modal({ emoji: "👨‍👦", title: T("2世支援金が届きました", "Your family grant has arrived"), html: `<p class="fv-big">💰 +${fmtMoney(HEIR_BONUS)}</p><p>${why}</p>`, buttons: [{ label: T("いいね！", "Great!"), value: 1, cls: "btn-primary" }] }));
 }
 function startHeir() {
   const h = heirRd(); if (!h) return startCreate();
@@ -1895,6 +1929,7 @@ async function seasonEnd() {
     const n = $("ss-next"); if (n) n.onclick = () => res("next");
     const r = $("ss-retire"); if (r) r.onclick = () => res("retire");
   });
+  if (choice !== "retire" && !seasonAd(P.season) && typeof instOffer === "function") await instOffer();   // 📲 설치 권유 (광고가 나오는 시즌에는 안 띄워요)
   if (choice !== "retire") await loadingOn(wcNext ? "ワールドカップ準備中" : "移籍市場オープン中");
   if (typeof adNext === "function" && seasonAd(P.season)) await adNext("season_end");
   if (choice === "retire") return retire();
@@ -2513,7 +2548,7 @@ async function resume() {
   show("scr-main"); renderMain();
   if (gift) heirBonusTell();
   if (typeof no1Check === "function") no1Check();   // 세계 랭킹 1위 칭호를 아직 갖고 있는지
-  if (!S.pending && typeof dailyCheck === "function") setTimeout(dailyCheck, 500);
+  if (!S.pending && typeof dailyCheck === "function") popup("daily", dailyCheck);
   if (S.pending === "tournament") { /* 메인의 '대회장으로' 버튼에서 시작 */ }
   else if (S.pending === "match") { /* 메인의 '경기장으로' 버튼에서 시작 */ }
   else if (S.pending === "cups") await roundTail();
@@ -2526,7 +2561,7 @@ async function resume() {
 const errBrief = (x) => { const s = String((x && (x.stack || x.message)) || x || ""); const m = s.split("\n"); const at = (m.find((l) => /\.js/.test(l)) || "").replace(/^.*\/([^/]+\.js)[^:]*:(\d+):(\d+).*$/, "$1:$2"); return (m[0] || "").slice(0, 80) + (at ? " @" + at : ""); };
 /* 게임 코드가 아닌 오류는 거르기 (v2.9.0): 브라우저의 ResizeObserver 알림, 게임 파일이 아닌 곳(광고·확장 프로그램·다른 주소)에서 난 오류는
  * 중복 누름 막기(busy)를 풀지 않고, 안내도 띄우지 않고, js_error로도 기록하지 않아요. 출처를 모르는 오류와 게임 파일 오류는 그대로 처리해요. */
-const GAME_JS = /\/(?:en\/)?(?:ads|data|avatar|match|sound|minigames|events|life|world|engine|game|cloud|online|nav|share|ach|en-patch)\.js$/;
+const GAME_JS = /\/(?:en\/)?(?:ads|data|avatar|match|sound|minigames|events|life|world|engine|game|cloud|online|nav|share|ach|install|en-patch)\.js$/;
 function errSrcKind(url) {   // "game" | "other" | "" (모름)
   if (!url) return "";
   try { const u = new URL(url, location.href); if (u.origin !== location.origin) return "other"; return GAME_JS.test(u.pathname) ? "game" : "other"; } catch { return ""; }
