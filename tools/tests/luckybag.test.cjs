@@ -35,7 +35,7 @@ assert.deepStrictEqual([k.payOf(0, 50), k.payOf(30, 50), k.payOf(60, 50), k.payO
 { const c = boot("", "2027-01-02"), t = c.K._t, s = c.S; c.S = null; t.record(60); assert.strictEqual(t.grant(), 0); c.S = s; assert.strictEqual(t.grant(), 50, "시작 화면에서 한 판은 이어할 때"); assert(c.logs[0].includes("세뱃돈")); }
 { const c = boot("", "2027-01-02"), t = c.K._t; c.S.flags.lbag = { n: 1, last: "2027-01-02" }; t.record(60); assert.strictEqual(t.grant(), 0, "다른 기기에서 받은 선수"); }
 // 칭호 3일
-{ const c = boot("", "2027-01-03"), fn = c.TITLES[0][4]; c.K._t.wr({ days: ["2027-01-01", "2027-01-02"] }); assert(!fn()); c.K._t.record(1); c.K._t.record(2); assert(fn()); assert.strictEqual(c.K._t.rd().days.length, 3); }
+{ const c = boot("", "2027-01-03"), fn = c.TITLES.find((q) => q[0] === "luckybag")[4]; c.K._t.wr({ days: ["2027-01-01", "2027-01-02"] }); assert(!fn()); c.K._t.record(1); c.K._t.record(2); assert(fn()); assert.strictEqual(c.K._t.rd().days.length, 3); }
 // 번역판에 한글이 없는지: 문구를 만드는 L(...)의 네 칸 확인
 for (const l of ["en", "zh", "ja"]) { const c = boot(l, "2027-01-03"); c.K._t.record(10); c.K._t.grant(); assert(!/[가-힣]/.test(JSON.stringify([c.TITLES, c.TITLE_FX, c.logs])), l); }
 // 순위표: 이름 정리, 최고 점수만 전송, 실패하면 다시
@@ -48,6 +48,17 @@ for (const l of ["en", "zh", "ja"]) { const c = boot(l, "2027-01-03"); c.K._t.re
     t.record(20, 3); await t.rankSend(); assert.strictEqual(w.length, 2, "낮은 점수는 안 보내요");
     ok = false; srv = { score: 99 }; t.record(40, 9); assert.strictEqual(await t.rankSend(), true, "서버 점수가 더 높으면 그대로");
     const e = boot("", "2027-01-08"); e.K._t.wr({ nm: "a", best: 5 }); assert.strictEqual(await e.K._t.rankSend(), true); assert(!e.K._t.rd().sent, "끝난 뒤엔 안 보내요");
+    // 순위 보상: 끝난 뒤 최종 순위로 한 번
+    assert.deepStrictEqual([0, 1, 2, 3, 4, 10, 11, 30, 31, 100, 101].map(t.prizeOf), [0, 10, 7, 7, 5, 5, 3, 3, 2, 2, 0]);
+    const after = (date, rank, lang = "", host) => { const z = boot(lang, date, host); z.pops = []; z.fails = 0;
+      Object.assign(z, { FB_BASE: "b", docObj: (o) => o, popLine: (k, run) => z.pops.push(run), modal: (o) => { z.shown = o; }, titleCheck: () => { const f = z.TITLES.find((q) => q[0] === "luckyking"); return f && f[4]() ? ["KING"] : []; },
+        fbFetch: async () => { if (z.fails) throw new Error("x"); return { ok: true, json: async () => Array.from({ length: 100 }, (_, i) => ({ document: { id: i + 1 === rank ? "u1" : "o" + i, score: 300 - i, t: i } })) }; } });
+      z.K._t.wr({ nm: "a", best: 9, sent: 9, uid: "u1" }); return z; };
+    for (const [d, r, pay] of [["2027-01-07", 1, 0], ["2027-01-08", 1, 500], ["2027-01-31", 3, 350], ["2027-02-01", 1, 0], ["2027-01-09", 100, 100], ["2027-01-09", 0, 0]]) { const z = after(d, r); assert.strictEqual(await z.K._t.claimRank(), pay, d + " " + r); assert.strictEqual(z.S.money, 100 + pay); assert.strictEqual(z.pops.length, pay ? 1 : 0); if (pay) { z.pops[0](); assert.strictEqual(z.shown.html.includes("KING"), r <= 3); } }
+    { const z = after("2027-01-09", 2), q = z.K._t; z.S.flags.lbag = { n: 1, last: "", rk: "2027ny" }; assert.strictEqual(await q.claimRank(), 0, "다른 기기에서 이미 받은 선수"); }
+    { const z = after("2027-01-09", 2), q = z.K._t; z.fails = 1; assert.strictEqual(await q.claimRank(), 0); assert.strictEqual(z.localStorage.getItem("w2-lucky-rank-paid"), null, "연결 실패면 나중에 다시"); }
+    { const z = after("2027-01-09", 2), q = z.K._t, s = z.S; z.S = null; assert.strictEqual(await q.claimRank(), 0); z.S = s; assert.strictEqual(await q.claimRank(), 350, "선수를 이어할 때"); z.S = { phase: "pro", pro: { league: 0 }, flags: {}, money: 0 }; assert.strictEqual(await q.claimRank(), 0, "새 선수로 또 받기 안 됨"); }
+    for (const l of ["en", "zh", "ja"]) { const z = after("2027-01-09", 1, l); await z.K._t.claimRank(); z.pops[0](); assert(!/[가-힣]/.test(JSON.stringify([z.shown, z.logs, z.TITLES])), l); }
     console.log("rank ok");
   })().catch((e) => { console.error(e); process.exit(1); }); }
 // 점수 카드 QR: 네 언어 모두 칸 수가 맞고 서로 달라요.

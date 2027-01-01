@@ -2,7 +2,8 @@
  * 떨어지는 복주머니를 30초 동안 받아요. 날짜로만 켜고 꺼요. 다시 쓸 땐 WIN 에 기간을 더해요.
  * 4개 언어를 이 파일 하나에 담아요(L(ko, en, zh, ja)). 번역 빌드 대상이 아니라 en/zh/ja가 같은 파일을 읽어요.
  * 기기 기록은 w2-lucky 키, 보상 기록은 S.flags.lbag(키 추가만).
- * 순위표는 Firestore w2lucky/<시즌>/r/<uid>: 한 사람당 최고 점수 하나, 이름을 직접 등록한 사람만 올려요. 순위 보상은 없어요. */
+ * 순위표는 Firestore w2lucky/<시즌>/r/<uid>: 한 사람당 최고 점수 하나, 이름을 직접 등록한 사람만 올려요.
+ * 순위 보상(PRIZE)은 끝난 뒤 최종 순위로 한 번: 1/8 낮 12시(이상한 기록을 지울 시간)부터 1/31까지 접속하면 받아요. */
 "use strict";
 const W2Lucky = (() => {
   const LANG = ["en", "zh", "ja"].includes(window.W2_LANG) ? window.W2_LANG : "ko";
@@ -121,6 +122,34 @@ const W2Lucky = (() => {
     })().catch(() => false).finally(() => { sending = null; });
   }
 
+  /* ---------- 순위 보상: 리그 수당 n경기분 + 3위까지 칭호 ---------- */
+  const PRIZE = [[1, 10], [3, 7], [10, 5], [30, 3], [TOPN, 2]], KING = 3, KID = "luckyking", RWK = "w2-lucky-rank-paid";   // RWK: 네 언어판이 같이 써서 한 번만 받아요
+  const PAY_FROM = Date.parse("2027-01-08T12:00:00+09:00"), PAY_TO = Date.parse("2027-02-01T00:00:00+09:00");
+  const prizeOf = (rank) => { const p = rank > 0 && PRIZE.find(([to]) => rank <= to); return p ? p[1] : 0; };
+  const payOpen = () => now() >= PAY_FROM && now() < PAY_TO && localStorage.getItem(RWK) !== SEASON;
+  let claiming = false, claimAt = 0;
+  async function claimRank() {
+    const m = rd(); if (claiming || !payOpen() || !hasS() || !m.sent || !m.uid || Date.now() - claimAt < 60000) return 0;
+    claiming = true; claimAt = Date.now();
+    try {
+      const rows = await rankTop(), rank = rows.findIndex((o) => o.id === m.uid) + 1, n = prizeOf(rank);
+      if (!hasS() || !payOpen()) return 0;
+      const f = S.flags.lbag = S.flags.lbag || { n: 0, last: "" };
+      localStorage.setItem(RWK, SEASON);
+      if (!n || f.rk === SEASON) return 0;   // 100위 밖이거나 다른 기기에서 이미 받은 선수
+      const k = rd(); k.rk = rank; wr(k);
+      const pay = Math.round(payBase() * n); f.rk = SEASON; S.money += pay; if (S.money >= 150) S.shopOpen = true;
+      if (typeof addLog === "function") addLog(`🏆 ${T_.name} · ${T_.rankFinal(rank)} 💰 +${fmtMoney(pay)}`);
+      let ttl = []; try { addTitle(); if (rank <= KING) ttl = titleCheck({ only: KID }); } catch {}
+      if (typeof save === "function") save();
+      ev("lucky_rank_reward", { rank, pay });
+      const show = () => modal({ emoji: ["🥇", "🥈", "🥉"][rank - 1] || "🏆", title: T_.rankFinal(rank), html: `<p>🧧 ${T_.name}</p><p>💰 <b>+${fmtMoney(pay)}</b><br/><small>${T_.prizeN(n)}</small></p>${ttl.length ? `<p>${ttl.join("<br/>")}</p>` : ""}`, buttons: [{ label: T_.nice, value: 1, cls: "btn-primary" }] });
+      if (typeof popLine === "function") popLine("week", show);
+      if (typeof renderMain === "function" && document.getElementById("scr-main") && document.getElementById("scr-main").classList.contains("active")) renderMain();
+      return pay;
+    } catch { return 0; } finally { claiming = false; }   // 연결이 안 되면 1분 뒤 메인 화면에서 다시
+  }
+
   /* ---------- 문구 ---------- */
   const T_ = {
     name: L("복주머니 잡기", "Lucky Bag Catch", "接福袋", "福袋キャッチ"),
@@ -151,6 +180,14 @@ const W2Lucky = (() => {
     rankFail: L("순위를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요", "Could not load the ranking. Please try again later", "排行榜加载失败，请稍后再试", "ランキングを読み込めませんでした。あとでもう一度お試しください"),
     sendFail: L("아직 등록하지 못했어요. 순위를 열면 다시 올려요", "Not submitted yet. Open the ranking to retry", "尚未提交成功，打开排行榜会重试", "まだ登録できていません。ランキングを開くと再送します"),
     rankNone: L("첫 번째 기록을 남겨 보세요", "Be the first to set a score", "来留下第一个记录吧", "最初の記録を残そう"),
+    rankFinal: (n) => L(`최종 ${n}위!`, `Final rank: #${n}!`, `最终第${n}名！`, `最終${n}位！`),
+    prizeN: (n) => L(`경기 수당 ${n}경기분`, `${n} matches of pay`, `${n}场比赛津贴`, `試合手当${n}試合分`),
+    prizeT: L("🎁 순위 보상", "🎁 Ranking rewards", "🎁 排名奖励", "🎁 ランキング報酬"),
+    prizeR: (a, b) => a === b ? L(`${a}위`, `#${a}`, `第${a}名`, `${a}位`) : L(`${a}~${b}위`, `#${a}-${b}`, `第${a}-${b}名`, `${a}~${b}位`),
+    prizeK: L("칭호 「복주머니 왕」", "“Lucky Bag King” title", "称号「福袋之王」", "称号「福袋キング」"),
+    prizeW: L("1/8(금) 낮 12시부터 1/31까지 접속하면 최종 순위로 드려요", "Paid by final rank when you log in from Jan 8, 12:00 to Jan 31 KST", "按最终排名发放，请于1月8日12:00至1月31日登录领取（韩国时间）", "最終順位で配布。1/8（金）12:00〜1/31にログインで受け取り（韓国時間）"),
+    prizeHook: L("순위에 오르면 1/8에 보상을 드려요", "Ranked players get rewards on Jan 8", "上榜玩家1月8日可领奖励", "ランクインで1/8に報酬がもらえます"),
+    nice: L("좋아요", "Nice", "太好了", "やった！"),
     back: L("돌아가기", "Back", "返回", "戻る"),
     close: L("닫기", "Close", "关闭", "閉じる"),
     best: L("최고", "Best", "最高", "ベスト"),
@@ -214,7 +251,12 @@ const W2Lucky = (() => {
 #lb .lb-nm{display:flex;gap:8px;margin-top:8px}
 #lb .lb-nm input{flex:1;min-width:0;border-radius:12px;border:1.5px solid #ffd76a;background:#fff;color:#14143c;padding:8px 10px;font-size:16px;-webkit-user-select:text;user-select:text}
 #lb .lb-nm .btn{flex:0 0 auto;width:auto;margin:0;padding-left:14px;padding-right:14px}
-#lb .lb-rl{max-height:46vh;max-height:46dvh;overflow-y:auto;touch-action:pan-y}
+#lb .lb-pz{margin:6px 0;padding:8px 10px;border-radius:12px;background:rgba(255,215,106,.14);font-size:.86rem;text-align:left}
+#lb .lb-pz summary{cursor:pointer;color:#ffe08a;font-weight:700}
+#lb .lb-pz div{display:flex;gap:8px;padding:3px 0}
+#lb .lb-pz b{flex:0 0 76px}
+#lb .lb-pz span{flex:1;min-width:0}
+#lb .lb-rl{max-height:40vh;max-height:40dvh;overflow-y:auto;touch-action:pan-y}
 #lb .lb-rl ol{list-style:none;margin:6px 0;padding:0}
 #lb .lb-rl li{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:10px;font-size:.92rem;text-align:left}
 #lb .lb-rl li.me{background:rgba(255,215,106,.22);color:#ffe08a}
@@ -250,10 +292,12 @@ const W2Lucky = (() => {
   const escH = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]));
   let view = () => intro(), rankNo = 0;
   /* 끝 화면의 순위 칸: 처음이면 이름 등록, 등록했으면 지금 순위 */
-  const rankBox = () => rd().nm ? `<p class="lb-m lb-rk">🏆 ${T_.rankLoad}</p>` : rd().best ? `<div class="lb-nm"><input maxlength="12" autocomplete="off" aria-label="${T_.rankName}" placeholder="${T_.rankName}" value="${escH(cleanName(hasS() ? S.name : ""))}"/><button class="btn btn-ghost" data-a="add">${T_.rankAdd}</button></div><p><small>${T_.rankOpen}</small></p>` : "";
+  const rankBox = () => rd().nm ? `<p class="lb-m lb-rk">🏆 ${T_.rankLoad}</p>` : rd().best ? `<div class="lb-nm"><input maxlength="12" autocomplete="off" aria-label="${T_.rankName}" placeholder="${T_.rankName}" value="${escH(cleanName(hasS() ? S.name : ""))}"/><button class="btn btn-ghost" data-a="add">${T_.rankAdd}</button></div><p class="lb-m">🎁 ${T_.prizeHook}</p><p><small>${T_.rankOpen}</small></p>` : "";
+  const meLine = (i) => i < 0 ? T_.rankOut : `${T_.rankMe(i + 1)} · 🎁 ${T_.prizeN(prizeOf(i + 1))}`;
+  const prizeBox = () => `<details class="lb-pz"><summary>${T_.prizeT}</summary>${PRIZE.map(([to, n], i) => `<div><b>${T_.prizeR(i ? PRIZE[i - 1][0] + 1 : 1, to)}</b><span>💰 ${T_.prizeN(n)}${to <= KING ? `<br/>👑 ${T_.prizeK}` : ""}</span></div>`).join("")}<small>${T_.prizeW}</small></details>`;
   async function fillRank() {
     const e = root.querySelector(".lb-rk"); if (!e) return;
-    let s; if (!await rankSend()) s = T_.sendFail; else try { const i = (await rankTop()).findIndex((o) => o.id === rd().uid); s = i < 0 ? T_.rankOut : T_.rankMe(i + 1); } catch { s = T_.rankFail; }
+    let s; if (!await rankSend()) s = T_.sendFail; else try { const i = (await rankTop()).findIndex((o) => o.id === rd().uid); s = meLine(i); } catch { s = T_.rankFail; }
     if (e.isConnected) e.textContent = "🏆 " + s;
   }
   function addRank() {
@@ -263,11 +307,11 @@ const W2Lucky = (() => {
   async function openRank() {
     const no = ++rankNo, back = `<div class="lb-r"><button class="btn btn-ghost" data-a="back">${T_.back}</button><button class="btn btn-primary" data-a="go">${T_.go}</button></div>`;
     const put = (h) => { if (no === rankNo && !root.hidden && root.querySelector(".lb-rl")) root.querySelector(".lb-rl").innerHTML = h; };
-    ev("lucky_rank_open"); panel(`<h3>${T_.rank}</h3><p><small>${T_.rankSub}</small></p><div class="lb-rl"><p>${T_.rankLoad}</p></div>${back}`);
+    ev("lucky_rank_open"); panel(`<h3>${T_.rank}</h3><p><small>${T_.rankSub}</small></p>${prizeBox()}<div class="lb-rl"><p>${T_.rankLoad}</p></div>${back}`);
     const ok = await rankSend();
     try {
       const rows = await rankTop(), me = rd().uid, i = rows.findIndex((o) => o.id === me);
-      put(`${!ok ? `<p class="lb-m">${T_.sendFail}</p>` : rd().nm ? `<p class="lb-m">${i < 0 ? T_.rankOut : T_.rankMe(i + 1)}</p>` : ""}${rows.length ? `<ol>${rows.map((o, k) => `<li${o.id === me ? ' class="me"' : ""}><b>${["🥇", "🥈", "🥉"][k] || k + 1}</b><span>${escH(o.name)}</span><em>${T_.pts(Number(o.score) | 0)}</em></li>`).join("")}</ol>` : `<p>${T_.rankNone}</p>`}`);
+      put(`${!ok ? `<p class="lb-m">${T_.sendFail}</p>` : rd().nm ? `<p class="lb-m">${meLine(i)}</p>` : ""}${rows.length ? `<ol>${rows.map((o, k) => `<li${o.id === me ? ' class="me"' : ""}><b>${["🥇", "🥈", "🥉"][k] || k + 1}</b><span>${escH(o.name)}</span><em>${T_.pts(Number(o.score) | 0)}</em></li>`).join("")}</ol>` : `<p>${T_.rankNone}</p>`}`);
     } catch { put(`<p>${T_.rankFail}</p>`); }
   }
   function start() {
@@ -374,6 +418,14 @@ const W2Lucky = (() => {
 
   /* ---------- 칭호 (꾸밈만) ---------- */
   function addTitle() {
+    if (typeof TITLES !== "undefined" && !TITLES.some((t) => t[0] === KID)) {
+      let g = {}; try { g = achRd(TITLE_KEY, {}); } catch {}
+      if (on() || g[KID] || rd().rk) {
+        const nm = L("복주머니 왕", "Lucky Bag King", "福袋之王", "福袋キング"), how = L(`복주머니 잡기 최종 ${KING}위 안`, `Finish top ${KING} in Lucky Bag Catch`, `接福袋最终排名前${KING}`, `福袋キャッチ最終${KING}位以内`);
+        TITLES.push([KID, "👑", [nm, nm], [how, how], () => { const r = rd().rk; return r >= 1 && r <= KING; }]);
+        TITLE_FX[KID] = { note: L("꾸밈 칭호 (효과 없음)", "Cosmetic only", "装饰称号（无效果）", "飾り用の称号（効果なし）") };
+      }
+    }
     if (typeof TITLES === "undefined" || TITLES.some((t) => t[0] === TID)) return;
     let got = {}; try { got = achRd(TITLE_KEY, {}); } catch {}
     if (!on() && !got[TID]) return;   // 이벤트가 끝나면 딴 사람에게만 보여요
@@ -407,11 +459,13 @@ const W2Lucky = (() => {
     }, 5600);
   }
   function init() {
-    addTitle(); refreshEntry(); if (!on()) return;
+    addTitle(); refreshEntry();
     const hb = document.getElementById("hud-btns");
+    if (hb && window.MutationObserver && rd().sent && now() < PAY_TO && localStorage.getItem(RWK) !== SEASON) { new MutationObserver(() => { claimRank(); }).observe(hb, { childList: true }); claimRank(); }
+    if (!on()) return;
     if (hb && window.MutationObserver) new MutationObserver(() => { if (on() && !hb.querySelector(".lb-hb")) onMain(); }).observe(hb, { childList: true });
     if (QS.get("luckybag") === "open") setTimeout(() => open("link"), 300);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
-  return { on, open, close, back: close, _t: LIVE ? null : { newRun, step, payOf, record, grant, rd, wr, makeCard, cleanName, rankSend, rankTop, openRank, finish, setRun: (o) => { run = o; }, W, TIME, get run() { return run; }, get mode() { return mode; } } };
+  return { on, open, close, back: close, _t: LIVE ? null : { newRun, step, payOf, record, grant, rd, wr, makeCard, cleanName, rankSend, rankTop, openRank, claimRank, prizeOf, finish, setRun: (o) => { run = o; }, W, TIME, get run() { return run; }, get mode() { return mode; } } };
 })();
