@@ -1,7 +1,8 @@
-/* 🧧 새해 이벤트: 복주머니 트래핑 (2027-01-01 ~ 01-07 KST)
+/* 🧧 새해 이벤트: 복주머니 잡기 (2027-01-01 ~ 01-07 KST)
  * 떨어지는 복주머니를 30초 동안 받아요. 날짜로만 켜고 꺼요. 다시 쓸 땐 WIN 에 기간을 더해요.
  * 4개 언어를 이 파일 하나에 담아요(L(ko, en, zh, ja)). 번역 빌드 대상이 아니라 en/zh/ja가 같은 파일을 읽어요.
- * 서버는 쓰지 않아요. 기기 기록은 w2-lucky 키, 보상 기록은 S.flags.lbag(키 추가만). */
+ * 기기 기록은 w2-lucky 키, 보상 기록은 S.flags.lbag(키 추가만).
+ * 순위표는 Firestore w2lucky/<시즌>/r/<uid>: 한 사람당 최고 점수 하나, 이름을 직접 등록한 사람만 올려요. 순위 보상은 없어요. */
 "use strict";
 const W2Lucky = (() => {
   const LANG = ["en", "zh", "ja"].includes(window.W2_LANG) ? window.W2_LANG : "ko";
@@ -80,18 +81,49 @@ const W2Lucky = (() => {
     return pay;
   }
   /* 한 판 끝: 기록 저장. 새 최고 기록이면 true */
-  function record(score) {
+  function record(score, top = 0) {
     const m = rd(), d = today(), had = m.best != null, best = score > (m.best || 0);
-    if (best) m.best = score;
+    if (best) { m.best = score; m.bestTop = top; }
     m.days = m.days || []; if (!m.days.includes(d)) m.days.push(d);
     if (!m.first || m.first.d !== d) m.first = { d, s: score };
     m.plays = (m.plays || 0) + 1; wr(m);
     return best && had;
   }
 
+  /* ---------- 순위표 (한 사람당 최고 점수 하나) ---------- */
+  const SEASON = "2027ny", RCOL = `w2lucky/${SEASON}/r`, TOPN = 100;
+  const DEMO = /\.ts\.net$/.test(location.hostname), DK = KEY + "-demo";   // 확인용 주소는 가짜 순위표만 써요(실제 서버에 쓰지 않게)
+  const cleanName = (v) => [...String(v || "").replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, "").replace(/\s+/g, " ").trim()].reduce((a, c) => (a + c).length <= 12 ? a + c : a, "");   // 서버 규칙과 같은 12자
+  const sortRank = (rows) => rows.sort((a, b) => b.score - a.score || (+a.t || 0) - (+b.t || 0));   // 동점이면 먼저 올린 사람이 위
+  function demoRows() {
+    if (QS.get("rank") === "empty") return [];
+    const rows = [["Leo", 148], ["민트초코", 131], ["はると", 117], ["Mia", 104], ["小雨", 92], ["슛돌이", 83], ["Noah", 71], ["감자", 58], ["ゆい", 44], ["Sam", 27]].map(([name, score], i) => ({ id: "d" + i, name, score, t: i + 1 }));
+    try { const me = JSON.parse(localStorage.getItem(DK)); if (me) rows.push(me); } catch {}
+    return rows;
+  }
+  async function rankTop() {
+    if (DEMO) { if (QS.get("rank") === "fail") throw new Error("demo"); return sortRank(demoRows()); }
+    const r = await fbFetch(`${FB_BASE}/w2lucky/${SEASON}:runQuery`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ structuredQuery: { from: [{ collectionId: "r" }], orderBy: [{ field: { fieldPath: "score" }, direction: "DESCENDING" }], limit: TOPN } }) }, 8000);
+    if (!r.ok) throw new Error("lucky " + r.status);
+    return sortRank((await r.json()).filter((x) => x.document).map((x) => docObj(x.document)));
+  }
+  let sending = null;
+  /* 이름을 등록한 사람의 최고 기록이 서버보다 높으면 올려요. 실패하면 다음 판이나 순위를 열 때 다시 */
+  function rankSend() {
+    if (sending) return sending;
+    const m = rd(); if (!on() || !m.nm || !m.best || m.best <= (m.sent || 0)) return Promise.resolve(true);
+    return sending = (async () => {
+      const best = m.best, doc = { name: m.nm, score: best, top: m.bestTop || 0, lang: LANG, v: String(typeof VERSION === "undefined" ? "" : VERSION).slice(0, 20) };
+      let uid = "me";
+      if (DEMO) { if (QS.get("rank") === "fail") return false; localStorage.setItem(DK, JSON.stringify({ id: uid, name: doc.name, score: best, t: Date.now() })); }
+      else { const a = await fbAuth(); uid = a.uid; const r = await fbCommit([fsDoc(`${RCOL}/${uid}`, doc)], a.tok); if (!r.ok) { const g = await fbFetch(`${FB_BASE}/${RCOL}/${uid}`, {}, 6000), o = g.ok ? docObj(await g.json()) : null; if (!o || !(o.score >= best)) return false; } }   // 다른 언어판에서 더 높은 점수를 이미 올렸으면 그대로 둬요
+      const k = rd(); k.sent = Math.max(k.sent || 0, best); k.uid = uid; wr(k); ev("lucky_rank", { score: best }); return true;
+    })().catch(() => false).finally(() => { sending = null; });
+  }
+
   /* ---------- 문구 ---------- */
   const T_ = {
-    name: L("복주머니 트래핑", "Lucky Bag Catch", "接福袋", "福袋トラップ"),
+    name: L("복주머니 잡기", "Lucky Bag Catch", "接福袋", "福袋キャッチ"),
     short: L("복주머니", "Lucky", "福袋", "福袋"),
     sub: L("하늘에서 떨어지는 복주머니를 30초 동안 받아요", "Catch lucky bags falling from the sky for 30 seconds", "30秒内接住从天而降的福袋", "空から落ちてくる福袋を30秒間キャッチ"),
     how: L("손가락으로 좌우로 움직여요", "Slide left and right to move", "左右滑动来移动", "指で左右に動かそう"),
@@ -108,6 +140,18 @@ const W2Lucky = (() => {
     again: L("🔄 한 판 더", "🔄 Play again", "🔄 再来一局", "🔄 もう一回"),
     share: L("📤 공유", "📤 Share", "📤 分享", "📤 シェア"),
     card: L("🖼️ 카드 저장", "🖼️ Save card", "🖼️ 保存卡片", "🖼️ カード保存"),
+    rank: L("🏆 순위", "🏆 Ranking", "🏆 排行榜", "🏆 ランキング"),
+    rankSub: L("한 사람당 최고 점수 하나만 올라가요", "One best score per player", "每人只显示最高分", "1人につきベストスコア1つ"),
+    rankName: L("순위에 쓸 이름", "Name for the ranking", "排行榜昵称", "ランキングの名前"),
+    rankAdd: L("🏆 등록", "🏆 Submit", "🏆 提交", "🏆 登録"),
+    rankOpen: L("이름과 점수가 모두에게 보여요", "Your name and score will be public", "昵称和分数将公开显示", "名前とスコアが公開されます"),
+    rankMe: (n) => L(`지금 ${n}위예요`, `You are #${n}`, `当前第${n}名`, `現在${n}位`),
+    rankOut: L(`아직 ${TOPN}위 밖이에요`, `Not in the top ${TOPN} yet`, `暂未进入前${TOPN}名`, `まだ${TOPN}位圏外です`),
+    rankLoad: L("불러오는 중…", "Loading…", "加载中…", "読み込み中…"),
+    rankFail: L("순위를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요", "Could not load the ranking. Please try again later", "排行榜加载失败，请稍后再试", "ランキングを読み込めませんでした。あとでもう一度お試しください"),
+    sendFail: L("아직 등록하지 못했어요. 순위를 열면 다시 올려요", "Not submitted yet. Open the ranking to retry", "尚未提交成功，打开排行榜会重试", "まだ登録できていません。ランキングを開くと再送します"),
+    rankNone: L("첫 번째 기록을 남겨 보세요", "Be the first to set a score", "来留下第一个记录吧", "最初の記録を残そう"),
+    back: L("돌아가기", "Back", "返回", "戻る"),
     close: L("닫기", "Close", "关闭", "閉じる"),
     best: L("최고", "Best", "最高", "ベスト"),
     newBest: L("🎉 새 최고 기록!", "🎉 New best!", "🎉 新纪录！", "🎉 自己ベスト更新！"),
@@ -167,6 +211,16 @@ const W2Lucky = (() => {
 #lb .lb-m{color:#ffe08a;font-weight:700}
 #lb .lb-r{display:flex;gap:8px;margin-top:10px}
 #lb .lb-r .btn{flex:1;margin:0;min-width:0;padding-left:6px;padding-right:6px}
+#lb .lb-nm{display:flex;gap:8px;margin-top:8px}
+#lb .lb-nm input{flex:1;min-width:0;border-radius:12px;border:1.5px solid #ffd76a;background:#fff;color:#14143c;padding:8px 10px;font-size:16px;-webkit-user-select:text;user-select:text}
+#lb .lb-nm .btn{flex:0 0 auto;width:auto;margin:0;padding-left:14px;padding-right:14px}
+#lb .lb-rl{max-height:46vh;max-height:46dvh;overflow-y:auto;touch-action:pan-y}
+#lb .lb-rl ol{list-style:none;margin:6px 0;padding:0}
+#lb .lb-rl li{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:10px;font-size:.92rem;text-align:left}
+#lb .lb-rl li.me{background:rgba(255,215,106,.22);color:#ffe08a}
+#lb .lb-rl li b{flex:0 0 30px;text-align:center}
+#lb .lb-rl li span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#lb .lb-rl li em{font-style:normal;font-weight:700}
 #lb small{color:#b9b9e0;font-size:.78rem}
 #btn-lucky{position:absolute;right:8px;bottom:10px;z-index:3;display:flex;align-items:center;gap:4px;padding:8px 12px;border-radius:999px;border:1.5px solid #ffe08a;background:rgba(160,24,24,.9);color:#ffe9ad;font-family:Jua,sans-serif;font-size:.88rem;box-shadow:0 2px 10px rgba(0,0,0,.45)}
 #btn-lucky[hidden]{display:none}
@@ -183,29 +237,52 @@ const W2Lucky = (() => {
     const mv = (e) => { if (mode !== "play" || !run) return; const r = cv.getBoundingClientRect(); run.tx = (e.clientX - r.left) / r.width * W; };
     cv.addEventListener("pointerdown", (e) => { try { cv.setPointerCapture(e.pointerId); } catch {} mv(e); });
     cv.addEventListener("pointermove", mv);
-    addEventListener("keydown", (e) => { if (root.hidden) return; if (e.key === "ArrowLeft") keys = -1; else if (e.key === "ArrowRight") keys = 1; else if (e.key === "Escape") close(); else return; e.preventDefault(); });
+    addEventListener("keydown", (e) => { if (root.hidden || (e.target && e.target.tagName === "INPUT")) return; if (e.key === "ArrowLeft") keys = -1; else if (e.key === "ArrowRight") keys = 1; else if (e.key === "Escape") close(); else return; e.preventDefault(); });
     addEventListener("keyup", (e) => { if (/^Arrow(Left|Right)$/.test(e.key)) keys = 0; });
   }
-  const panel = (html) => { const p = root.querySelector(".lb-p"); p.hidden = !html; p.innerHTML = html || ""; p.scrollTop = 0; p.querySelectorAll("[data-a]").forEach((b) => b.onclick = () => { sfx("tap"); ({ go: start, share, card: saveCard, close })[b.dataset.a](); }); };
+  const panel = (html) => { const p = root.querySelector(".lb-p"); p.hidden = !html; p.innerHTML = html || ""; p.scrollTop = 0; p.querySelectorAll("[data-a]").forEach((b) => b.onclick = () => { sfx("tap"); ({ go: start, share, card: saveCard, close, rank: openRank, back: () => view(), add: addRank })[b.dataset.a](); }); };
   const nDays = () => (rd().days || []).length;
   function intro() {
     mode = "intro"; run = newRun(H); const m = rd();
     const c = (n) => `<div><img src="assets/luckybag/${n}.webp" alt=""/>${T_[n]}</div>`;
-    panel(`<h3>🧧 ${T_.name}</h3><p>${T_.sub}</p><div class="lb-g">${["bag", "ball", "yellow", "red"].map(c).join("")}</div><p>👆 ${T_.how}</p><p>🔥 ${T_.combo}</p><p class="lb-m">💰 ${m.paid === today() ? T_.paid : T_.rule}</p><p><small>🎖️ ${T_.days(nDays())} · ${T_.until}</small></p><div class="lb-r"><button class="btn btn-primary" data-a="go">${T_.go}</button></div>`);
+    panel(`<h3>🧧 ${T_.name}</h3><p>${T_.sub}</p><div class="lb-g">${["bag", "ball", "yellow", "red"].map(c).join("")}</div><p>👆 ${T_.how}</p><p>🔥 ${T_.combo}</p><p class="lb-m">💰 ${m.paid === today() ? T_.paid : T_.rule}</p><p><small>🎖️ ${T_.days(nDays())} · ${T_.until}</small></p><div class="lb-r"><button class="btn btn-ghost" data-a="rank">${T_.rank}</button><button class="btn btn-primary" data-a="go">${T_.go}</button></div>`); view = intro;
+  }
+  const escH = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]));
+  let view = () => intro(), rankNo = 0;
+  /* 끝 화면의 순위 칸: 처음이면 이름 등록, 등록했으면 지금 순위 */
+  const rankBox = () => rd().nm ? `<p class="lb-m lb-rk">🏆 ${T_.rankLoad}</p>` : rd().best ? `<div class="lb-nm"><input maxlength="12" autocomplete="off" aria-label="${T_.rankName}" placeholder="${T_.rankName}" value="${escH(cleanName(hasS() ? S.name : ""))}"/><button class="btn btn-ghost" data-a="add">${T_.rankAdd}</button></div><p><small>${T_.rankOpen}</small></p>` : "";
+  async function fillRank() {
+    const e = root.querySelector(".lb-rk"); if (!e) return;
+    let s; if (!await rankSend()) s = T_.sendFail; else try { const i = (await rankTop()).findIndex((o) => o.id === rd().uid); s = i < 0 ? T_.rankOut : T_.rankMe(i + 1); } catch { s = T_.rankFail; }
+    if (e.isConnected) e.textContent = "🏆 " + s;
+  }
+  function addRank() {
+    const i = root.querySelector(".lb-nm input"), nm = cleanName(i && i.value); if (!nm) { if (i) i.focus(); return say(T_.rankName); }
+    const m = rd(); m.nm = nm; wr(m); openRank();
+  }
+  async function openRank() {
+    const no = ++rankNo, back = `<div class="lb-r"><button class="btn btn-ghost" data-a="back">${T_.back}</button><button class="btn btn-primary" data-a="go">${T_.go}</button></div>`;
+    const put = (h) => { if (no === rankNo && !root.hidden && root.querySelector(".lb-rl")) root.querySelector(".lb-rl").innerHTML = h; };
+    ev("lucky_rank_open"); panel(`<h3>${T_.rank}</h3><p><small>${T_.rankSub}</small></p><div class="lb-rl"><p>${T_.rankLoad}</p></div>${back}`);
+    const ok = await rankSend();
+    try {
+      const rows = await rankTop(), me = rd().uid, i = rows.findIndex((o) => o.id === me);
+      put(`${!ok ? `<p class="lb-m">${T_.sendFail}</p>` : rd().nm ? `<p class="lb-m">${i < 0 ? T_.rankOut : T_.rankMe(i + 1)}</p>` : ""}${rows.length ? `<ol>${rows.map((o, k) => `<li${o.id === me ? ' class="me"' : ""}><b>${["🥇", "🥈", "🥉"][k] || k + 1}</b><span>${escH(o.name)}</span><em>${T_.pts(Number(o.score) | 0)}</em></li>`).join("")}</ol>` : `<p>${T_.rankNone}</p>`}`);
+    } catch { put(`<p>${T_.rankFail}</p>`); }
   }
   function start() {
     if (!on()) { say(T_.end); return close(); }
     fit(); run = newRun(H); ready = 1.5; wait = 3; flash = 0; fxSeen = 0; mode = "play"; panel(""); ev("lucky_play");
   }
   function finish() {
-    mode = "done"; const r = run, nb = record(r.score), firstToday = rd().paid !== today(), pay = grant();
+    mode = "done"; const r = run, nb = record(r.score, r.top), firstToday = rd().paid !== today(), pay = grant();
     lastRes = { score: r.score, top: r.top };
     ev("lucky_end", { score: r.score, why: r.over, top: r.top });
     sfx(r.over === "red" ? "bad" : "fulltime"); giveTitle();
     const note = pay ? T_.got(fmtMoney(pay)) : firstToday && !hasS() ? T_.later : T_.paid;
     setTimeout(() => {
       if (mode !== "done" || root.hidden) return;
-      panel(`<h3>${r.over === "red" ? T_.endR : T_.endT}</h3><div class="lb-s">${T_.pts(r.score)}</div>${nb ? `<p class="lb-m">${T_.newBest}</p>` : `<p>${T_.best} ${T_.pts(rd().best || 0)}</p>`}<p>🧧 ${r.bags} · ⚽ ${r.balls} · 🔥 ${T_.top} ${r.top}</p><p class="lb-m">${note}</p><p><small>🎖️ ${T_.days(nDays())}</small></p><div class="lb-r"><button class="btn btn-primary" data-a="go">${T_.again}</button></div><div class="lb-r"><button class="btn btn-ghost" data-a="share">${T_.share}</button><button class="btn btn-ghost" data-a="card">${T_.card}</button></div>`);
+      (view = () => { panel(`<h3>${r.over === "red" ? T_.endR : T_.endT}</h3><div class="lb-s">${T_.pts(r.score)}</div>${nb ? `<p class="lb-m">${T_.newBest}</p>` : `<p>${T_.best} ${T_.pts(rd().best || 0)}</p>`}<p>🧧 ${r.bags} · ⚽ ${r.balls} · 🔥 ${T_.top} ${r.top}</p><p class="lb-m">${note}</p><p><small>🎖️ ${T_.days(nDays())}</small></p>${rankBox()}<div class="lb-r"><button class="btn btn-ghost" data-a="rank">${T_.rank}</button><button class="btn btn-primary" data-a="go">${T_.again}</button></div><div class="lb-r"><button class="btn btn-ghost" data-a="share">${T_.share}</button><button class="btn btn-ghost" data-a="card">${T_.card}</button></div>`); fillRank(); })();
     }, 900);
   }
   function fit() {
@@ -269,14 +346,14 @@ const W2Lucky = (() => {
   /* ---------- 공유 ---------- */
   async function share() {
     const n = lastRes ? lastRes.score : rd().best || 0;
-    const text = L(`🧧 복주머니 트래핑 ${n}점! 너는 몇 점이야?\n더 윙어 2 새해 이벤트 (1/7까지)`, `🧧 I scored ${n} in Lucky Bag Catch! Can you beat me?\nThe Winger 2 New Year event (until Jan 7)`, `🧧 接福袋得了${n}分！你能得几分？\n边锋2 新年活动（1月7日截止）`, `🧧 福袋トラップで${n}点！きみは何点？\nザ・ウインガー2 新年イベント（1/7まで）`);
+    const text = L(`🧧 복주머니 잡기 ${n}점! 너는 몇 점이야?\n더 윙어 2 새해 이벤트 (1/7까지)`, `🧧 I scored ${n} in Lucky Bag Catch! Can you beat me?\nThe Winger 2 New Year event (until Jan 7)`, `🧧 接福袋得了${n}分！你能得几分？\n边锋2 新年活动（1月7日截止）`, `🧧 福袋キャッチで${n}点！きみは何点？\nザ・ウインガー2 新年イベント（1/7まで）`);
     ev("lucky_share", { method: "link" });
     if (navigator.share) { try { await navigator.share({ title: T_.name, text, url: SHARE_URL }); } catch {} return; }
     let ok = false; try { await navigator.clipboard.writeText(text + "\n" + SHARE_URL); ok = true; } catch {}
     say(ok ? L("🔗 링크를 복사했어요", "🔗 Link copied", "🔗 已复制链接", "🔗 リンクをコピーしました") : SHARE_URL);
   }
-  /* 점수 카드의 QR: 언어별 luckybag.html?utm_source=qr&utm_medium=card&utm_campaign=luckybag_20270101 을 미리 만들어 둔 칸(16진수, 49칸). 주소를 바꾸면 tools/tests/luckybag.test.cjs 안내대로 다시 만들어요 */
-  const QN = 49, QR = {"ko": "fe74db9114bfc169850dcbd06eacb02e686bb75dadefdfa5dba4f1fe69c2ec1086716d7107faaaaaaaaafe01d9bc77c00082a43bf55d675eb3f53f9fa0b6d505c86cee6012a42d9cb1bb36749aaaa48b88d00a7ea9f96b42c5a4de1f89d2967777492e2ff9b60dd40cc692298cba75e56eb6eed3e237d803dc07b5a196fc31be2d8b25f5bbbf907f065fe5afff918cf45ac9118a8136a889acac631b1fa44603f7c4fd6ebe7fb2c47c84d9e3fbb05f359b7f2399c776e3030f444be137ab3909fd48dec2fbe23b89f34890cdf7f2222f9dc157d2f44d3991fabd147396a68f56ea941de10d96faa2b11f256953cb8ee0c2690ceaafe34e2be71bff8069191726c73f8c30ae252ab0491645d0f10ba1f13e61cfb5d3397af335aae872d687b25f04b186e631cdfeb0e67bba5e8", "en": "fe86cbeeecbfc1623513e5d06eb497fc676bb74ca7dfffa5dbabb6fe38c2ec12dab1c03107faaaaaaaaafe00537c7c48009fcb4bea7acb86d005fff35e95c94061690a35b398e09a19d96ac5cca8c4c9e6a5317299485b40f3815a0ec0d4aa599985231634cd618b1a5063606bd7058a56919991e825f703ecc89b6e1bdea3f70a885ed6777d917e34afb3a7fad1e5a463e514fa9616aafbac544e651f294607ff38f9b7fef9395c74c4c9e9692bbd1aa0e94d4303174adaddb3b5f1325aca3df6a53f4097c48e5f2949a46864edddefa8de813ca7df6ab3bca4b069cb7bee44ea910c6b5254b6d57d1e0c06137d86e0d6b38a86bfe34d63e089fe005dbb1936c7bfb1b1ae172bb05bad45a0718bac7b3e93efd5d49ba9d33e9ae9630b85f4e304e53810bf47fef4462445de8", "zh": "fef70cf29cbfc1010513e5d06e829b8da06bb75b4e6924a5dbaca5bf6d82ec176c71ad9107faaaaaaaaafe01ac8443b7008ba8c7f2997ca2424cdb61178fe3eacbc3a09fbabc72d33d40acd1bd6fd8b9e6a93172994b4f17349d2bc9b17171342f5e72c3619834de2c4b0ed6b0bebdc048a97a1bd79240fc133768e4653d2dcfe84048443e5903fe9e0f990ff1d177ec47771deae7d2b68aab544e651f294637f824f870fe8fa231c21fa4543d76e84ff5be20b1d87afc015baf567f0ab931e3095ac0bfaf270067cac780fa2dc94fa682e4bb960d75d8be9c36f94d5b2490352d8d7dc57154b6d57d1a7dc10f0c20e06068e73054e21837f5dcff0046d71fedc63fb23faef4ab904452c65f917babd3ff1ddfb5d13f3b9a1a0ae9c9a12f5e49045571342d0efe85813834198", "ja": "fe86cbeeecbfc107396223d06ea095b5436bb749368aaaa5dba5bbfeaa82ec171db1b1f107faaaaaaaaafe004f0c7b5400a35903eee892d28550aaa60bf78064f3202ea43484915d05a96bddcca8c4c8ead8f66ee88cc96fd713132b9aa0ff0cccd067b2a684451958cc12a777aac4ab4e919997f418f81f9d0f8821594cead39f4e0b832228c47ea6ef9737f39194647f9513fa9616aafbac2449791eee464ffbaaf8937eb42c0921919cb1fae29988e9cb2c081f668dc6dd97b5f1325b093087622331b356c77bbb00f03d31b888bafa9fa5aeeefbfb3cecd57775b8b7ec44ea910b223193aaa4b91a45228134c2e383e6dfd3dae269f3e9adfc0041cb1e2ac67fb1b1ae172bb04a6a45d1b19ba4c7bedacfc5d10afc866bceebf742a166ab0496ff0cce80fef4462445de8"}[LANG];
+  /* 점수 카드의 QR: 언어별 luckybag.html?utm_source=qr 을 미리 만들어 둔 칸(16진수, 37칸). 짧은 주소라야 작게 넣어도 읽혀서 나머지 UTM은 luckybag.html이 붙여요. 주소를 바꾸면 tools/tests/luckybag.test.cjs 안내대로 다시 만들어요 */
+  const QN = 37, QR = {"ko": "fe36c77bfc129071d06ead61aebb759184c5dbacf554aec156a47d07faaaaaafe0196d9500be318563e028296b6b8cae740c8e39c238751bb9b51f7b86325c8482ec168b7f6084500772c3183e7eabc17e0e4ba9e70a86a6db11087f1fbc24276e220b3ea623d8a511d76d39cdd4f3225985febc638b5b422cbcf51eff78da7f12193cfdacff80455c8c6bf9c6a8aaf055b32519ba8d3effb5d7bc0b766ea912be0704cd0f191fede40f2f8", "en": "fedd711bfc135052506e92ff08bb756363d5dbaa8097aec160196507faaaaaafe014eda4008bf7359fcdaa64d887b7812acf590890cc68612b95c967a2cdf2bc633d9494c79628c0b275facd8e0372c8f3b9c697bdd46528e873ff6060eb64e1722a6c909ec1785f1eefcf911da5f7ea76374775ec16f8c405b22bff405ab0892d5d361d7afb807df09443fabcafaa104923d51cbadc888ffdd241a8f96e884c7d810427f80d6fe824c9378", "zh": "fe86f11bfc10e852506e927f08bb752d63d5dbad1097aec156d96507faaaaaafe0101da4008b89359fc80384d887b7ce2acf59a918cc68602a1dc967a434f2bc61e9bc94c785bb00b275c70b8e037027b3b9c6a0995465281853ff6065b604e17210c0909ec2bcdf1eefd8b69da5f62eba374764ad26f8c402b92bff407234892d5eff5d7afb805df09443fbdcafaa1048e3d51fbac6888fe5d2e1a8f96e9dcc7d8104dff80d6fea84c9378", "ja": "fec4711bfc139452506e929f08bb754163d5dbaec097aec153196507faaaaaafe0186da4008bbd359fcc2fa4d887b7c72acf594a80cc68613b95c967a6edf2bc621d9494c7962c80b275ea238e0370e8a3b9c69bd9d46528a973ff6060fa64e1726e4c909ec158471eefce199da5f47ef437476d4486f8c409b22bff403bb0892d5d361d7afb805df09443fbb4afaa104de3d51fbafc888fe5d351a8f96e8c4c7d810407f80d6fe924c9378"}[LANG];
   function qr(x, left, top, size) {
     const u = Math.floor(size / (QN + 8)), pad = Math.floor((size - u * QN) / 2);   // 둘레 흰 여백 4칸 이상이라야 카메라가 잘 읽어요
     x.fillStyle = "#fff"; x.fillRect(left, top, size, size); x.fillStyle = "#14143c";
@@ -286,8 +363,8 @@ const W2Lucky = (() => {
     const c = document.createElement("canvas"); c.width = 1080; c.height = 1350; const x = c.getContext("2d"), r = lastRes || { score: rd().best || 0, top: 0 }; backdrop(x, 1080, 1350);
     txt(x, "🧧 " + T_.name, 540, 150, 84, "#ffe08a"); txt(x, L("더 윙어 2: 라이벌", "The Winger 2: Rival", "边锋2：宿敌", "ザ・ウインガー2：ライバル"), 540, 220, 42, "#fff");
     txt(x, T_.pts(r.score), 540, 520, 210, "#fff"); txt(x, `🔥 ${T_.top} ${r.top}`, 540, 610, 54, "#ffe08a");
-    [["bag", 170, 760, -.2], ["ball", 330, 690, .1], ["bag", 760, 690, .15], ["ball", 915, 780, -.1]].forEach(([n, a, b, q]) => pic(x, n, a, b, 150, q)); pic(x, "player", 370, 985, 440);
-    txt(x, L("찍으면 바로 도전!", "Scan to play!", "扫码挑战！", "読み取って挑戦！"), 850, 915, 40, "#ffe08a"); qr(x, 690, 940, 320);
+    [["bag", 170, 760, -.2], ["ball", 330, 690, .1], ["bag", 760, 690, .15], ["ball", 915, 780, -.1]].forEach(([n, a, b, q]) => pic(x, n, a, b, 150, q)); pic(x, "player", 540, 985, 440);
+    txt(x, L("찍으면 바로 도전!", "Scan to play!", "扫码挑战！", "読み取って挑戦！"), 927, 1022, 30, "#ffe08a"); qr(x, 815, 1040, 225);
     txt(x, GAME_URL.replace("https://", ""), 540, 1310, 36, "#fff"); return c;
   }
   async function saveCard() {
@@ -300,7 +377,7 @@ const W2Lucky = (() => {
     if (typeof TITLES === "undefined" || TITLES.some((t) => t[0] === TID)) return;
     let got = {}; try { got = achRd(TITLE_KEY, {}); } catch {}
     if (!on() && !got[TID]) return;   // 이벤트가 끝나면 딴 사람에게만 보여요
-    const nm = L("새해 복덩이", "Lucky Charm", "新年福星", "新年の福の神"), how = L(`복주머니 트래핑에 ${DAYS}일 참여`, `Play Lucky Bag Catch on ${DAYS} days`, `参加接福袋活动${DAYS}天`, `福袋トラップに${DAYS}日参加`);
+    const nm = L("새해 복덩이", "Lucky Charm", "新年福星", "新年の福の神"), how = L(`복주머니 잡기에 ${DAYS}일 참여`, `Play Lucky Bag Catch on ${DAYS} days`, `参加接福袋活动${DAYS}天`, `福袋キャッチに${DAYS}日参加`);
     TITLES.push([TID, "🧧", [nm, nm], [how, how], () => nDays() >= DAYS]);
     TITLE_FX[TID] = { note: L("꾸밈 칭호 (효과 없음)", "Cosmetic only", "装饰称号（无效果）", "飾り用の称号（効果なし）") };
     TITLE_PROG[TID] = () => [Math.min(DAYS, nDays()), DAYS];
@@ -336,5 +413,5 @@ const W2Lucky = (() => {
     if (QS.get("luckybag") === "open") setTimeout(() => open("link"), 300);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
-  return { on, open, close, back: close, _t: LIVE ? null : { newRun, step, payOf, record, grant, rd, wr, makeCard, W, TIME, get run() { return run; }, get mode() { return mode; } } };
+  return { on, open, close, back: close, _t: LIVE ? null : { newRun, step, payOf, record, grant, rd, wr, makeCard, cleanName, rankSend, rankTop, openRank, finish, setRun: (o) => { run = o; }, W, TIME, get run() { return run; }, get mode() { return mode; } } };
 })();

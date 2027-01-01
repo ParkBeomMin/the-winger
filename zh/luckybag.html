@@ -20,7 +20,7 @@
 <meta name="robots" content="noindex" />
 <script>
 /* 이벤트 미리보기 전용 주소: 받은 쿼리(UTM)를 들고 게임으로 넘긴다. 이벤트가 끝났으면 게임 첫 화면만 열린다. */
-(function () { var q = new URLSearchParams(location.search); q.set("luckybag", "open"); location.replace("./?" + q.toString()); })();
+(function () { var q = new URLSearchParams(location.search); if (q.get("utm_source") === "qr" && !q.get("utm_medium")) { q.set("utm_medium", "card"); q.set("utm_campaign", "luckybag_20270101"); } q.set("luckybag", "open"); location.replace("./?" + q.toString()); })();
 </script>
 </head>
 <body style="margin:0;background:#14143c;color:#fff;font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh">

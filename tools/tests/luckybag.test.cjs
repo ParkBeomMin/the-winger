@@ -1,4 +1,4 @@
-// 새해 이벤트 복주머니 트래핑 (v2.22.0): 기간, 놀이 규칙, 세뱃돈 하루 한 번, 칭호, 네 언어 문구
+// 새해 이벤트 복주머니 잡기 (v2.22.0): 기간, 놀이 규칙, 세뱃돈 하루 한 번, 칭호, 네 언어 문구
 const fs = require("fs"), path = require("path"), vm = require("vm"), assert = require("assert");
 const root = path.join(__dirname, "../.."), src = fs.readFileSync(path.join(root, "luckybag.js"), "utf8");
 function boot(lang, date, host = "localhost") {
@@ -38,8 +38,20 @@ assert.deepStrictEqual([k.payOf(0, 50), k.payOf(30, 50), k.payOf(60, 50), k.payO
 { const c = boot("", "2027-01-03"), fn = c.TITLES[0][4]; c.K._t.wr({ days: ["2027-01-01", "2027-01-02"] }); assert(!fn()); c.K._t.record(1); c.K._t.record(2); assert(fn()); assert.strictEqual(c.K._t.rd().days.length, 3); }
 // 번역판에 한글이 없는지: 문구를 만드는 L(...)의 네 칸 확인
 for (const l of ["en", "zh", "ja"]) { const c = boot(l, "2027-01-03"); c.K._t.record(10); c.K._t.grant(); assert(!/[가-힣]/.test(JSON.stringify([c.TITLES, c.TITLE_FX, c.logs])), l); }
+// 순위표: 이름 정리, 최고 점수만 전송, 실패하면 다시
+{ const c = boot("", "2027-01-02"), t = c.K._t; assert.strictEqual(t.cleanName("  a\u200b\n  b  "), "a b"); assert.strictEqual(t.cleanName("가".repeat(20)).length, 12); assert.strictEqual(t.cleanName("👍".repeat(9)), "👍".repeat(6)); assert.strictEqual(t.cleanName(" \u202e "), "");
+  const w = []; let ok = false, srv = null; Object.assign(c, { VERSION: "x", FB_BASE: "b", fbAuth: async () => ({ uid: "u1", tok: "k" }), fsDoc: (p, d) => ({ p, d }), fbCommit: async ([d]) => { w.push(d); return { ok }; }, fbFetch: async () => ({ ok: !!srv, json: async () => srv }), docObj: (o) => o });
+  module.exports = (async () => {
+    t.record(30, 7); await t.rankSend(); assert.strictEqual(w.length, 0, "이름을 등록하기 전에는 안 보내요");
+    t.wr({ ...t.rd(), nm: "베르" }); assert.strictEqual(await t.rankSend(), false); assert(!t.rd().sent, "실패하면 보낸 걸로 치지 않아요");
+    ok = true; assert.strictEqual(await t.rankSend(), true); assert.deepStrictEqual([w[1].p, w[1].d.name, w[1].d.score, w[1].d.top], ["w2lucky/2027ny/r/u1", "베르", 30, 7]); assert.strictEqual(t.rd().sent, 30);
+    t.record(20, 3); await t.rankSend(); assert.strictEqual(w.length, 2, "낮은 점수는 안 보내요");
+    ok = false; srv = { score: 99 }; t.record(40, 9); assert.strictEqual(await t.rankSend(), true, "서버 점수가 더 높으면 그대로");
+    const e = boot("", "2027-01-08"); e.K._t.wr({ nm: "a", best: 5 }); assert.strictEqual(await e.K._t.rankSend(), true); assert(!e.K._t.rd().sent, "끝난 뒤엔 안 보내요");
+    console.log("rank ok");
+  })().catch((e) => { console.error(e); process.exit(1); }); }
 // 점수 카드 QR: 네 언어 모두 칸 수가 맞고 서로 달라요.
-// 다시 만들기: python qrcode(version=8, ERROR_CORRECT_M, border=0) 행렬을 왼쪽 위부터 1/0으로 잇고 4칸씩 16진수로. 만든 뒤에는 카드 그림을 실제로 읽혀 봐요
+// 다시 만들기: python qrcode(version=5, ERROR_CORRECT_M, border=0) 행렬을 왼쪽 위부터 1/0으로 잇고 4칸씩 16진수로. 만든 뒤에는 카드 그림을 실제로 읽혀 봐요
 { const n = +src.match(/const QN = (\d+)/)[1], q = JSON.parse(src.match(/QR = (\{[^}]+\})\[LANG\]/)[1]);
   assert.deepStrictEqual(Object.keys(q).sort(), ["en", "ja", "ko", "zh"]); assert.strictEqual(new Set(Object.values(q)).size, 4);
   for (const v of Object.values(q)) { assert(/^[0-9a-f]+$/.test(v)); assert.strictEqual(v.length, Math.ceil(n * n / 4)); } }

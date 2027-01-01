@@ -1,0 +1,17 @@
+// Firebase 콘솔 > Firestore > 규칙에서 w2notices 블록 아래에 넣어요 (회장님 승인 뒤)
+    match /w2lucky/{season}/r/{uid} {
+      allow read: if true;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && season == '2027ny'
+        && request.time >= timestamp.date(2026, 12, 31) + duration.value(15, 'h')
+        && request.time < timestamp.date(2027, 1, 7) + duration.value(15, 'h') + duration.value(10, 'm')
+        && request.resource.data.keys().hasOnly(['name','score','top','lang','v','t'])
+        && request.resource.data.name is string && request.resource.data.name.size() >= 1 && request.resource.data.name.size() <= 12
+        && request.resource.data.score is int && request.resource.data.score >= 1 && request.resource.data.score <= 400
+        && request.resource.data.top is int && request.resource.data.top >= 0 && request.resource.data.top <= 200
+        && request.resource.data.lang in ['ko','en','zh','ja']
+        && request.resource.data.v is string && request.resource.data.v.size() <= 20
+        && request.resource.data.t == request.time
+        && (resource == null || request.resource.data.score > resource.data.score);
+      allow delete: if isAdmin();
+    }
