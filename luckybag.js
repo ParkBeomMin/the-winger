@@ -63,10 +63,10 @@ const W2Lucky = (() => {
     g.items = g.items.filter((o) => !o.hit && o.y < g.H + 40);
     if (!g.over && g.t >= TIME) { g.t = TIME; g.over = "time"; }
   }
-  /* 세뱃돈: 점수에 따라 리그 수당 1경기의 40~100%. 유스는 20만 원 기준 */
+  /* 세뱃돈: 점수에 따라 리그 수당 1~3경기분(60점이면 최대). 유스는 20만 원 기준 */
   const FULL = 60;
   const payBase = () => S.phase === "pro" && S.pro && typeof LEAGUES !== "undefined" && LEAGUES[S.pro.league] ? LEAGUES[S.pro.league].pay : 20;
-  const payOf = (score, base) => Math.max(1, Math.round(base * (.4 + .6 * Math.min(1, Math.max(0, score) / FULL))));
+  const payOf = (score, base) => Math.max(1, Math.round(base * (1 + 2 * Math.min(1, Math.max(0, score) / FULL))));
   /* 오늘 첫 판 점수로 한 번만. 시작 화면에서 했으면 선수를 이어할 때 드려요 */
   function grant() {
     const m = rd(), d = today();
@@ -122,10 +122,10 @@ const W2Lucky = (() => {
     })().catch(() => false).finally(() => { sending = null; });
   }
 
-  /* ---------- 순위 보상: 리그 수당 n경기분 + 3위까지 칭호 ---------- */
-  const PRIZE = [[1, 10], [3, 7], [10, 5], [30, 3], [TOPN, 2]], KING = 3, KID = "luckyking", RWK = "w2-lucky-rank-paid";   // RWK: 네 언어판이 같이 써서 한 번만 받아요
+  /* ---------- 순위 보상: 리그 수당 n경기분 + 3위까지 칭호. 100위 밖이어도 등록했으면 참가 보상(JOIN) ---------- */
+  const PRIZE = [[1, 30], [3, 20], [10, 12], [30, 8], [TOPN, 5]], JOIN = 3, KING = 3, KID = "luckyking", RWK = "w2-lucky-rank-paid";   // RWK: 네 언어판이 같이 써서 한 번만 받아요
   const PAY_FROM = Date.parse("2027-01-08T12:00:00+09:00"), PAY_TO = Date.parse("2027-02-01T00:00:00+09:00");
-  const prizeOf = (rank) => { const p = rank > 0 && PRIZE.find(([to]) => rank <= to); return p ? p[1] : 0; };
+  const prizeOf = (rank) => { const p = rank > 0 && PRIZE.find(([to]) => rank <= to); return p ? p[1] : JOIN; };
   const payOpen = () => now() >= PAY_FROM && now() < PAY_TO && localStorage.getItem(RWK) !== SEASON;
   let claiming = false, claimAt = 0;
   async function claimRank() {
@@ -136,14 +136,14 @@ const W2Lucky = (() => {
       if (!hasS() || !payOpen()) return 0;
       const f = S.flags.lbag = S.flags.lbag || { n: 0, last: "" };
       localStorage.setItem(RWK, SEASON);
-      if (!n || f.rk === SEASON) return 0;   // 100위 밖이거나 다른 기기에서 이미 받은 선수
+      if (f.rk === SEASON) return 0;   // 다른 기기에서 이미 받은 선수
       const k = rd(); k.rk = rank; wr(k);
       const pay = Math.round(payBase() * n); f.rk = SEASON; S.money += pay; if (S.money >= 150) S.shopOpen = true;
-      if (typeof addLog === "function") addLog(`🏆 ${T_.name} · ${T_.rankFinal(rank)} 💰 +${fmtMoney(pay)}`);
-      let ttl = []; try { addTitle(); if (rank <= KING) ttl = titleCheck({ only: KID }); } catch {}
+      if (typeof addLog === "function") addLog(`🏆 ${T_.name} · ${rank ? T_.rankFinal(rank) : T_.joinT} 💰 +${fmtMoney(pay)}`);
+      let ttl = []; try { addTitle(); if (rank && rank <= KING) ttl = titleCheck({ only: KID }); } catch {}
       if (typeof save === "function") save();
       ev("lucky_rank_reward", { rank, pay });
-      const show = () => modal({ emoji: ["🥇", "🥈", "🥉"][rank - 1] || "🏆", title: T_.rankFinal(rank), html: `<p>🧧 ${T_.name}</p><p>💰 <b>+${fmtMoney(pay)}</b><br/><small>${T_.prizeN(n)}</small></p>${ttl.length ? `<p>${ttl.join("<br/>")}</p>` : ""}`, buttons: [{ label: T_.nice, value: 1, cls: "btn-primary" }] });
+      const show = () => modal({ emoji: ["🥇", "🥈", "🥉"][rank - 1] || (rank ? "🏆" : "🧧"), title: rank ? T_.rankFinal(rank) : T_.joinT, html: `<p>🧧 ${T_.name}</p><p>💰 <b>+${fmtMoney(pay)}</b><br/><small>${T_.prizeN(n)}</small></p>${ttl.length ? `<p>${ttl.join("<br/>")}</p>` : ""}`, buttons: [{ label: T_.nice, value: 1, cls: "btn-primary" }] });
       if (typeof popLine === "function") popLine("week", show);
       if (typeof renderMain === "function" && document.getElementById("scr-main") && document.getElementById("scr-main").classList.contains("active")) renderMain();
       return pay;
@@ -162,7 +162,7 @@ const W2Lucky = (() => {
     red: L("맞으면 바로 퇴장", "Sent off at once", "碰到立即罚下", "当たると即退場"),
     combo: L("10콤보부터 +1점, 20콤보부터 +2점", "+1 pt from 10 combo, +2 from 20", "10连击起每次+1分，20连击起+2分", "10コンボから+1点、20コンボから+2点"),
     gift: L("세뱃돈", "New Year money", "压岁钱", "お年玉"),
-    rule: L("하루 첫 판 점수로 세뱃돈을 드려요", "First run each day pays New Year money", "每天第一局按得分发压岁钱", "1日1回、最初のスコアでお年玉がもらえます"),
+    rule: L("하루 첫 판 점수로 세뱃돈을 최대 3경기분 드려요", "First run each day pays up to 3 matches of pay", "每天第一局按得分发压岁钱，最多3场比赛津贴", "1日1回、最初のスコアでお年玉が最大3試合分もらえます"),
     days: (n) => n >= DAYS ? L("새해 칭호를 받았어요", "New Year title unlocked", "已获得新年称号", "新年の称号を獲得しました") : L(`새해 칭호까지 ${n}/${DAYS}일`, `New Year title: day ${n}/${DAYS}`, `新年称号：${n}/${DAYS}天`, `新年の称号まで ${n}/${DAYS}日`),
     until: L("1/7(목) 밤 11시 59분까지", "Until Jan 7, 23:59 KST", "截至1月7日 23:59（韩国时间）", "1/7（木）23:59まで（韓国時間）"),
     go: L("⚽ 시작", "⚽ Start", "⚽ 开始", "⚽ スタート"),
@@ -186,7 +186,9 @@ const W2Lucky = (() => {
     prizeR: (a, b) => a === b ? L(`${a}위`, `#${a}`, `第${a}名`, `${a}位`) : L(`${a}~${b}위`, `#${a}-${b}`, `第${a}-${b}名`, `${a}~${b}位`),
     prizeK: L("칭호 「복주머니 왕」", "“Lucky Bag King” title", "称号「福袋之王」", "称号「福袋キング」"),
     prizeW: L("1/8(금) 낮 12시부터 1/31까지 접속하면 최종 순위로 드려요", "Paid by final rank when you log in from Jan 8, 12:00 to Jan 31 KST", "按最终排名发放，请于1月8日12:00至1月31日登录领取（韩国时间）", "最終順位で配布。1/8（金）12:00〜1/31にログインで受け取り（韓国時間）"),
-    prizeHook: L("순위에 오르면 1/8에 보상을 드려요", "Ranked players get rewards on Jan 8", "上榜玩家1月8日可领奖励", "ランクインで1/8に報酬がもらえます"),
+    prizeHook: L("등록만 해도 1/8에 보상을 드려요", "Submit a score and get a reward on Jan 8", "提交成绩即可在1月8日领奖", "登録するだけで1/8に報酬がもらえます"),
+    joinT: L("참가 보상", "Entry reward", "参与奖励", "参加報酬"),
+    joinR: L("그 밖 등록", "Others", "其他参与者", "その他の登録"),
     nice: L("좋아요", "Nice", "太好了", "やった！"),
     back: L("돌아가기", "Back", "返回", "戻る"),
     close: L("닫기", "Close", "关闭", "閉じる"),
@@ -293,8 +295,8 @@ const W2Lucky = (() => {
   let view = () => intro(), rankNo = 0;
   /* 끝 화면의 순위 칸: 처음이면 이름 등록, 등록했으면 지금 순위 */
   const rankBox = () => rd().nm ? `<p class="lb-m lb-rk">🏆 ${T_.rankLoad}</p>` : rd().best ? `<div class="lb-nm"><input maxlength="12" autocomplete="off" aria-label="${T_.rankName}" placeholder="${T_.rankName}" value="${escH(cleanName(hasS() ? S.name : ""))}"/><button class="btn btn-ghost" data-a="add">${T_.rankAdd}</button></div><p class="lb-m">🎁 ${T_.prizeHook}</p><p><small>${T_.rankOpen}</small></p>` : "";
-  const meLine = (i) => i < 0 ? T_.rankOut : `${T_.rankMe(i + 1)} · 🎁 ${T_.prizeN(prizeOf(i + 1))}`;
-  const prizeBox = () => `<details class="lb-pz"><summary>${T_.prizeT}</summary>${PRIZE.map(([to, n], i) => `<div><b>${T_.prizeR(i ? PRIZE[i - 1][0] + 1 : 1, to)}</b><span>💰 ${T_.prizeN(n)}${to <= KING ? `<br/>👑 ${T_.prizeK}` : ""}</span></div>`).join("")}<small>${T_.prizeW}</small></details>`;
+  const meLine = (i) => `${i < 0 ? T_.rankOut : T_.rankMe(i + 1)} · 🎁 ${T_.prizeN(prizeOf(i + 1))}`;
+  const prizeBox = () => `<details class="lb-pz"><summary>${T_.prizeT}</summary>${PRIZE.map(([to, n], i) => `<div><b>${T_.prizeR(i ? PRIZE[i - 1][0] + 1 : 1, to)}</b><span>💰 ${T_.prizeN(n)}${to <= KING ? `<br/>👑 ${T_.prizeK}` : ""}</span></div>`).join("")}<div><b>${T_.joinR}</b><span>💰 ${T_.prizeN(JOIN)}</span></div><small>${T_.prizeW}</small></details>`;
   async function fillRank() {
     const e = root.querySelector(".lb-rk"); if (!e) return;
     let s; if (!await rankSend()) s = T_.sendFail; else try { const i = (await rankTop()).findIndex((o) => o.id === rd().uid); s = meLine(i); } catch { s = T_.rankFail; }
