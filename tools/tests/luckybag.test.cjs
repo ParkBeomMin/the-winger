@@ -38,4 +38,9 @@ assert.deepStrictEqual([k.payOf(0, 50), k.payOf(30, 50), k.payOf(60, 50), k.payO
 { const c = boot("", "2027-01-03"), fn = c.TITLES[0][4]; c.K._t.wr({ days: ["2027-01-01", "2027-01-02"] }); assert(!fn()); c.K._t.record(1); c.K._t.record(2); assert(fn()); assert.strictEqual(c.K._t.rd().days.length, 3); }
 // 번역판에 한글이 없는지: 문구를 만드는 L(...)의 네 칸 확인
 for (const l of ["en", "zh", "ja"]) { const c = boot(l, "2027-01-03"); c.K._t.record(10); c.K._t.grant(); assert(!/[가-힣]/.test(JSON.stringify([c.TITLES, c.TITLE_FX, c.logs])), l); }
+// 점수 카드 QR: 네 언어 모두 칸 수가 맞고 서로 달라요.
+// 다시 만들기: python qrcode(version=8, ERROR_CORRECT_M, border=0) 행렬을 왼쪽 위부터 1/0으로 잇고 4칸씩 16진수로. 만든 뒤에는 카드 그림을 실제로 읽혀 봐요
+{ const n = +src.match(/const QN = (\d+)/)[1], q = JSON.parse(src.match(/QR = (\{[^}]+\})\[LANG\]/)[1]);
+  assert.deepStrictEqual(Object.keys(q).sort(), ["en", "ja", "ko", "zh"]); assert.strictEqual(new Set(Object.values(q)).size, 4);
+  for (const v of Object.values(q)) { assert(/^[0-9a-f]+$/.test(v)); assert.strictEqual(v.length, Math.ceil(n * n / 4)); } }
 console.log("ok");
