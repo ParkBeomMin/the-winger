@@ -28,6 +28,7 @@
     if (st === "guard" || (!st && /^#goog/.test(location.hash))) return;
     if (W2Reward.audioPaused) return guard();
     if (closeModal()) return guard();
+    if (typeof W2Lucky !== "undefined" && W2Lucky.back()) return guard();
     const ov = document.querySelector(".m-overlay:not([hidden])");
     const id = active();
     if (ov || id === "scr-match") { toast("⚽ 比赛中无法返回"); return guard(); }
