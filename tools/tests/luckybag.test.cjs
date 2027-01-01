@@ -37,6 +37,7 @@ assert.deepStrictEqual([k.payOf(0, 50), k.payOf(30, 50), k.payOf(60, 50), k.payO
 // 칭호 3일
 { const c = boot("", "2027-01-03"), fn = c.TITLES.find((q) => q[0] === "luckybag")[4]; c.K._t.wr({ days: ["2027-01-01", "2027-01-02"] }); assert(!fn()); c.K._t.record(1); c.K._t.record(2); assert(fn()); assert.strictEqual(c.K._t.rd().days.length, 3); }
 // 번역판에 한글이 없는지: 문구를 만드는 L(...)의 네 칸 확인
+{ const c = boot("", "2027-01-03"); assert.strictEqual(JSON.stringify([c.TITLE_FX.luckyking, c.TITLE_FX.luckybag]), JSON.stringify([{ money: .2, fame: .1 }, { money: .1, mast: .03 }]), "칭호 효과: 훈련 효과는 없어요"); }
 for (const l of ["en", "zh", "ja"]) { const c = boot(l, "2027-01-03"); c.K._t.record(10); c.K._t.grant(); assert(!/[가-힣]/.test(JSON.stringify([c.TITLES, c.TITLE_FX, c.logs])), l); }
 // 순위표: 이름 정리, 최고 점수만 전송, 실패하면 다시
 { const c = boot("", "2027-01-02"), t = c.K._t; assert.strictEqual(t.cleanName("  a\u200b\n  b  "), "a b"); assert.strictEqual(t.cleanName("가".repeat(20)).length, 12); assert.strictEqual(t.cleanName("👍".repeat(9)), "👍".repeat(6)); assert.strictEqual(t.cleanName(" \u202e "), "");

@@ -418,14 +418,14 @@ const W2Lucky = (() => {
     try { const b = await new Promise((r) => makeCard().toBlob(r, "image/png")), a = el("a"); a.href = URL.createObjectURL(b); a.download = "the-winger-luckybag.png"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); say(L("🖼️ 카드를 저장했어요", "🖼️ Card saved", "🖼️ 已保存卡片", "🖼️ カードを保存しました")); } catch {}
   }
 
-  /* ---------- 칭호 (꾸밈만) ---------- */
+  /* ---------- 칭호 (훈련 효과는 없음: 점수 조작을 다 못 막아요) ---------- */
   function addTitle() {
     if (typeof TITLES !== "undefined" && !TITLES.some((t) => t[0] === KID)) {
       let g = {}; try { g = achRd(TITLE_KEY, {}); } catch {}
       if (on() || g[KID] || rd().rk) {
         const nm = L("복주머니 왕", "Lucky Bag King", "福袋之王", "福袋キング"), how = L(`복주머니 잡기 최종 ${KING}위 안`, `Finish top ${KING} in Lucky Bag Catch`, `接福袋最终排名前${KING}`, `福袋キャッチ最終${KING}位以内`);
         TITLES.push([KID, "👑", [nm, nm], [how, how], () => { const r = rd().rk; return r >= 1 && r <= KING; }]);
-        TITLE_FX[KID] = { note: L("꾸밈 칭호 (효과 없음)", "Cosmetic only", "装饰称号（无效果）", "飾り用の称号（効果なし）") };
+        TITLE_FX[KID] = { money: .2, fame: .1 };
       }
     }
     if (typeof TITLES === "undefined" || TITLES.some((t) => t[0] === TID)) return;
@@ -433,7 +433,7 @@ const W2Lucky = (() => {
     if (!on() && !got[TID]) return;   // 이벤트가 끝나면 딴 사람에게만 보여요
     const nm = L("새해 복덩이", "Lucky Charm", "新年福星", "新年の福の神"), how = L(`복주머니 잡기에 ${DAYS}일 참여`, `Play Lucky Bag Catch on ${DAYS} days`, `参加接福袋活动${DAYS}天`, `福袋キャッチに${DAYS}日参加`);
     TITLES.push([TID, "🧧", [nm, nm], [how, how], () => nDays() >= DAYS]);
-    TITLE_FX[TID] = { note: L("꾸밈 칭호 (효과 없음)", "Cosmetic only", "装饰称号（无效果）", "飾り用の称号（効果なし）") };
+    TITLE_FX[TID] = { money: .1, mast: .03 };
     TITLE_PROG[TID] = () => [Math.min(DAYS, nDays()), DAYS];
   }
   function giveTitle() {
