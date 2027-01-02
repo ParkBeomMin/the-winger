@@ -393,6 +393,11 @@ const W2Lucky = (() => {
   async function share() {
     const n = lastRes ? lastRes.score : rd().best || 0;
     const text = L(`🧧 복주머니 잡기 ${n}점! 너는 몇 점이야?\n더 윙어 2 새해 이벤트 (1/7까지)`, `🧧 I scored ${n} in Lucky Bag Catch! Can you beat me?\nThe Winger 2 New Year event (until Jan 7)`, `🧧 接福袋得了${n}分！你能得几分？\n边锋2 新年活动（1月7日截止）`, `🧧 福袋キャッチで${n}点！きみは何点？\nザ・ウインガー2 新年イベント（1/7まで）`);
+    /* 점수 카드를 그림 파일로 같이 보내요. 링크만 보내면 Threads 글쓰기 화면에 그림이 안 붙어요 */
+    let file = null; try { const b = await cardBlob(); file = new File([b], "the-winger-luckybag.png", { type: "image/png" }); } catch {}
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], text: text + "\n" + SHARE_URL }); ev("lucky_share", { method: "card" }); return; } catch (e) { if (e && e.name === "AbortError") return; }
+    }
     ev("lucky_share", { method: "link" });
     if (navigator.share) { try { await navigator.share({ title: T_.name, text, url: SHARE_URL }); } catch {} return; }
     let ok = false; try { await navigator.clipboard.writeText(text + "\n" + SHARE_URL); ok = true; } catch {}
@@ -413,9 +418,10 @@ const W2Lucky = (() => {
     txt(x, L("찍으면 바로 도전!", "Scan to play!", "扫码挑战！", "読み取って挑戦！"), 927, 1022, 30, "#ffe08a"); qr(x, 815, 1040, 225);
     txt(x, GAME_URL.replace("https://", ""), 540, 1310, 36, "#fff"); return c;
   }
+  const cardBlob = () => new Promise((ok, no) => makeCard().toBlob((b) => b ? ok(b) : no(new Error("card")), "image/png"));
   async function saveCard() {
     ev("lucky_share", { method: "image" });
-    try { const b = await new Promise((r) => makeCard().toBlob(r, "image/png")), a = el("a"); a.href = URL.createObjectURL(b); a.download = "the-winger-luckybag.png"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); say(L("🖼️ 카드를 저장했어요", "🖼️ Card saved", "🖼️ 已保存卡片", "🖼️ カードを保存しました")); } catch {}
+    try { const b = await cardBlob(), a = el("a"); a.href = URL.createObjectURL(b); a.download = "the-winger-luckybag.png"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); say(L("🖼️ 카드를 저장했어요", "🖼️ Card saved", "🖼️ 已保存卡片", "🖼️ カードを保存しました")); } catch {}
   }
 
   /* ---------- 칭호 (훈련 효과는 없음: 점수 조작을 다 못 막아요) ---------- */
@@ -469,5 +475,5 @@ const W2Lucky = (() => {
     if (QS.get("luckybag") === "open") setTimeout(() => open("link"), 300);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
-  return { on, open, close, back: close, _t: LIVE ? null : { newRun, step, payOf, record, grant, rd, wr, makeCard, cleanName, rankSend, rankTop, openRank, claimRank, prizeOf, finish, setRun: (o) => { run = o; }, W, TIME, get run() { return run; }, get mode() { return mode; } } };
+  return { on, open, close, back: close, _t: LIVE ? null : { share, newRun, step, payOf, record, grant, rd, wr, makeCard, cleanName, rankSend, rankTop, openRank, claimRank, prizeOf, finish, setRun: (o) => { run = o; }, W, TIME, get run() { return run; }, get mode() { return mode; } } };
 })();
